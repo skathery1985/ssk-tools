@@ -419,10 +419,10 @@ html[data-theme="dark"] .it-jwt-s { color: #38bdf8; }
 }
 
 .it-diff-line.added {
-  background: rgba(22, 163, 74, 0.14);
+  background: rgba(22, 163, 74, 0.10);
 }
 .it-diff-line.removed {
-  background: rgba(220, 38, 38, 0.14);
+  background: rgba(220, 38, 38, 0.10);
 }
 .it-diff-line.empty {
   background: var(--sub);
@@ -430,15 +430,19 @@ html[data-theme="dark"] .it-jwt-s { color: #38bdf8; }
 }
 
 .it-diff-word-add {
-  background: rgba(22, 163, 74, 0.34);
+  background: rgba(22, 163, 74, 0.38);
+  border-bottom: 2px solid var(--success);
   border-radius: 2px;
-  font-weight: 700;
+  padding: 0 1px;
+  font-weight: 800;
 }
 
 .it-diff-word-del {
-  background: rgba(220, 38, 38, 0.34);
+  background: rgba(220, 38, 38, 0.38);
+  border-bottom: 2px solid var(--danger);
   border-radius: 2px;
-  text-decoration: line-through;
+  padding: 0 1px;
+  font-weight: 800;
 }
 
 /* ==========================================================================

@@ -208,28 +208,121 @@
   });
 
   /* ========================================================================
-     Tool 13: String Diff Checker (Split & Unified + Line/Word/Char Highlight)
+     Tool 13: String Diff Checker (Split & Unified + Char/Word/Line Precision)
      ======================================================================== */
   const diffState = {
-    left: '{\n  "service": "SSK Tools",\n  "status": "draft",\n  "apps": 2,\n  "theme": "teal"\n}',
-    right: '{\n  "service": "SSK Labs",\n  "status": "production",\n  "apps": 3,\n  "theme": "blueprint-mono",\n  "bilingual": true\n}',
+    left: null,
+    right: null,
     viewMode: 'split',      // 'split' | 'unified'
-    granularity: 'lines',   // 'lines' | 'words' | 'chars'
+    granularity: 'chars',   // 'chars' | 'words' | 'lines'
     ignoreWhitespace: false,
     ignoreCase: false
   };
 
-  function renderWordDiffHtml(oldLine, newLine, side) {
-    const parts = window.Diff.diffWordsWithSpace(oldLine, newLine);
-    return parts.map(p => {
+  function lineSimilarity(a, b) {
+    if (a === b) return 1;
+    const la = a.trim(), lb = b.trim();
+    if (!la || !lb) return 0;
+    const maxLen = Math.max(la.length, lb.length);
+    if (maxLen > 600) {
+      let commonPrefix = 0;
+      const lim = Math.min(la.length, lb.length);
+      while (commonPrefix < lim && la[commonPrefix] === lb[commonPrefix]) commonPrefix++;
+      return commonPrefix / maxLen;
+    }
+    const parts = window.Diff.diffChars(la, lb);
+    let shared = 0;
+    for (const p of parts) {
+      if (!p.added && !p.removed) shared += p.value.length;
+    }
+    return (2 * shared) / (la.length + lb.length);
+  }
+
+  function pairModifiedLines(remLines, addLines) {
+    const m = remLines.length, n = addLines.length;
+    if (m === 1 && n === 1) {
+      return [{ left: remLines[0], right: addLines[0] }];
+    }
+    const MIN_SIM = 0.42;
+    if (m * n > 2500) {
+      const pairs = [];
+      const maxK = Math.max(m, n);
+      for (let k = 0; k < maxK; k++) {
+        pairs.push({ left: remLines[k], right: addLines[k] });
+      }
+      return pairs;
+    }
+    const dp = Array.from({ length: m + 1 }, () => new Float64Array(n + 1));
+    const sim = Array.from({ length: m }, (_, i) =>
+      Array.from({ length: n }, (_2, j) => lineSimilarity(remLines[i], addLines[j]))
+    );
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        let best = Math.max(dp[i + 1][j], dp[i][j + 1]);
+        if (sim[i][j] >= MIN_SIM) {
+          best = Math.max(best, sim[i][j] + dp[i + 1][j + 1]);
+        }
+        dp[i][j] = best;
+      }
+    }
+    const pairs = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (sim[i][j] >= MIN_SIM && Math.abs(dp[i][j] - (sim[i][j] + dp[i + 1][j + 1])) < 1e-9) {
+        pairs.push({ left: remLines[i++], right: addLines[j++] });
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        pairs.push({ left: remLines[i++], right: undefined });
+      } else {
+        pairs.push({ left: undefined, right: addLines[j++] });
+      }
+    }
+    while (i < m) pairs.push({ left: remLines[i++], right: undefined });
+    while (j < n) pairs.push({ left: undefined, right: addLines[j++] });
+    return pairs;
+  }
+
+  function diffInlineTokens(oldLine, newLine, granularity, opts) {
+    if (granularity === 'lines') {
+      return {
+        leftHtml: escapeHtml(oldLine),
+        rightHtml: escapeHtml(newLine),
+        inlineAdds: 0,
+        inlineDels: 0
+      };
+    }
+    const parts = granularity === 'words'
+      ? (opts.ignoreWhitespace
+          ? window.Diff.diffWords(oldLine, newLine, { ignoreCase: opts.ignoreCase })
+          : window.Diff.diffWordsWithSpace(oldLine, newLine, { ignoreCase: opts.ignoreCase }))
+      : window.Diff.diffChars(oldLine, newLine, { ignoreCase: opts.ignoreCase });
+
+    let leftHtml = '';
+    let rightHtml = '';
+    let inlineAdds = 0;
+    let inlineDels = 0;
+
+    for (const p of parts) {
       if (p.added) {
-        return side === 'right' ? `<span class="it-diff-word-add">${escapeHtml(p.value)}</span>` : '';
+        if (opts.ignoreWhitespace && granularity === 'chars' && !p.value.trim()) {
+          rightHtml += escapeHtml(p.value);
+        } else {
+          inlineAdds += granularity === 'chars' ? p.value.length : 1;
+          rightHtml += `<span class="it-diff-word-add">${escapeHtml(p.value)}</span>`;
+        }
+      } else if (p.removed) {
+        if (opts.ignoreWhitespace && granularity === 'chars' && !p.value.trim()) {
+          leftHtml += escapeHtml(p.value);
+        } else {
+          inlineDels += granularity === 'chars' ? p.value.length : 1;
+          leftHtml += `<span class="it-diff-word-del">${escapeHtml(p.value)}</span>`;
+        }
+      } else {
+        const esc = escapeHtml(p.value);
+        leftHtml += esc;
+        rightHtml += esc;
       }
-      if (p.removed) {
-        return side === 'left' ? `<span class="it-diff-word-del">${escapeHtml(p.value)}</span>` : '';
-      }
-      return escapeHtml(p.value);
-    }).join('');
+    }
+    return { leftHtml, rightHtml, inlineAdds, inlineDels };
   }
 
   function splitIntoLines(chunkVal) {
@@ -239,6 +332,9 @@
 
   ITStudio.registerTool('diff-checker', async container => {
     await ITStudio.loadLib('jsDiff');
+    const sampleCfg = SSKPlatform.requireValue(window.IT_CFG, 'diffSample');
+    if (diffState.left === null) diffState.left = sampleCfg.left;
+    if (diffState.right === null) diffState.right = sampleCfg.right;
 
     container.innerHTML = `
       <section class="ssk-card" style="margin-bottom:16px">
@@ -249,9 +345,9 @@
               <option value="unified" ${diffState.viewMode === 'unified' ? 'selected' : ''}>${L('عرض مدمج (Unified)', 'Unified (Single Column)')}</option>
             </select>
             <select id="dfGranSel" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
-              <option value="lines" ${diffState.granularity === 'lines' ? 'selected' : ''}>${L('أسطر + إبراز الكلمات', 'Lines + Inline Words')}</option>
-              <option value="words" ${diffState.granularity === 'words' ? 'selected' : ''}>${L('كلمات فقط (Words)', 'Words')}</option>
-              <option value="chars" ${diffState.granularity === 'chars' ? 'selected' : ''}>${L('أحرف (Characters)', 'Characters')}</option>
+              <option value="chars" ${diffState.granularity === 'chars' ? 'selected' : ''}>${L('دقة الأحرف (Characters)', 'Characters')}</option>
+              <option value="words" ${diffState.granularity === 'words' ? 'selected' : ''}>${L('دقة الكلمات (Words)', 'Words')}</option>
+              <option value="lines" ${diffState.granularity === 'lines' ? 'selected' : ''}>${L('الأسطر فقط (Full Lines)', 'Lines Only')}</option>
             </select>
             <label class="check" style="margin:0;font-size:12.5px">
               <input type="checkbox" id="dfWsChk" ${diffState.ignoreWhitespace ? 'checked' : ''} />
@@ -297,48 +393,79 @@
         ignoreCase: diffState.ignoreCase
       };
 
-      if (diffState.granularity !== 'lines') {
-        const fn = diffState.granularity === 'words' ? window.Diff.diffWords : window.Diff.diffChars;
-        const parts = fn(diffState.left, diffState.right, opts);
-        let adds = 0, dels = 0;
-        const html = parts.map(p => {
-          if (p.added) { adds++; return `<span class="it-diff-word-add">${escapeHtml(p.value)}</span>`; }
-          if (p.removed) { dels++; return `<span class="it-diff-word-del">${escapeHtml(p.value)}</span>`; }
-          return escapeHtml(p.value);
-        }).join('');
-        statsEl.innerHTML = `
-          <span class="it-diff-add-pill">+${adds} ${L('إضافات', 'additions')}</span>
-          <span class="it-diff-del-pill">−${dels} ${L('حذف', 'removals')}</span>
-        `;
-        outEl.innerHTML = `<div style="padding:12px;white-space:pre-wrap">${html}</div>`;
-        return;
-      }
-
       const chunks = window.Diff.diffLines(diffState.left, diffState.right, opts);
-      let addedCount = 0;
-      let removedCount = 0;
+      let addedLinesCount = 0;
+      let removedLinesCount = 0;
+      let inlineAddUnits = 0;
+      let inlineDelUnits = 0;
 
       if (diffState.viewMode === 'unified') {
         let lnOld = 1, lnNew = 1;
         const rows = [];
-        chunks.forEach(ch => {
-          const lines = splitIntoLines(ch.value);
-          lines.forEach(line => {
-            if (ch.added) {
-              addedCount++;
-              rows.push(`<div class="it-diff-line added"><span class="it-diff-ln">+${lnNew++}</span><span class="it-diff-code">${escapeHtml(line)}</span></div>`);
-            } else if (ch.removed) {
-              removedCount++;
-              rows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">−${lnOld++}</span><span class="it-diff-code">${escapeHtml(line)}</span></div>`);
-            } else {
+
+        for (let i = 0; i < chunks.length; i++) {
+          const cur = chunks[i];
+          const next = chunks[i + 1];
+
+          if (cur.removed && next && next.added) {
+            const remLines = splitIntoLines(cur.value);
+            const addLines = splitIntoLines(next.value);
+            removedLinesCount += remLines.length;
+            addedLinesCount += addLines.length;
+            const pairs = pairModifiedLines(remLines, addLines);
+
+            // Group contiguous paired/removed lines then added lines per block for clean unified reading
+            const pendingAdds = [];
+            const flushAdds = () => {
+              while (pendingAdds.length) rows.push(pendingAdds.shift());
+            };
+
+            pairs.forEach(pr => {
+              if (pr.left !== undefined && pr.right !== undefined) {
+                const tok = diffInlineTokens(pr.left, pr.right, diffState.granularity, opts);
+                inlineAddUnits += tok.inlineAdds;
+                inlineDelUnits += tok.inlineDels;
+                rows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">−${lnOld++}</span><span class="it-diff-code">${tok.leftHtml}</span></div>`);
+                pendingAdds.push(`<div class="it-diff-line added"><span class="it-diff-ln">+${lnNew++}</span><span class="it-diff-code">${tok.rightHtml}</span></div>`);
+              } else if (pr.left !== undefined) {
+                flushAdds();
+                inlineDelUnits += diffState.granularity === 'chars' ? pr.left.length : 1;
+                const fullDel = diffState.granularity === 'lines' ? escapeHtml(pr.left) : `<span class="it-diff-word-del">${escapeHtml(pr.left)}</span>`;
+                rows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">−${lnOld++}</span><span class="it-diff-code">${fullDel}</span></div>`);
+              } else if (pr.right !== undefined) {
+                inlineAddUnits += diffState.granularity === 'chars' ? pr.right.length : 1;
+                const fullAdd = diffState.granularity === 'lines' ? escapeHtml(pr.right) : `<span class="it-diff-word-add">${escapeHtml(pr.right)}</span>`;
+                pendingAdds.push(`<div class="it-diff-line added"><span class="it-diff-ln">+${lnNew++}</span><span class="it-diff-code">${fullAdd}</span></div>`);
+              }
+            });
+            flushAdds();
+            i++;
+          } else if (cur.removed) {
+            const lines = splitIntoLines(cur.value);
+            removedLinesCount += lines.length;
+            lines.forEach(line => {
+              inlineDelUnits += diffState.granularity === 'chars' ? line.length : 1;
+              const html = diffState.granularity === 'lines' ? escapeHtml(line) : `<span class="it-diff-word-del">${escapeHtml(line)}</span>`;
+              rows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">−${lnOld++}</span><span class="it-diff-code">${html}</span></div>`);
+            });
+          } else if (cur.added) {
+            const lines = splitIntoLines(cur.value);
+            addedLinesCount += lines.length;
+            lines.forEach(line => {
+              inlineAddUnits += diffState.granularity === 'chars' ? line.length : 1;
+              const html = diffState.granularity === 'lines' ? escapeHtml(line) : `<span class="it-diff-word-add">${escapeHtml(line)}</span>`;
+              rows.push(`<div class="it-diff-line added"><span class="it-diff-ln">+${lnNew++}</span><span class="it-diff-code">${html}</span></div>`);
+            });
+          } else {
+            splitIntoLines(cur.value).forEach(line => {
               rows.push(`<div class="it-diff-line"><span class="it-diff-ln">${lnNew++}</span><span class="it-diff-code">${escapeHtml(line)}</span></div>`);
               lnOld++;
-            }
-          });
-        });
+            });
+          }
+        }
         outEl.innerHTML = rows.join('');
       } else {
-        // Side-by-side Split View with inline word diffing on adjacent removed+added blocks
+        // Side-by-Side Split View with Character / Word / Line precision
         const leftRows = [];
         const rightRows = [];
         let lnL = 1, lnR = 1;
@@ -350,38 +477,47 @@
           if (cur.removed && next && next.added) {
             const remLines = splitIntoLines(cur.value);
             const addLines = splitIntoLines(next.value);
-            removedCount += remLines.length;
-            addedCount += addLines.length;
-            const maxLen = Math.max(remLines.length, addLines.length);
+            removedLinesCount += remLines.length;
+            addedLinesCount += addLines.length;
+            const pairs = pairModifiedLines(remLines, addLines);
 
-            for (let k = 0; k < maxLen; k++) {
-              const lLine = remLines[k];
-              const rLine = addLines[k];
-              if (lLine !== undefined && rLine !== undefined) {
-                leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${renderWordDiffHtml(lLine, rLine, 'left')}</span></div>`);
-                rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${renderWordDiffHtml(lLine, rLine, 'right')}</span></div>`);
-              } else if (lLine !== undefined) {
-                leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${escapeHtml(lLine)}</span></div>`);
+            pairs.forEach(pr => {
+              if (pr.left !== undefined && pr.right !== undefined) {
+                const tok = diffInlineTokens(pr.left, pr.right, diffState.granularity, opts);
+                inlineAddUnits += tok.inlineAdds;
+                inlineDelUnits += tok.inlineDels;
+                leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${tok.leftHtml}</span></div>`);
+                rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${tok.rightHtml}</span></div>`);
+              } else if (pr.left !== undefined) {
+                inlineDelUnits += diffState.granularity === 'chars' ? pr.left.length : 1;
+                const fullDel = diffState.granularity === 'lines' ? escapeHtml(pr.left) : `<span class="it-diff-word-del">${escapeHtml(pr.left)}</span>`;
+                leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${fullDel}</span></div>`);
                 rightRows.push(`<div class="it-diff-line empty"><span class="it-diff-ln"></span><span class="it-diff-code"></span></div>`);
               } else {
+                inlineAddUnits += diffState.granularity === 'chars' ? pr.right.length : 1;
+                const fullAdd = diffState.granularity === 'lines' ? escapeHtml(pr.right) : `<span class="it-diff-word-add">${escapeHtml(pr.right)}</span>`;
                 leftRows.push(`<div class="it-diff-line empty"><span class="it-diff-ln"></span><span class="it-diff-code"></span></div>`);
-                rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${escapeHtml(rLine)}</span></div>`);
+                rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${fullAdd}</span></div>`);
               }
-            }
-            i++; // consumed next
+            });
+            i++;
           } else if (cur.removed) {
             const lines = splitIntoLines(cur.value);
-            removedCount += lines.length;
+            removedLinesCount += lines.length;
             lines.forEach(ln => {
-              leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${escapeHtml(ln)}</span></div>`);
+              inlineDelUnits += diffState.granularity === 'chars' ? ln.length : 1;
+              const html = diffState.granularity === 'lines' ? escapeHtml(ln) : `<span class="it-diff-word-del">${escapeHtml(ln)}</span>`;
+              leftRows.push(`<div class="it-diff-line removed"><span class="it-diff-ln">${lnL++}</span><span class="it-diff-code">${html}</span></div>`);
               rightRows.push(`<div class="it-diff-line empty"><span class="it-diff-ln"></span><span class="it-diff-code"></span></div>`);
             });
           } else if (cur.added) {
             const lines = splitIntoLines(cur.value);
-            addedCount += lines.length;
+            addedLinesCount += lines.length;
             lines.forEach(ln => {
+              inlineAddUnits += diffState.granularity === 'chars' ? ln.length : 1;
+              const html = diffState.granularity === 'lines' ? escapeHtml(ln) : `<span class="it-diff-word-add">${escapeHtml(ln)}</span>`;
               leftRows.push(`<div class="it-diff-line empty"><span class="it-diff-ln"></span><span class="it-diff-code"></span></div>`);
-              rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${escapeHtml(ln)}</span></div>`);
+              rightRows.push(`<div class="it-diff-line added"><span class="it-diff-ln">${lnR++}</span><span class="it-diff-code">${html}</span></div>`);
             });
           } else {
             splitIntoLines(cur.value).forEach(ln => {
@@ -399,12 +535,22 @@
         `;
       }
 
-      if (addedCount === 0 && removedCount === 0) {
+      if (addedLinesCount === 0 && removedLinesCount === 0) {
         statsEl.innerHTML = `<span class="it-ok-badge">✓ ${L('النصان متطابقان تماماً', 'Identical Texts')}</span>`;
+      } else if (diffState.granularity === 'chars') {
+        statsEl.innerHTML = `
+          <span class="it-diff-add-pill">+${inlineAddUnits} ${L('حرف مضاف', 'chars')} (+${addedLinesCount} ${L('سطر', 'lines')})</span>
+          <span class="it-diff-del-pill">−${inlineDelUnits} ${L('حرف محذوف', 'chars')} (−${removedLinesCount} ${L('سطر', 'lines')})</span>
+        `;
+      } else if (diffState.granularity === 'words') {
+        statsEl.innerHTML = `
+          <span class="it-diff-add-pill">+${inlineAddUnits} ${L('كلمة مضافة', 'words')} (+${addedLinesCount} ${L('سطر', 'lines')})</span>
+          <span class="it-diff-del-pill">−${inlineDelUnits} ${L('كلمة محذوفة', 'words')} (−${removedLinesCount} ${L('سطر', 'lines')})</span>
+        `;
       } else {
         statsEl.innerHTML = `
-          <span class="it-diff-add-pill">+${addedCount} ${L('أسطر مضافة', 'added')}</span>
-          <span class="it-diff-del-pill">−${removedCount} ${L('أسطر محذوفة', 'removed')}</span>
+          <span class="it-diff-add-pill">+${addedLinesCount} ${L('أسطر مضافة', 'lines added')}</span>
+          <span class="it-diff-del-pill">−${removedLinesCount} ${L('أسطر محذوفة', 'lines removed')}</span>
         `;
       }
     };

@@ -155,7 +155,11 @@
     { "value": "objectId", "label": { "ar": "معرّف Mongo ObjectID", "en": "Mongo ObjectID" } },
     { "value": "excel", "label": { "ar": "تاريخ Excel التسلسلي", "en": "Excel Date/Time Serial" } }
   ],
-  "jsonSample": "{\n  \"platform\": \"SSK Labs\",\n  \"maker\": \"Saleh Saaed Al-Katheri\",\n  \"version\": 1,\n  \"localExecution\": true,\n  \"studios\": [\"IT Studio\", \"PDF Suite\", \"Media Studio\"]\n}",
+  "jsonSample": "{\n  \"platform\": \"SSK Labs\",\n  \"maker\": \"Saleh Saaed Al-Katheri\",\n  \"version\": 1,\n  \"localExecution\": true,\n  \"studios\": [\"IT Studio\", \"PDF Suite\", \"Media Studio\", \"OIDC Studio\"]\n}",
+  "diffSample": {
+    "left": "{\n  \"service\": \"SSK Tools\",\n  \"status\": \"draft\",\n  \"apps\": 2,\n  \"theme\": \"teal\"\n}",
+    "right": "{\n  \"service\": \"SSK bools\",\n  \"status\": \"production\",\n  \"apps\": 4,\n  \"theme\": \"blueprint-mono\",\n  \"bilingual\": true\n}"
+  },
   "qrStudio": {
     "previewBaseSize": 260,
     "exportFilePrefix": "SSK-QR",
