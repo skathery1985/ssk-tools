@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": false,
+  "framework": "fastapi",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{index.html,config/**,assets/**,shared/**,apps/**}"
+    }
+  },
   "env": {
     "APP_HOST": "0.0.0.0",
     "APP_PORT": "8000",
@@ -18,35 +23,5 @@
     "YTDLP_SOCKET_TIMEOUT": "30",
     "OUTPUT_FILE_PREFIX": "SSK-MEDIA",
     "OIDC_HTTP_TIMEOUT": "15"
-  },
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
-    },
-    {
-      "source": "/server/(.*)",
-      "destination": "/api/index.py"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/assets/fonts/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    },
-    {
-      "source": "/(.*)\\.(html|css|js|json)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache, must-revalidate"
-        }
-      ]
-    }
-  ]
+  }
 }
