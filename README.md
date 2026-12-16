@@ -14,6 +14,10 @@ ssk-tools/
 ├── .env.example                  # Required environment configuration template
 ├── requirements.txt              # FastAPI, Uvicorn, yt-dlp, Pydantic Settings
 ├── Dockerfile                    # Single-container image (Python + FFmpeg + SSK Labs)
+├── railway.json                  # 1-Click Railway Dockerfile + /api/health config
+├── vercel.json                   # Vercel Edge CDN + Python Serverless (/api/oidc/*) config
+├── api/
+│   └── index.py                  # Vercel Python ASGI Serverless entrypoint
 ├── config/
 │   ├── platform.json             # Brand identity, maker profile, social links & shell i18n
 │   └── apps.json                 # Dynamic App Registry (drives Launchpad & Global Navbar)
@@ -96,12 +100,24 @@ ssk-tools/
 2. Start the unified **SSK Labs** server:
    ```powershell
    python -m server.main
-   ```push the code to https://github.com/skathery1985/ssk-tools
+   ```
    Open `http://localhost:8000` (logs are written automatically to `logs/ssk-labs.log`).
 
 ---
 
-## Docker Deployment
+## Cloud Deployment (Railway & Vercel)
+
+### Option 1 — Full Platform on Railway *(1-Click · Recommended for All 4 Studios)*
+1. Create a new project on **Railway** → **Deploy from GitHub repo** (`skathery1985/ssk-tools`).
+2. Railway automatically detects `railway.json` and builds `Dockerfile` (Python 3.11 + native `FFmpeg` + `yt-dlp`), binds the dynamic `$PORT`, and verifies `/api/health`.
+3. Generate a public domain in Railway — all 4 studios (including **Media Studio** `512 MB` uploads & `FFmpeg` encoding) run under one URL.
+
+### Option 2 — Frontend on Vercel + Media Engine on Railway
+1. **Deploy Backend on Railway**: Import `skathery1985/ssk-tools` on Railway and copy your generated Railway HTTPS URL (e.g. `https://ssk-tools-production.up.railway.app`).
+2. **Point Frontend to Railway**: Set `"apiBaseUrl"` in `config/platform.json` to your Railway URL (`"https://ssk-tools-production.up.railway.app"`) and push. *(Optionally restrict `CORS_ALLOWED_ORIGINS` in Railway Variables to your Vercel domain.)*
+3. **Deploy Frontend on Vercel**: Import `skathery1985/ssk-tools` on **Vercel** (`vercel.json` serves the global Edge CDN frontend + serverless `/api/oidc/*`, while **Media Studio** streams and uploads directly to Railway, bypassing Vercel's `4.5 MB` serverless payload limit).
+
+### Docker Self-Hosting
 
 ```bash
 docker build -t ssk-labs .

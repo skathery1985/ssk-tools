@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+logs/
+.media_workspace/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+*.log

@@ -80,6 +80,16 @@
     return `${cleanRoot}/${cleanRel}`;
   }
 
+  function resolveApiUrl(endpointPath) {
+    const rawPath = String(endpointPath || '');
+    if (!rawPath || /^https?:\/\//i.test(rawPath)) {
+      return rawPath;
+    }
+    const base = String(requireValue(state.platformConfig, 'apiBaseUrl')).trim().replace(/\/+$/, '');
+    const cleanPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+    return base ? `${base}${cleanPath}` : cleanPath;
+  }
+
   function getStoredChoice(storageKey, validMap, configuredDefault) {
     try {
       const saved = localStorage.getItem(storageKey);
@@ -335,6 +345,7 @@
     fetchJson,
     requireValue,
     resolveFromRoot,
+    resolveApiUrl,
     localize,
     translateShell,
     updateDocumentTitle,

@@ -1,6 +1,7 @@
 """Strict environment configuration loader for SSK Labs (zero hardcoded fallbacks)."""
 
 from pathlib import Path
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -10,7 +11,8 @@ class Settings(BaseSettings):
     """Validated application configuration loaded strictly from environment / .env."""
 
     APP_HOST: str
-    APP_PORT: int
+    APP_PORT: int = Field(..., validation_alias=AliasChoices("PORT", "APP_PORT"))
+    CORS_ALLOWED_ORIGINS: str
 
     LOG_DIR: str
     LOG_FILENAME: str
@@ -32,6 +34,7 @@ class Settings(BaseSettings):
         env_file=str(ROOT_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
     @property
@@ -47,6 +50,11 @@ class Settings(BaseSettings):
     def media_temp_path(self) -> Path:
         path = Path(self.MEDIA_TEMP_DIR)
         return path if path.is_absolute() else (ROOT_DIR / path)
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        origins = [item.strip() for item in self.CORS_ALLOWED_ORIGINS.split(",") if item.strip()]
+        return origins
 
 
 settings = Settings()

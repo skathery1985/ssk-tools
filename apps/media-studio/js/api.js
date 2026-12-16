@@ -1,13 +1,31 @@
 /* ==========================================================================
-   SSK Labs — Media Studio Same-Origin Backend API Client
-   Talks directly to /api/media/* (yt-dlp + native FFmpeg).
+   SSK Labs — Media Studio Backend API Client
+   Supports same-origin (/api/media/*) on Railway/Localhost AND cross-origin
+   Railway container backend via config/platform.json "apiBaseUrl" on Vercel.
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
+  function normalizeMediaUrls(payload) {
+    if (!payload || typeof payload !== 'object') {
+      return payload;
+    }
+    if (typeof payload.streamUrl === 'string') {
+      payload.streamUrl = SSKPlatform.resolveApiUrl(payload.streamUrl);
+    }
+    if (typeof payload.downloadUrl === 'string') {
+      payload.downloadUrl = SSKPlatform.resolveApiUrl(payload.downloadUrl);
+    }
+    if (typeof payload.previewUrl === 'string') {
+      payload.previewUrl = SSKPlatform.resolveApiUrl(payload.previewUrl);
+    }
+    return payload;
+  }
+
   async function postJson(endpoint, bodyObj, staticServerMsg) {
-    const res = await fetch(endpoint, {
+    const targetUrl = SSKPlatform.resolveApiUrl(endpoint);
+    const res = await fetch(targetUrl, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -34,13 +52,14 @@
       throw new Error(detail);
     }
 
-    return payload;
+    return normalizeMediaUrls(payload);
   }
 
   function uploadFileWithProgress(endpoint, file, onProgress, extraFields) {
+    const targetUrl = SSKPlatform.resolveApiUrl(endpoint);
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', endpoint, true);
+      xhr.open('POST', targetUrl, true);
       xhr.setRequestHeader('Accept', 'application/json');
 
       xhr.upload.onprogress = e => {
@@ -59,7 +78,7 @@
         }
 
         if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(payload);
+          resolve(normalizeMediaUrls(payload));
         } else {
           const detail = payload && payload.detail ? String(payload.detail) : `HTTP ${xhr.status}`;
           reject(new Error(detail));

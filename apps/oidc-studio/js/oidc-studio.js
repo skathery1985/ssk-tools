@@ -1310,7 +1310,7 @@
   async function fetchExternalDiscovery(issuerUrl) {
     const clean = issuerUrl.trim();
     if (!clean) return null;
-    const endpoint = req(state.cfg, 'api.discover');
+    const endpoint = window.SSKPlatform.resolveApiUrl(req(state.cfg, 'api.discover'));
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1373,7 +1373,7 @@
           code: state.authCode.trim(),
           code_verifier: sentVerifier
         };
-        const proxyRes = await fetch(req(state.cfg, 'api.token'), {
+        const proxyRes = await fetch(window.SSKPlatform.resolveApiUrl(req(state.cfg, 'api.token')), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token_endpoint: tokenEndpoint, params })
@@ -1411,7 +1411,7 @@
         if (!uiEndpoint) {
           throw new Error('No userinfo_endpoint discovered for this provider.');
         }
-        const uiRes = await fetch(req(state.cfg, 'api.userinfo'), {
+        const uiRes = await fetch(window.SSKPlatform.resolveApiUrl(req(state.cfg, 'api.userinfo')), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ userinfo_endpoint: uiEndpoint, access_token: accessToken })
@@ -1452,7 +1452,7 @@
           client_id: state.clientId,
           refresh_token: targetRt
         };
-        const res = await fetch(req(state.cfg, 'api.token'), {
+        const res = await fetch(window.SSKPlatform.resolveApiUrl(req(state.cfg, 'api.token')), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token_endpoint: tokenEndpoint, params })

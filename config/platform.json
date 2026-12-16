@@ -1,6 +1,7 @@
 {
   "siteId": "ssk-labs",
   "version": "1.0.0",
+  "apiBaseUrl": "",
   "defaultLang": "ar",
   "defaultTheme": "light",
   "storageKeys": {
