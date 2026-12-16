@@ -1,0 +1,688 @@
+/* ==========================================================================
+   SSK Labs — Media & Video Studio Stylesheet (Blueprint Mono)
+   ========================================================================== */
+
+/* 2-Card Directory (Hero & Tool Header inherited from shared/styles/blueprint.css) */
+.ms-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .ms-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ms-mod-card {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  padding: 22px;
+  text-align: start;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ms-mod-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--sh-hover);
+}
+
+.ms-mod-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ms-mod-card .ic,
+.ms-tv-head .ic {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--border);
+  background: var(--pri-soft);
+  color: var(--pri);
+  display: grid;
+  place-items: center;
+  box-shadow: 2px 2px 0px var(--border);
+  flex-shrink: 0;
+}
+
+.ms-mod-card .ic svg,
+.ms-tv-head .ic svg {
+  width: 22px;
+  height: 22px;
+}
+
+.ms-mod-card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.ms-mod-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.ms-mod-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.ms-mod-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pri);
+}
+
+.ms-mod-open svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ms-priv {
+  margin: 24px 0 4px;
+  background: var(--sub);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.ms-priv svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--pri);
+}
+
+.ms-priv h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ms-priv p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.ms-tv-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.ms-url-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.ms-url-input-wrap {
+  flex: 1;
+  min-width: 240px;
+  position: relative;
+}
+
+.ms-url-input-wrap input {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  direction: ltr;
+  text-align: left;
+}
+
+.ms-platform-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 14px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.ms-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ms-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ms-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .ms-grid-2, .ms-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .ms-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ms-field label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+
+/* Dropzone */
+.ms-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--r);
+  background: var(--bg);
+  padding: 36px 18px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.ms-dropzone:hover, .ms-dropzone.over {
+  background: var(--pri-soft);
+  border-color: var(--pri);
+}
+
+.ms-dropzone svg {
+  width: 42px;
+  height: 42px;
+  color: var(--pri);
+}
+
+/* Studio Two-Column Editor Layout */
+.ms-studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 18px;
+}
+
+@media (max-width: 980px) {
+  .ms-studio-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ms-stage-col {
+  position: sticky;
+  top: 86px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 980px) {
+  .ms-stage-col {
+    position: static;
+  }
+}
+
+.ms-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ms-source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.ms-file-name {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 300px;
+}
+
+/* Video Stage & Interactive Crop Box */
+.ms-stage-outer {
+  background: #0d0d0c;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  overflow: hidden;
+}
+
+.ms-video-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  user-select: none;
+}
+
+.ms-video-wrap video {
+  display: block;
+  max-width: 100%;
+  max-height: 400px;
+  width: auto;
+  height: auto;
+}
+
+.ms-video-wrap.picking {
+  cursor: crosshair !important;
+}
+
+.ms-chroma-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ms-wm-bounds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.ms-wm-item {
+  position: absolute;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  outline: 1.5px dashed rgba(249, 115, 22, 0.75);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.ms-wm-item:active {
+  cursor: grabbing;
+}
+
+.ms-wm-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.ms-swatches {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ms-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  border: var(--bw) solid var(--border);
+  padding: 0;
+  cursor: pointer;
+}
+
+.ms-swatch.active {
+  outline: 2px solid var(--pri);
+  outline-offset: 1px;
+}
+
+.ms-pos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  gap: 5px;
+  direction: ltr;
+}
+
+.ms-pos-btn {
+  width: 38px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  border: var(--bw) solid var(--border);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.ms-pos-btn:hover {
+  background: var(--sub);
+}
+
+.ms-pos-btn.active {
+  background: var(--pri);
+  color: var(--pri-ink);
+  box-shadow: 2px 2px 0px var(--border);
+}
+
+.ms-audio-stage {
+  width: 100%;
+  padding: 28px 16px;
+  text-align: center;
+  color: #f5f4f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ms-audio-stage audio {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* Crop Overlay */
+.ms-crop-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ms-crop-box {
+  position: absolute;
+  border: 2px solid #f97316;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.56);
+  cursor: move;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Rule of thirds gridlines inside crop box */
+.ms-crop-box::before,
+.ms-crop-box::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.ms-crop-box::before {
+  inset: 33.33% 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.45);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.45);
+}
+
+.ms-crop-box::after {
+  inset: 0 33.33%;
+  border-left: 1px dashed rgba(255, 255, 255, 0.45);
+  border-right: 1px dashed rgba(255, 255, 255, 0.45);
+}
+
+.ms-crop-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #f97316;
+  border: 2px solid #ffffff;
+  border-radius: 2px;
+  z-index: 3;
+}
+
+.ms-crop-handle[data-h="nw"] { top: -7px; left: -7px; cursor: nwse-resize; }
+.ms-crop-handle[data-h="ne"] { top: -7px; right: -7px; cursor: nesw-resize; }
+.ms-crop-handle[data-h="sw"] { bottom: -7px; left: -7px; cursor: nesw-resize; }
+.ms-crop-handle[data-h="se"] { bottom: -7px; right: -7px; cursor: nwse-resize; }
+
+/* Transport & Snapshot Bar */
+.ms-transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.ms-time-readout {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  direction: ltr;
+}
+
+/* Dual-Range Visual Timeline Bar */
+.ms-timeline-track {
+  position: relative;
+  height: 32px;
+  background: var(--sub);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  margin: 10px 0 12px;
+  overflow: hidden;
+  cursor: pointer;
+  direction: ltr;
+}
+
+.ms-timeline-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--pri-soft);
+  border-left: 3px solid var(--pri);
+  border-right: 3px solid var(--pri);
+}
+
+.ms-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.ms-nudge-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ms-nudge-row input {
+  font-family: var(--font-mono);
+  text-align: center;
+  direction: ltr;
+}
+
+/* Section Heading */
+.ms-sec-head {
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.ms-sec-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+/* Preset Pills */
+.ms-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ms-pill {
+  padding: 6px 11px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--border);
+  background: var(--bg);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: all 0.12s ease;
+}
+
+.ms-pill:hover {
+  background: var(--sub);
+}
+
+.ms-pill.active {
+  background: var(--pri);
+  color: var(--pri-ink);
+  box-shadow: 2px 2px 0px var(--border);
+}
+
+.ms-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.ms-range-val {
+  font-family: var(--font-mono);
+  color: var(--pri);
+}
+
+/* Progress & Result Console */
+.ms-progress-box {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--sub);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+}
+
+.ms-progress-bar {
+  height: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.ms-progress-bar > div {
+  height: 100%;
+  background: var(--pri);
+  width: 0%;
+  transition: width 0.15s ease;
+}
+
+.ms-log-console {
+  margin-top: 10px;
+  padding: 10px;
+  background: #121211;
+  color: #a3e635;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  max-height: 160px;
+  overflow-y: auto;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.ms-output-card {
+  border-inline-start: 5px solid var(--success);
+}
+
+.ms-output-preview video,
+.ms-output-preview img {
+  max-width: 100%;
+  max-height: 300px;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  display: block;
+  margin: 12px auto;
+}
+
+.ms-output-preview audio {
+  width: 100%;
+  margin: 12px 0;
+}
+
+/* Mobile & Touch Responsive Refinements */
+@media (pointer: coarse), (max-width: 760px) {
+  .ms-crop-handle {
+    width: 22px;
+    height: 22px;
+  }
+  .ms-crop-handle[data-h="nw"] { top: -11px; left: -11px; }
+  .ms-crop-handle[data-h="ne"] { top: -11px; right: -11px; }
+  .ms-crop-handle[data-h="sw"] { bottom: -11px; left: -11px; }
+  .ms-crop-handle[data-h="se"] { bottom: -11px; right: -11px; }
+  .ms-timeline-track {
+    height: 40px;
+    touch-action: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .ms-hero {
+    padding: 18px 14px;
+  }
+  .ms-mod-card {
+    padding: 16px;
+  }
+  .ms-mod-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ms-tv-head {
+    padding: 12px;
+    align-items: flex-start;
+  }
+  .ms-dropzone {
+    padding: 26px 14px;
+  }
+  .ms-file-name {
+    max-width: min(230px, 62vw);
+  }
+  .ms-priv {
+    padding: 14px;
+    gap: 10px;
+  }
+}

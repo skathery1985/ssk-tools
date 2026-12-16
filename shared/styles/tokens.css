@@ -1,0 +1,116 @@
+/* ==========================================================================
+   SSK Labs — Style 5: Blueprint Mono Design Tokens (Single Source of Truth)
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Tajawal';
+  src: url('../../assets/fonts/Tajawal_400Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tajawal';
+  src: url('../../assets/fonts/Tajawal_700Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('../../assets/fonts/Almarai_400Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('../../assets/fonts/Almarai_700Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Surfaces */
+  --bg: #f3f2ee;
+  --nav-bg: rgba(243, 242, 238, 0.94);
+  --card: #ffffff;
+  --sub: #e9e7e0;
+  --sub-hover: #dfdcd3;
+  --overlay: rgba(20, 20, 19, 0.56);
+
+  /* Typography & Ink */
+  --ink: #141413;
+  --muted: #5f5e5a;
+  --dot-grid: rgba(20, 20, 19, 0.13);
+
+  /* Borders & Architectural Geometry */
+  --border: #141413;
+  --line: #cfc9bc;
+  --bw: 1.5px;
+  --r: 6px;
+  --r-sm: 4px;
+
+  /* Signal Orange Accent & Semantic Colors */
+  --pri: #ea580c;
+  --pri2: #c2410c;
+  --pri-ink: #ffffff;
+  --pri-soft: #ffedd5;
+  --pri-soft-ink: #9a3412;
+  --acc: #141413;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+
+  /* Tactile Blueprint Shadows */
+  --sh: 3px 3px 0px #141413;
+  --sh-hover: 4px 4px 0px #141413;
+  --sh-press: 1px 1px 0px #141413;
+  --sh-modal: 6px 6px 0px #141413;
+
+  /* Typography Stacks */
+  --font-sans: 'JetBrains Mono', 'Tajawal', 'Almarai', ui-monospace, SFMono-Regular, Menlo, Consolas, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --max-w: 1240px;
+}
+
+html[data-theme="dark"] {
+  --bg: #121211;
+  --nav-bg: rgba(18, 18, 17, 0.94);
+  --card: #1b1b19;
+  --sub: #252522;
+  --sub-hover: #2f2f2b;
+  --overlay: rgba(0, 0, 0, 0.72);
+
+  --ink: #f5f4f0;
+  --muted: #a3a19a;
+  --dot-grid: rgba(245, 244, 240, 0.09);
+
+  --border: #4a4943;
+  --line: #2f2e2a;
+
+  --pri: #f97316;
+  --pri2: #fb923c;
+  --pri-ink: #121211;
+  --pri-soft: rgba(249, 115, 22, 0.16);
+  --pri-soft-ink: #fdba74;
+  --acc: #f5f4f0;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.16);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --info: #60a5fa;
+  --info-soft: rgba(96, 165, 250, 0.16);
+
+  --sh: 3px 3px 0px #3a3935;
+  --sh-hover: 4px 4px 0px #4a4943;
+  --sh-press: 1px 1px 0px #3a3935;
+  --sh-modal: 6px 6px 0px #000000;
+}

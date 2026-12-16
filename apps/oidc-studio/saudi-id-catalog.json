@@ -1,0 +1,101 @@
+{
+  "repoUrl": "https://github.com/skathery1985/Saudi-ID-Validator-Demo",
+  "defaults": {
+    "activeSubTab": "single",
+    "defaultGenType": "1",
+    "defaultGenCount": 5,
+    "defaultLangId": "js"
+  },
+  "languages": [
+    {
+      "id": "js",
+      "label": "JavaScript",
+      "file": "validateSAID.js",
+      "code": "'use strict';\nfunction validateSAID(id) {\n  let type = id.substr(0, 1);\n  let sum = 0;\n  const _idLength = 10;\n  const _type1 = '1';\n  const _type2 = '2';\n  id = id.trim();\n  if (isNaN(parseInt(id)) || (id.length !== _idLength) || (type !== _type2 && type !== _type1)) {\n    return -1;\n  }\n  for (let num = 0; num < 10; num++) {\n    const digit = Number(id[num]);\n    if (num % 2 === 0) {\n      const doubled = digit * 2;\n      const ZFOdd = `00${doubled}`.slice(-2);\n      sum += Number(ZFOdd[0]) + Number(ZFOdd[1]);\n    } else {\n      sum += digit;\n    }\n  }\n  return (sum % 10 !== 0) ? -1 : type;\n}"
+    },
+    {
+      "id": "ts",
+      "label": "TypeScript",
+      "file": "validateSAID.ts",
+      "code": "export function validateSAID(id: string): number {\n  const type = id[0];\n  const _idLength = 10;\n  const _type1 = '1';\n  const _type2 = '2';\n  let sum = 0;\n  id = id.trim();\n  if (isNaN(parseInt(id)) || (id.length !== _idLength) || (type !== _type2 && type !== _type1)) {\n    return -1;\n  }\n  for (let num = 0; num < 10; num++) {\n    const digit = Number(id[num]);\n    if (num % 2 === 0) {\n      const doubled = digit * 2;\n      const ZFOdd = `00${doubled}`.slice(-2);\n      sum += Number(ZFOdd[0]) + Number(ZFOdd[1]);\n    } else {\n      sum += digit;\n    }\n  }\n  return (sum % 10 !== 0) ? -1 : Number(type);\n}"
+    },
+    {
+      "id": "py",
+      "label": "Python",
+      "file": "validateSAID.py",
+      "code": "def check(identifier: str):\n    if not identifier.isdigit() or len(identifier) != 10 or identifier[0] not in (\"1\", \"2\"):\n        return -1\n\n    checksum = 0\n    for digit, num in enumerate(identifier):\n        num = int(num)\n        checksum += sum(map(int, str(num * 2))) if digit % 2 == 0 else num\n\n    return identifier[0] if checksum % 10 == 0 else -1"
+    },
+    {
+      "id": "dart",
+      "label": "Dart / Flutter",
+      "file": "validateSAID.dart",
+      "code": "class ValidateSAID {\n  static final RegExp _numericRegex = RegExp(r'^\\d+$');\n  static const int _idLength = 10;\n  static const int _type1 = 1;\n  static const int _type2 = 2;\n\n  int check(String id) {\n    id = id.trim();\n    if (!_numericRegex.hasMatch(id) || id.length != _idLength) return -1;\n    int type = int.parse(id.substring(0, 1));\n    if (type != _type1 && type != _type2) return -1;\n    int sum = 0;\n    for (int i = 0; i < _idLength; i++) {\n      if (i.isEven) {\n        String zfOdd = \"${int.parse(id.substring(i, i + 1)) * 2}\".padLeft(2, '0');\n        sum += int.parse(zfOdd.substring(0, 1)) + int.parse(zfOdd.substring(1, 2));\n      } else {\n        sum += int.parse(id.substring(i, i + 1));\n      }\n    }\n    return (sum % 10 != 0) ? -1 : type;\n  }\n}"
+    },
+    {
+      "id": "swift",
+      "label": "Swift",
+      "file": "validateSAID.swift",
+      "code": "import Foundation\n\npublic enum NationalityType { case saudi, nonSaudi }\npublic enum ValidateSAIDError: Error { case integersOnly, lengthIssue, initialNumberError, nonValidID }\n\npublic struct ValidateSAID {\n    public static func check(_ rawId: String) throws -> NationalityType {\n        let id = rawId.trimmingCharacters(in: .whitespaces)\n        guard id.allSatisfy({ $0.isNumber }) else { throw ValidateSAIDError.integersOnly }\n        guard id.count == 10 else { throw ValidateSAIDError.lengthIssue }\n        let digits = id.compactMap { $0.wholeNumberValue }\n        guard digits[0] == 1 || digits[0] == 2 else { throw ValidateSAIDError.initialNumberError }\n\n        let sum = digits.enumerated().reduce(0) { acc, item in\n            if item.offset % 2 == 0 {\n                let doubled = item.element * 2\n                return acc + (doubled / 10) + (doubled % 10)\n            }\n            return acc + item.element\n        }\n        guard sum % 10 == 0 else { throw ValidateSAIDError.nonValidID }\n        return digits[0] == 1 ? .saudi : .nonSaudi\n    }\n}"
+    },
+    {
+      "id": "kt",
+      "label": "Kotlin",
+      "file": "validateSAID.kt",
+      "code": "enum class IdType(val value: Int) {\n    SAUDI(1), RESIDENT(2), NOT_VALID(-1);\n    companion object {\n        fun from(v: Int): IdType = entries.first { it.value == v }\n    }\n}\n\nfun isValidSaudiId(id: String): IdType {\n    val trimId = id.trim()\n    if (!trimId.matches(Regex(\"^[0-9]{10}$\"))) return IdType.NOT_VALID\n    val type = trimId[0].digitToInt()\n    if (type != 1 && type != 2) return IdType.NOT_VALID\n    var sum = 0\n    for (i in 0..9) {\n        val d = trimId[i].digitToInt()\n        if (i % 2 == 0) {\n            val zfOdd = \"%02d\".format(d * 2)\n            sum += zfOdd[0].digitToInt() + zfOdd[1].digitToInt()\n        } else {\n            sum += d\n        }\n    }\n    return if (sum % 10 != 0) IdType.NOT_VALID else IdType.from(type)\n}"
+    },
+    {
+      "id": "java",
+      "label": "Java",
+      "file": "validateSAID.java",
+      "code": "public class ValidateSAID {\n    public static int check(String id) {\n        id = id.trim();\n        if (!id.matches(\"[0-9]{10}\")) return -1;\n        int type = Integer.parseInt(id.substring(0, 1));\n        if (type != 1 && type != 2) return -1;\n        int sum = 0;\n        for (int i = 0; i < 10; i++) {\n            int digit = Integer.parseInt(id.substring(i, i + 1));\n            if (i % 2 == 0) {\n                String zfOdd = String.format(\"%02d\", digit * 2);\n                sum += Integer.parseInt(zfOdd.substring(0, 1)) + Integer.parseInt(zfOdd.substring(1, 2));\n            } else {\n                sum += digit;\n            }\n        }\n        return (sum % 10 != 0) ? -1 : type;\n    }\n}"
+    },
+    {
+      "id": "cs",
+      "label": "C# / .NET",
+      "file": "validateSAID.cs",
+      "code": "using System.Text.RegularExpressions;\n\npublic class ValidateSAID {\n    public static int Check(string id) {\n        id = id.Trim();\n        if (!Regex.IsMatch(id, @\"^[0-9]{10}$\")) return -1;\n        int type = id[0] - '0';\n        if (type != 1 && type != 2) return -1;\n        int sum = 0;\n        for (int i = 0; i < 10; i++) {\n            if (i % 2 == 0) {\n                string zfOdd = ((id[i] - '0') * 2).ToString().PadLeft(2, '0');\n                sum += (zfOdd[0] - '0') + (zfOdd[1] - '0');\n            } else {\n                sum += id[i] - '0';\n            }\n        }\n        return (sum % 10 != 0) ? -1 : type;\n    }\n}"
+    },
+    {
+      "id": "go",
+      "label": "Go",
+      "file": "validateSAID.go",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n\t\"strings\"\n)\n\nfunc ValidateSAID(id string) int {\n\tid = strings.TrimSpace(id)\n\tif len(id) != 10 {\n\t\treturn -1\n\t}\n\tif _, err := strconv.Atoi(id); err != nil {\n\t\treturn -1\n\t}\n\tidType := int(id[0] - '0')\n\tif idType != 1 && idType != 2 {\n\t\treturn -1\n\t}\n\tsum := 0\n\tfor i := 0; i < 10; i++ {\n\t\td := int(id[i] - '0')\n\t\tif i%2 == 0 {\n\t\t\tzf := fmt.Sprintf(\"%02d\", d*2)\n\t\t\tsum += int(zf[0]-'0') + int(zf[1]-'0')\n\t\t} else {\n\t\t\tsum += d\n\t\t}\n\t}\n\tif sum%10 != 0 {\n\t\treturn -1\n\t}\n\treturn idType\n}"
+    },
+    {
+      "id": "php",
+      "label": "PHP",
+      "file": "validateSAID.php",
+      "code": "<?php\nclass ValidateSAID {\n    public static function check(string $id_number): int {\n        $id = trim($id_number);\n        if (!ctype_digit($id) || strlen($id) !== 10) return -1;\n        $type = (int) substr($id, 0, 1);\n        if ($type !== 1 && $type !== 2) return -1;\n        $sum = 0;\n        for ($i = 0; $i < 10; $i++) {\n            if ($i % 2 === 0) {\n                $zfOdd = str_pad((string)(((int)$id[$i]) * 2), 2, '0', STR_PAD_LEFT);\n                $sum += (int)$zfOdd[0] + (int)$zfOdd[1];\n            } else {\n                $sum += (int)$id[$i];\n            }\n        }\n        return ($sum % 10 !== 0) ? -1 : $type;\n    }\n}"
+    },
+    {
+      "id": "cpp",
+      "label": "C++",
+      "file": "validateSAID.cpp",
+      "code": "#include <string>\n#include <regex>\n\nint validateSAID(std::string str) {\n    if (!std::regex_match(str, std::regex(\"^[0-9]{10}$\"))) return -1;\n    int type = str[0] - '0';\n    if (type != 1 && type != 2) return -1;\n    int sum = 0;\n    for (int i = 0; i < 10; ++i) {\n        int d = str[i] - '0';\n        if (i % 2 == 0) {\n            int x = d * 2;\n            std::string zfOdd = (x < 10) ? (\"0\" + std::to_string(x)) : std::to_string(x);\n            sum += (zfOdd[0] - '0') + (zfOdd[1] - '0');\n        } else {\n            sum += d;\n        }\n    }\n    return (sum % 10 != 0) ? -1 : type;\n}"
+    },
+    {
+      "id": "rb",
+      "label": "Ruby",
+      "file": "validateSAID.rb",
+      "code": "class NationalIdValidator\n  EN_DIGITS = '0123456789'.freeze\n  AR_DIGITS = '٠١٢٣٤٥٦٧٨٩'.freeze\n\n  def initialize(nid)\n    @id_str = nid.to_s.tr(AR_DIGITS, EN_DIGITS).strip\n    @type = @id_str[0].to_i\n  end\n\n  def call\n    return -1 unless @id_str.match?(/\\A\\d{10}\\z/)\n    return -1 unless [1, 2].include?(@type)\n    sum = 0\n    @id_str.chars.map(&:to_i).each_with_index do |digit, i|\n      if i.even?\n        zf = (digit * 2).to_s.rjust(2, '0')\n        sum += zf[0].to_i + zf[1].to_i\n      else\n        sum += digit\n      end\n    end\n    (sum % 10).zero? ? @type : -1\n  end\nend"
+    },
+    {
+      "id": "scala",
+      "label": "Scala",
+      "file": "validateSAID.scala",
+      "code": "object ValidateSAID {\n  def check(value: String): Int = {\n    val id = value.trim\n    if (!id.matches(\"^[0-9]{10}$\")) return -1\n    val idType = id.substring(0, 1).toInt\n    if (idType != 1 && idType != 2) return -1\n    var sum = 0\n    for (i <- 0 until 10) {\n      if (i % 2 == 0) {\n        val zfOdd = \"%02d\".format(id.substring(i, i + 1).toInt * 2)\n        sum += zfOdd.substring(0, 1).toInt + zfOdd.substring(1, 2).toInt\n      } else {\n        sum += id.substring(i, i + 1).toInt\n      }\n    }\n    if (sum % 10 != 0) -1 else idType\n  }\n}"
+    },
+    {
+      "id": "sql",
+      "label": "SQL (PL/pgSQL)",
+      "file": "validateSAID.sql",
+      "code": "CREATE OR REPLACE FUNCTION check_saudi_id(id VARCHAR)\nRETURNS INTEGER AS $$\nDECLARE\n    idx INTEGER := 0;\n    total INTEGER := 0;\n    zf_odd VARCHAR;\n    id_type INTEGER;\n    d INTEGER;\nBEGIN\n    IF id !~ '^[0-9]{10}$' THEN RETURN -1; END IF;\n    id_type := CAST(LEFT(id, 1) AS INTEGER);\n    IF id_type NOT IN (1, 2) THEN RETURN -1; END IF;\n    WHILE idx < 10 LOOP\n        d := CAST(SUBSTRING(id FROM idx + 1 FOR 1) AS INTEGER);\n        IF idx % 2 = 0 THEN\n            zf_odd := LPAD(CAST(d * 2 AS VARCHAR), 2, '0');\n            total := total + CAST(SUBSTRING(zf_odd FROM 1 FOR 1) AS INTEGER)\n                           + CAST(SUBSTRING(zf_odd FROM 2 FOR 1) AS INTEGER);\n        ELSE\n            total := total + d;\n        END IF;\n        idx := idx + 1;\n    END LOOP;\n    RETURN CASE WHEN total % 10 = 0 THEN id_type ELSE -1 END;\nEND;\n$$ LANGUAGE plpgsql;"
+    },
+    {
+      "id": "vb",
+      "label": "VB.NET",
+      "file": "validateSAID.vb",
+      "code": "Imports System.Text.RegularExpressions\n\nPublic Function ValidateSAID(id As String) As Integer\n    id = id.Trim()\n    If Not Regex.IsMatch(id, \"^[0-9]{10}$\") Then Return -1\n    Dim idType As Integer = Integer.Parse(id.Substring(0, 1))\n    If idType <> 1 AndAlso idType <> 2 Then Return -1\n    Dim sum As Integer = 0\n    For i As Integer = 0 To 9\n        If i Mod 2 = 0 Then\n            Dim zfOdd As String = (Integer.Parse(id.Substring(i, 1)) * 2).ToString().PadLeft(2, \"0\"c)\n            sum += Integer.Parse(zfOdd.Substring(0, 1)) + Integer.Parse(zfOdd.Substring(1, 1))\n        Else\n            sum += Integer.Parse(id.Substring(i, 1))\n        End If\n    Next\n    Return If(sum Mod 10 <> 0, -1, idType)\nEnd Function"
+    }
+  ]
+}

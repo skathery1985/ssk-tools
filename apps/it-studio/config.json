@@ -1,0 +1,421 @@
+{
+  "appId": "it-studio",
+  "libraries": {
+    "qrCodeStyling": "https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js",
+    "cryptoJs": "https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.min.js",
+    "jsDiff": "https://cdn.jsdelivr.net/npm/diff@5.2.0/dist/diff.min.js",
+    "uaParser": "https://cdn.jsdelivr.net/npm/ua-parser-js@1.0.39/dist/ua-parser.min.js"
+  },
+  "categories": ["all", "crypto", "converters", "web", "dev"],
+  "toolsMeta": [
+    {
+      "id": "qr-studio",
+      "cat": "web",
+      "icon": "qr",
+      "badge": "SVG/PNG",
+      "name": { "ar": "استوديو رموز QR", "en": "QR Code Studio" },
+      "desc": { "ar": "إنشاء وتخصيص رموز QR بأشكال وتدرجات وشعارات مدمجة وتصدير طباعي SVG و PNG.", "en": "Generate and customize QR codes with custom geometry, gradients, embedded logos, and SVG/PNG export." }
+    },
+    {
+      "id": "hash-text",
+      "cat": "crypto",
+      "icon": "hash",
+      "name": { "ar": "تجزئة النصوص (Hash Text)", "en": "Hash Text" },
+      "desc": { "ar": "حساب بصمات MD5 و SHA1 و SHA256 و SHA224 و SHA512 و SHA384 و SHA3 و RIPEMD160 بترميزات متعددة.", "en": "Digest text with MD5, SHA1, SHA256, SHA224, SHA512, SHA384, SHA3, and RIPEMD160 in Hex, Base64, or Binary." }
+    },
+    {
+      "id": "uuid-generator",
+      "cat": "crypto",
+      "icon": "uuid",
+      "name": { "ar": "مولد معرّفات UUID", "en": "UUIDs Generator" },
+      "desc": { "ar": "توليد معرّفات فريدة بإصدارات NIL و v1 و v3 و v4 و v5 و v7 بكميات وتنسيقات مخصصة.", "en": "Generate bulk UUIDs across NIL, v1, v3 (MD5), v4 (Random), v5 (SHA-1), and v7 (Sortable Epoch) versions." }
+    },
+    {
+      "id": "encryption",
+      "cat": "crypto",
+      "icon": "lock",
+      "name": { "ar": "تشفير وفك تشفير النصوص", "en": "Encrypt / Decrypt Text" },
+      "desc": { "ar": "تشفير وفك تشفير النصوص بمفتاح سري باستخدام خوارزميات AES و TripleDES و Rabbit و RC4.", "en": "Encrypt and decrypt text strings using symmetric ciphers: AES, TripleDES, Rabbit, and RC4." }
+    },
+    {
+      "id": "hmac-generator",
+      "cat": "crypto",
+      "icon": "key",
+      "name": { "ar": "مولد تواقيع HMAC", "en": "HMAC Generator" },
+      "desc": { "ar": "إنشاء رمز مصادقة الرسائل المشفر (HMAC) بمفتاح سري ودوال تجزئة وترميزات متعددة.", "en": "Compute keyed-hash message authentication codes (HMAC) with MD5, SHA1, SHA2, SHA3, or RIPEMD160." }
+    },
+    {
+      "id": "date-converter",
+      "cat": "converters",
+      "icon": "clock",
+      "name": { "ar": "محول التاريخ والوقت", "en": "Date-Time Converter" },
+      "desc": { "ar": "تحويل فوري للتواريخ والطوابع الزمنية بين ISO 8601 و Unix و RFC و UTC و Mongo ObjectID و Excel.", "en": "Convert dates and timestamps across ISO 8601, ISO 9075, RFC 3339/7231, Unix, UTC, Mongo ObjectID, and Excel." }
+    },
+    {
+      "id": "base64-converter",
+      "cat": "converters",
+      "icon": "base64",
+      "name": { "ar": "محول Base64 (نصوص وملفات)", "en": "Base64 String & File Converter" },
+      "desc": { "ar": "ترميز وفك ترميز النصوص والملفات والصور بصيغة Base64 و Data URI في صفحة موحدة.", "en": "Encode and decode both UTF-8 strings and binary files/images to and from Base64 & Data URIs in one page." }
+    },
+    {
+      "id": "text-to-unicode",
+      "cat": "converters",
+      "icon": "unicode",
+      "name": { "ar": "محول النص و Unicode", "en": "Text to Unicode" },
+      "desc": { "ar": "تحويل النصوص العربية والإنجليزية والرموز إلى كيانات Unicode ورموز U+XXXX والعكس.", "en": "Parse text into Unicode HTML entities, \\uXXXX escapes, and U+XXXX code points—and decode Unicode back to text." }
+    },
+    {
+      "id": "url-encoder",
+      "cat": "web",
+      "icon": "link",
+      "name": { "ar": "ترميز وفك روابط URL", "en": "URL Encoder / Decoder" },
+      "desc": { "ar": "ترميز وفك ترميز النصوص بصيغة URL مع محلل تفصيلي لمكونات ومعاملات الرابط.", "en": "Encode or decode URL-formatted strings (component or full URI) and inspect parsed query parameters." }
+    },
+    {
+      "id": "html-entities",
+      "cat": "web",
+      "icon": "code",
+      "name": { "ar": "ترميز كيانات HTML", "en": "Escape HTML Entities" },
+      "desc": { "ar": "تحويل المحارف الخاصة إلى كيانات HTML آمنة (&lt; &gt; &amp; &quot;) وفك ترميزها فوراً.", "en": "Escape special characters into HTML entities or unescape encoded HTML entities back to raw characters." }
+    },
+    {
+      "id": "device-info",
+      "cat": "web",
+      "icon": "device",
+      "name": { "ar": "معلومات الجهاز ومحلل User-Agent", "en": "Device Info & User-Agent Parser" },
+      "desc": { "ar": "تفاصيل الشاشة، المعالج، الذاكرة، كرت الشاشة، الشبكة، ومحلل تفاعلي لسلاسل User-Agent في صفحة واحدة.", "en": "Live screen, viewport, GPU, CPU, memory, network diagnostics, plus an interactive User-Agent string parser." }
+    },
+    {
+      "id": "jwt-parser",
+      "cat": "crypto",
+      "icon": "jwt",
+      "name": { "ar": "محلل وفاحص رموز JWT", "en": "JWT Parser & Verifier" },
+      "desc": { "ar": "فك وعرض ترويسة وحمولة وتوقيع رموز JWT مع حالة الصلاحية والتحقق من التوقيع السري.", "en": "Decode JWT header, payload claims, timestamps, expiration status, and verify HMAC signatures locally." }
+    },
+    {
+      "id": "diff-checker",
+      "cat": "dev",
+      "icon": "diff",
+      "name": { "ar": "مقارنة الفروقات بين النصوص", "en": "String Diff Checker" },
+      "desc": { "ar": "مقارنة نصين جنباً إلى جنب أو مدمجين مع إبراز الإضافات والحذف على مستوى السطر والكلمة والحرف.", "en": "Compare two texts side-by-side or inline with line, word, and character-level addition/removal highlighting." }
+    },
+    {
+      "id": "json-studio",
+      "cat": "dev",
+      "icon": "json",
+      "name": { "ar": "تنسيق وضغط JSON", "en": "JSON Prettify & Minify" },
+      "desc": { "ar": "تنسيق وترتيب مفاتيح JSON، ضغط الحجم في سطر واحد (Minify)، وفحص الأخطاء النحوية بدقة.", "en": "Prettify, format, sort keys, validate syntax with exact line/column pinpointing, and minify JSON in one page." }
+    }
+  ],
+  "cryptoOptions": {
+    "digestEncodings": [
+      { "value": "hex", "label": { "ar": "سادس عشري صغير (Hex lowercase)", "en": "Hexadecimal (lowercase)" } },
+      { "value": "hexUpper", "label": { "ar": "سادس عشري كبير (HEX UPPERCASE)", "en": "Hexadecimal (UPPERCASE)" } },
+      { "value": "base64", "label": { "ar": "الأساس 64 (Base64)", "en": "Base64" } },
+      { "value": "base64url", "label": { "ar": "Base64 آمن للروابط (Base64url)", "en": "Base64url (URL-safe)" } },
+      { "value": "bin", "label": { "ar": "ثنائي (Binary Base 2)", "en": "Binary (base 2)" } }
+    ],
+    "defaultDigestEncoding": "hex",
+    "hashAlgorithms": ["MD5", "SHA1", "SHA256", "SHA224", "SHA512", "SHA384", "SHA3", "RIPEMD160"],
+    "defaultHmacAlgorithm": "SHA256",
+    "ciphers": ["AES", "TripleDES", "Rabbit", "RC4"],
+    "defaultCipher": "AES",
+    "uuidVersions": ["v4", "v7", "v1", "v5", "v3", "NIL"],
+    "defaultUuidVersion": "v4",
+    "defaultUuidCount": 5,
+    "maxUuidCount": 100,
+    "uuidNamespaces": [
+      { "name": "DNS", "uuid": "6ba7b810-9dad-11d1-80b4-00c04fd430c8" },
+      { "name": "URL", "uuid": "6ba7b811-9dad-11d1-80b4-00c04fd430c8" },
+      { "name": "OID", "uuid": "6ba7b812-9dad-11d1-80b4-00c04fd430c8" },
+      { "name": "X500", "uuid": "6ba7b814-9dad-11d1-80b4-00c04fd430c8" }
+    ],
+    "jwtClaims": {
+      "iss": { "ar": "الجهة المُصدِرة (Issuer)", "en": "Issuer" },
+      "sub": { "ar": "الموضوع / المعرّف (Subject)", "en": "Subject" },
+      "aud": { "ar": "الجمهور المستهدف (Audience)", "en": "Audience" },
+      "exp": { "ar": "تاريخ انتهاء الصلاحية (Expiration)", "en": "Expiration Time" },
+      "nbf": { "ar": "لا يُقبل قبل (Not Before)", "en": "Not Before" },
+      "iat": { "ar": "تاريخ الإصدار (Issued At)", "en": "Issued At" },
+      "jti": { "ar": "معرّف الرمز الفريد (JWT ID)", "en": "JWT ID" },
+      "name": { "ar": "الاسم (Name)", "en": "Full Name" },
+      "email": { "ar": "البريد الإلكتروني (Email)", "en": "Email Address" },
+      "role": { "ar": "الدور / الصلاحية (Role)", "en": "Role" },
+      "scope": { "ar": "النطاقات المسموحة (Scope)", "en": "Authorized Scopes" }
+    },
+    "sampleJwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzc2stbGFicy0wMSIsIm5hbWUiOiJTYWxlaCBTYWFlZCBBbC1LYXRoZXJpIiwiaXNzIjoic3NrbGFicy5kZXYiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MTkyNDk5MjAwMH0.7_k4vW2zC_x9nF6qP8rL5sM3tJ1yH0wG4bV2cX8zN6Q"
+  },
+  "dateFormats": [
+    { "value": "auto", "label": { "ar": "اكتشاف تلقائي", "en": "Auto-Detect" } },
+    { "value": "iso", "label": { "ar": "ISO 8601", "en": "ISO 8601" } },
+    { "value": "unixSec", "label": { "ar": "طابع Unix (ثوانٍ)", "en": "Unix Timestamp (seconds)" } },
+    { "value": "unixMs", "label": { "ar": "طابع زمني (مللي ثانية)", "en": "Timestamp (milliseconds)" } },
+    { "value": "utc", "label": { "ar": "توقيت UTC / RFC", "en": "UTC / RFC String" } },
+    { "value": "objectId", "label": { "ar": "معرّف Mongo ObjectID", "en": "Mongo ObjectID" } },
+    { "value": "excel", "label": { "ar": "تاريخ Excel التسلسلي", "en": "Excel Date/Time Serial" } }
+  ],
+  "jsonSample": "{\n  \"platform\": \"SSK Labs\",\n  \"maker\": \"Saleh Saaed Al-Katheri\",\n  \"version\": 1,\n  \"localExecution\": true,\n  \"studios\": [\"IT Studio\", \"PDF Suite\", \"Media Studio\"]\n}",
+  "qrStudio": {
+    "previewBaseSize": 260,
+    "exportFilePrefix": "SSK-QR",
+    "defaultPreset": "blueprint",
+    "defaultContentType": "url",
+    "defaultExportSize": 1024,
+    "defaultMargin": 10,
+    "marginRange": { "min": 0, "max": 40, "step": 1 },
+    "defaultErrorCorrection": "H",
+    "defaultLogoSize": 0.18,
+    "logoSizeRange": { "min": 0.05, "max": 0.30, "step": 0.01 },
+    "defaultLogoMargin": 4,
+    "logoMarginRange": { "min": 0, "max": 15, "step": 1 },
+    "exportSizes": [512, 1024, 2048],
+    "quickSwatches": {
+      "primary": ["#ea580c", "#141413", "#0f4c81", "#059669", "#5b21b6"],
+      "secondary": ["#f97316", "#475569", "#3182ce", "#10b981", "#8b5cf6"],
+      "corners": ["#141413", "#ea580c", "#0f4c81", "#059669", "#5b21b6"],
+      "background": ["#ffffff", "#f8fafc", "#f3f2ee", "#fff7ed", "#fefce8"]
+    },
+    "initialValues": {
+      "url": "https://github.com/saleh-alkatheri",
+      "text": "SSK Labs — Saleh Saaed Al-Katheri",
+      "wifiSsid": "SSK_Lab_Network",
+      "wifiPass": "SSKLabs2026",
+      "wifiSec": "WPA",
+      "emailTo": "contact@ssklabs.dev",
+      "emailSub": "SSK Labs Inquiry",
+      "phone": "+966500000000",
+      "cardName": "Saleh Saaed Al-Katheri",
+      "cardTitle": "Software Engineer",
+      "cardOrg": "SSK Labs",
+      "cardPhone": "+966500000000",
+      "cardUrl": "https://github.com/saleh-alkatheri"
+    },
+    "contentTypes": [
+      { "id": "url", "icon": "link", "label": { "ar": "رابط ويب", "en": "Web URL" } },
+      { "id": "text", "icon": "text", "label": { "ar": "نص مخصص", "en": "Plain Text" } },
+      { "id": "wifi", "icon": "wifi", "label": { "ar": "شبكة Wi-Fi", "en": "Wi-Fi" } },
+      { "id": "email", "icon": "mail", "label": { "ar": "بريد إلكتروني", "en": "Email" } },
+      { "id": "phone", "icon": "phone", "label": { "ar": "رقم هاتف", "en": "Phone" } },
+      { "id": "vcard", "icon": "vcard", "label": { "ar": "بطاقة اتصال", "en": "vCard" } }
+    ],
+    "presets": [
+      { "id": "blueprint", "name": { "ar": "مخطط SSK البرتقالي", "en": "SSK Blueprint" }, "dots": "#141413", "dotsType": "square", "bg": "#ffffff", "square": "#141413", "squareType": "square", "dot": "#ea580c", "dotType": "square" },
+      { "id": "tech", "name": { "ar": "داكن هندسي", "en": "Obsidian Tech" }, "dots": "#0f172a", "dotsType": "classy", "bg": "#ffffff", "square": "#1e293b", "squareType": "extra-rounded", "dot": "#0f172a", "dotType": "dot" },
+      { "id": "classic", "name": { "ar": "أسود كلاسيكي", "en": "Classic Mono" }, "dots": "#000000", "dotsType": "square", "bg": "#ffffff", "square": "#000000", "squareType": "square", "dot": "#000000", "dotType": "square" },
+      { "id": "emerald", "name": { "ar": "زمردي مشرق", "en": "Emerald Mint" }, "dots": "#059669", "dotsType": "extra-rounded", "bg": "#f0fdf4", "square": "#065f46", "squareType": "extra-rounded", "dot": "#10b981", "dotType": "dot" },
+      { "id": "sapphire", "name": { "ar": "أزرق ياقوتي", "en": "Deep Sapphire" }, "dots": "#0f4c81", "dotsType": "extra-rounded", "bg": "#ffffff", "square": "#1a365d", "squareType": "extra-rounded", "dot": "#3182ce", "dotType": "dot" },
+      { "id": "amber", "name": { "ar": "ذهبي دافئ", "en": "Warm Amber" }, "dots": "#78350f", "dotsType": "rounded", "bg": "#fffbeb", "square": "#451a03", "squareType": "extra-rounded", "dot": "#d97706", "dotType": "dot" },
+      { "id": "charcoal", "name": { "ar": "فحمي بلاتيني", "en": "Charcoal Slate" }, "dots": "#334155", "dotsType": "rounded", "bg": "#f8fafc", "square": "#1e293b", "squareType": "extra-rounded", "dot": "#64748b", "dotType": "square" },
+      { "id": "royal", "name": { "ar": "بنفسجي ملكي", "en": "Royal Violet" }, "dots": "#5b21b6", "dotsType": "classy-rounded", "bg": "#faf5ff", "square": "#4c1d95", "squareType": "extra-rounded", "dot": "#8b5cf6", "dotType": "dot" }
+    ],
+    "dotStyles": [
+      { "value": "square", "label": { "ar": "مربعات حادة (Square)", "en": "Sharp Squares" } },
+      { "value": "dots", "label": { "ar": "نقاط دائرية (Dots)", "en": "Circular Dots" } },
+      { "value": "rounded", "label": { "ar": "مربعات مستديرة (Rounded)", "en": "Rounded Squares" } },
+      { "value": "extra-rounded", "label": { "ar": "انسيابي ناعم (Extra Rounded)", "en": "Extra Rounded" } },
+      { "value": "classy", "label": { "ar": "خطوط هندسية (Classy)", "en": "Classy Connected" } },
+      { "value": "classy-rounded", "label": { "ar": "خطوط مستديرة (Classy Rounded)", "en": "Classy Rounded" } }
+    ],
+    "colorModes": [
+      { "value": "single", "label": { "ar": "لون موحد مسطح", "en": "Single Solid Color" } },
+      { "value": "gradient", "label": { "ar": "تدرج لوني سلس", "en": "Smooth Color Gradient" } }
+    ],
+    "gradientTypes": [
+      { "value": "linear", "label": { "ar": "تدرج خطي (Linear)", "en": "Linear Gradient" } },
+      { "value": "radial", "label": { "ar": "تدرج دائري (Radial)", "en": "Radial Gradient" } }
+    ],
+    "cornerSquareStyles": [
+      { "value": "square", "label": { "ar": "مربع هندسي حاد", "en": "Sharp Square" } },
+      { "value": "dot", "label": { "ar": "دائري هندسي", "en": "Circular Frame" } },
+      { "value": "extra-rounded", "label": { "ar": "مستدير ناعم", "en": "Smooth Rounded" } }
+    ],
+    "cornerDotStyles": [
+      { "value": "square", "label": { "ar": "مربع كلاسيكي", "en": "Classic Square" } },
+      { "value": "dot", "label": { "ar": "نقطة دائرية", "en": "Circular Dot" } }
+    ],
+    "errorLevels": [
+      { "value": "L", "label": { "ar": "منخفض L (~7%)", "en": "Low L (~7%)" } },
+      { "value": "M", "label": { "ar": "متوسط M (~15%)", "en": "Medium M (~15%)" } },
+      { "value": "Q", "label": { "ar": "عالٍ Q (~25%)", "en": "Quartile Q (~25%)" } },
+      { "value": "H", "label": { "ar": "أقصى حماية H (~30%) — مثالي للشعارات", "en": "High H (~30%) — Best with Logos" } }
+    ],
+    "wifiSecurities": [
+      { "value": "WPA", "label": { "ar": "WPA / WPA2", "en": "WPA / WPA2" } },
+      { "value": "WEP", "label": { "ar": "WEP", "en": "WEP" } },
+      { "value": "nopass", "label": { "ar": "مفتوحة (بدون كلمة مرور)", "en": "Open (No Password)" } }
+    ],
+    "socialLogos": [
+      { "id": "whatsapp", "file": "icons/whatsapp.svg", "label": { "ar": "واتساب", "en": "WhatsApp" } },
+      { "id": "facebook", "file": "icons/facebook.svg", "label": { "ar": "فيسبوك", "en": "Facebook" } },
+      { "id": "instagram", "file": "icons/instagram.svg", "label": { "ar": "إنستغرام", "en": "Instagram" } },
+      { "id": "twitter", "file": "icons/twitter.svg", "label": { "ar": "إكس (X)", "en": "X (Twitter)" } },
+      { "id": "linkedin", "file": "icons/linkedin.svg", "label": { "ar": "لينكد إن", "en": "LinkedIn" } },
+      { "id": "youtube", "file": "icons/youtube.svg", "label": { "ar": "يوتيوب", "en": "YouTube" } },
+      { "id": "telegram", "file": "icons/telegram.svg", "label": { "ar": "تيليغرام", "en": "Telegram" } },
+      { "id": "snapchat", "file": "icons/snapchat.svg", "label": { "ar": "سناب شات", "en": "Snapchat" } }
+    ],
+    "i18n": {
+      "ar": {
+        "sec1Title": "01. نوع المحتوى والبيانات",
+        "sec1Desc": "حدد نوع البيانات المراد تشفيرها داخل الرمز",
+        "lblUrl": "الرابط الموجه (URL)",
+        "lblText": "النص المراد عرضه عند المسح",
+        "lblWifiSsid": "اسم الشبكة (SSID)",
+        "lblWifiPass": "كلمة المرور",
+        "lblWifiSec": "نوع التشفير",
+        "lblEmailTo": "البريد الإلكتروني المستلم",
+        "lblEmailSub": "عنوان الرسالة",
+        "lblPhone": "رقم الهاتف",
+        "lblCardName": "الاسم الكامل",
+        "lblCardTitle": "المسمى الوظيفي",
+        "lblCardOrg": "الجهة / الشركة",
+        "lblCardPhone": "رقم التواصل",
+        "lblCardUrl": "الموقع الإلكتروني",
+        "sec2Title": "02. قوالب الهوية والألوان الجاهزة",
+        "sec2Desc": "اختر قالباً جاهزاً لتطبيق التنسيق اللوني والهندسي فوراً",
+        "sec3Title": "03. هندسة النقاط والزوايا والألوان",
+        "sec3Desc": "تحكم دقيق بشكل النقاط الداخلية، إطارات العيون، الخلفية، وتصحيح الأخطاء",
+        "subBodyDots": "النقاط الداخلية والتلوين",
+        "lblDotStyle": "شكل النقاط الداخلية",
+        "lblColorMode": "نمط التلوين",
+        "lblPrimaryColor": "اللون الأساسي",
+        "lblGradStartColor": "لون بداية التدرج",
+        "lblGradEndColor": "لون نهاية التدرج",
+        "lblGradType": "اتجاه التدرج",
+        "subCorners": "إطارات وعيون الزوايا",
+        "lblCornerSquare": "إطار العين الخارجي",
+        "lblCornerDot": "نقطة العين الداخلية",
+        "subCanvas": "الخلفية والهامش وتصحيح الأخطاء",
+        "lblBgColor": "لون خلفية الرمز",
+        "lblMargin": "الهامش الخارجي الواقي",
+        "lblErrorLevel": "مستوى تصحيح الأخطاء",
+        "unitPx": "بكسل",
+        "sec4Title": "04. دمج الشعار والأيقونات في المنتصف",
+        "sec4Desc": "ارفع شعاراً خاصاً أو اختر أيقونة جاهزة مع تفريغ تلقائي للنقاط خلفها",
+        "lblUploadLogo": "رفع شعار مخصص (PNG / JPG / SVG)",
+        "dropLogoTitle": "اسحب ملف الشعار هنا أو انقر للاختيار",
+        "dropLogoSub": "يتم تفريغ النقاط خلف الشعار تلقائياً لضمان دقة المسح",
+        "btnRemoveLogo": "إزالة الشعار",
+        "lblSocialLogos": "أو اختر أيقونة منصة جاهزة",
+        "lblLogoSize": "حجم الشعار النسبي",
+        "lblLogoMargin": "المسافة الآمنة حول الشعار",
+        "previewBadge": "معاينة حية مباشرة",
+        "printTip": "نصيحة للطباعة: استخدم صيغة SVG المتجهة للمطبوعات الكبيرة واللوحات لضمان حدة لا نهائية بدون فقدان للجودة.",
+        "lblExportRes": "دقة التصدير (PNG)",
+        "btnDownloadPng": "تنزيل صورة PNG عالية الدقة",
+        "btnDownloadSvg": "تنزيل ملف متجهي SVG للطباعة",
+        "toastPreset": "تم تطبيق قالب التنسيق بنجاح",
+        "toastLogoUp": "تم تضمين الشعار المخصص بنجاح",
+        "toastLogoRm": "تمت إزالة الشعار",
+        "toastSocial": "تم إدراج الأيقونة في منتصف الرمز",
+        "toastExport": "جارٍ استخراج وتنزيل رمز QR..."
+      },
+      "en": {
+        "sec1Title": "01. Payload Type & Content",
+        "sec1Desc": "Choose the payload schema and enter the data to encode",
+        "lblUrl": "Destination URL",
+        "lblText": "Plain Text Content",
+        "lblWifiSsid": "Network Name (SSID)",
+        "lblWifiPass": "Password",
+        "lblWifiSec": "Encryption Type",
+        "lblEmailTo": "Recipient Email",
+        "lblEmailSub": "Email Subject",
+        "lblPhone": "Phone Number",
+        "lblCardName": "Full Name",
+        "lblCardTitle": "Job Title",
+        "lblCardOrg": "Organization",
+        "lblCardPhone": "Phone Number",
+        "lblCardUrl": "Website URL",
+        "sec2Title": "02. Curated Style Presets",
+        "sec2Desc": "Apply a ready-made geometric and color preset in one click",
+        "sec3Title": "03. Geometry, Corners & Colors",
+        "sec3Desc": "Fine-tune body dot shapes, finder eye corners, quiet zone, and error resilience",
+        "subBodyDots": "Body Dots & Color Mode",
+        "lblDotStyle": "Body Dot Pattern",
+        "lblColorMode": "Fill Mode",
+        "lblPrimaryColor": "Primary Color",
+        "lblGradStartColor": "Gradient Start Color",
+        "lblGradEndColor": "Gradient End Color",
+        "lblGradType": "Gradient Direction",
+        "subCorners": "Finder Eye Corners",
+        "lblCornerSquare": "Outer Eye Frame",
+        "lblCornerDot": "Inner Eye Dot",
+        "subCanvas": "Background, Quiet Zone & Error Correction",
+        "lblBgColor": "Canvas Background",
+        "lblMargin": "Outer Quiet Zone",
+        "lblErrorLevel": "Error Correction Level",
+        "unitPx": "px",
+        "sec4Title": "04. Center Logo & Brand Icons",
+        "sec4Desc": "Upload a custom brand mark or pick a vector icon with automatic dot clearing",
+        "lblUploadLogo": "Upload Custom Logo (PNG / JPG / SVG)",
+        "dropLogoTitle": "Drop logo file here or click to browse",
+        "dropLogoSub": "Center modules clear automatically for reliable scanning",
+        "btnRemoveLogo": "Remove Logo",
+        "lblSocialLogos": "Or Select a Vector Platform Icon",
+        "lblLogoSize": "Relative Logo Scale",
+        "lblLogoMargin": "Safe Clearance Margin",
+        "previewBadge": "LIVE VECTOR PREVIEW",
+        "printTip": "Print Tip: Export as vector SVG for signage, business cards, and print press workflows for infinite sharpness.",
+        "lblExportRes": "Raster Export Resolution (PNG)",
+        "btnDownloadPng": "Download High-Res PNG",
+        "btnDownloadSvg": "Download Print Vector SVG",
+        "toastPreset": "Style preset applied",
+        "toastLogoUp": "Custom logo embedded",
+        "toastLogoRm": "Center logo removed",
+        "toastSocial": "Platform icon embedded",
+        "toastExport": "Generating and downloading QR file..."
+      }
+    }
+  },
+  "i18n": {
+    "ar": {
+      "pageTitle": "استوديو تقنية المعلومات والمطورين",
+      "headerCode": "APP-01 // IT & DEV STUDIO",
+      "heroTitle": "أدوات المطورين وتقنية المعلومات في مختبر واحد",
+      "heroSub": "14 أداة هندسية تعمل بالكامل داخل متصفحك بسرعة فائقة وخصوصية تامة — تشمل استوديو QR، التشفير، التحويلات، الشبكة، ومقارنة وتنسيق الأكواد.",
+      "b1": "✓ 14 أداة متخصصة",
+      "b2": "✓ معالجة محلية 100%",
+      "b3": "✓ خصوصية مطلقة",
+      "b4": "✓ بدون إرسال للخادم",
+      "search": "ابحث في 14 أداة تقنية…",
+      "all": "الكل",
+      "cat_crypto": "التشفير والأمان",
+      "cat_converters": "التحويلات والترميز",
+      "cat_web": "الويب والشبكة و QR",
+      "cat_dev": "النصوص و JSON",
+      "noResults": "لا توجد أدوات مطابقة لبحثك",
+      "copy": "نسخ",
+      "copied": "تم النسخ إلى الحافظة!",
+      "clear": "مسح",
+      "download": "تنزيل",
+      "refresh": "توليد جديد",
+      "privT": "معالجة محلية آمنة 100% للبيانات والمفاتيح",
+      "privP": "جميع عمليات التجزئة والتشفير وفك رموز JWT وتحويل الملفات تتم داخل متصفحك مباشرة ولا يتم إرسال أي نص أو مفتاح سري إلى أي خادم."
+    },
+    "en": {
+      "pageTitle": "IT & Developer Studio",
+      "headerCode": "APP-01 // IT & DEV STUDIO",
+      "heroTitle": "Essential IT & Developer Utilities in One Lab",
+      "heroSub": "14 precision browser-native utilities for QR design, cryptography, tokens, encoding, device inspection, text diffing, and JSON formatting.",
+      "b1": "✓ 14 Engineering Tools",
+      "b2": "✓ 100% Client-Side",
+      "b3": "✓ Zero Server Calls",
+      "b4": "✓ Instant Execution",
+      "search": "Search 14 IT & developer tools…",
+      "all": "All",
+      "cat_crypto": "Crypto & Tokens",
+      "cat_converters": "Converters",
+      "cat_web": "Web, Device & QR",
+      "cat_dev": "Diff & JSON",
+      "noResults": "No matching utilities found",
+      "copy": "Copy",
+      "copied": "Copied to clipboard!",
+      "clear": "Clear",
+      "download": "Download",
+      "refresh": "Regenerate",
+      "privT": "100% Local Cryptographic & Token Privacy",
+      "privP": "Every hash, secret key, cipher, JWT token, and Base64 file executes strictly inside your browser memory — zero network requests, zero telemetry."
+    }
+  }
+}

@@ -1,0 +1,366 @@
+/* ==========================================================================
+   SSK Labs — Unified Platform Runtime (Config, i18n, Theme, Shell & Toast)
+   Zero hardcoded values; zero silent fallbacks.
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const SHELL_ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>',
+    it: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><path d="M21 14h-3v3"/><path d="M14 21h7v-3"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h3"/></svg>',
+    media: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/><path d="M6 4v16M18 4v16"/></svg>',
+    oidc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2"/><path d="M12 12v4"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    arrow: '<svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+    github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.38-3.87-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>',
+    linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
+  };
+
+  function requireValue(obj, path) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (const part of parts) {
+      if (cur === null || cur === undefined || !(part in cur)) {
+        throw new Error(`Missing required configuration property: "${path}"`);
+      }
+      cur = cur[part];
+    }
+    return cur;
+  }
+
+  function requireMeta(name) {
+    const el = document.querySelector(`meta[name="${name}"]`);
+    if (!el) {
+      throw new Error(`Missing required <meta name="${name}"> tag in document head.`);
+    }
+    const content = el.getAttribute('content');
+    if (content === null || content.trim() === '') {
+      throw new Error(`<meta name="${name}"> has an empty content attribute.`);
+    }
+    return content.trim();
+  }
+
+  async function fetchJson(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) {
+      throw new Error(`Failed to load configuration from "${url}" (HTTP ${response.status})`);
+    }
+    return response.json();
+  }
+
+  const state = {
+    initialized: false,
+    rootPath: null,
+    activeAppId: null,
+    platformConfig: null,
+    appsRegistry: null,
+    lang: null,
+    theme: null,
+    headerObserverAttached: false,
+    langListeners: [],
+    themeListeners: []
+  };
+
+  function syncHeaderOffset(headerHost) {
+    if (!headerHost) return;
+    const h = Math.ceil(headerHost.getBoundingClientRect().height);
+    if (h > 0) {
+      document.documentElement.style.setProperty('--ssk-header-h', `${h}px`);
+    }
+  }
+
+  function resolveFromRoot(relPath) {
+    const cleanRoot = state.rootPath.replace(/\/+$/, '');
+    const cleanRel = relPath.replace(/^\/+/, '');
+    return `${cleanRoot}/${cleanRel}`;
+  }
+
+  function getStoredChoice(storageKey, validMap, configuredDefault) {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved && Object.prototype.hasOwnProperty.call(validMap, saved)) {
+        return saved;
+      }
+    } catch (_) {
+      /* Ignore storage access error */
+    }
+    if (!Object.prototype.hasOwnProperty.call(validMap, configuredDefault)) {
+      throw new Error(`Configured default "${configuredDefault}" does not exist in valid options.`);
+    }
+    return configuredDefault;
+  }
+
+  function applyDocumentAttributes() {
+    const langCfg = requireValue(state.platformConfig, `languages.${state.lang}`);
+    document.documentElement.lang = langCfg.code;
+    document.documentElement.dir = langCfg.dir;
+    document.documentElement.setAttribute('data-theme', state.theme);
+  }
+
+  function translateShell(key) {
+    return requireValue(state.platformConfig, `i18n.${state.lang}.${key}`);
+  }
+
+  function localize(bilingualObj) {
+    if (!bilingualObj || typeof bilingualObj !== 'object') {
+      throw new Error('Expected a bilingual translation object.');
+    }
+    if (!(state.lang in bilingualObj)) {
+      throw new Error(`Missing "${state.lang}" translation in bilingual object.`);
+    }
+    return bilingualObj[state.lang];
+  }
+
+  function renderShell() {
+    const headerHost = document.getElementById('ssk-header');
+    const footerHost = document.getElementById('ssk-footer');
+    if (!headerHost || !footerHost) {
+      throw new Error('Document must contain #ssk-header and #ssk-footer mount elements.');
+    }
+
+    const maker = requireValue(state.platformConfig, 'maker');
+    const langCfg = requireValue(state.platformConfig, `languages.${state.lang}`);
+    const themeCfg = requireValue(state.platformConfig, `themes.${state.theme}`);
+    const makerName = localize(maker.fullName);
+    const brandName = translateShell('brand');
+    const bylinePrefix = translateShell('bylinePrefix');
+    const homeHref = resolveFromRoot('index.html');
+
+    const navLinksHtml = [
+      `<a href="${homeHref}" class="ssk-nav-link ${state.activeAppId === 'launchpad' ? 'active' : ''}">
+        ${SHELL_ICONS.home}
+        <span>${translateShell('navLaunchpad')}</span>
+      </a>`
+    ].concat(
+      state.appsRegistry.map(app => {
+        const isActive = state.activeAppId === app.id;
+        const iconSvg = requireValue(SHELL_ICONS, app.icon);
+        return `<a href="${resolveFromRoot(app.route)}" class="ssk-nav-link ${isActive ? 'active' : ''}">
+          ${iconSvg}
+          <span>${localize(app.navLabel)}</span>
+        </a>`;
+      })
+    ).join('');
+
+    const themeTitle = state.theme === 'light'
+      ? translateShell('themeToggleDark')
+      : translateShell('themeToggleLight');
+
+    headerHost.innerHTML = `
+      <header class="ssk-nav">
+        <div class="ssk-nav-inner">
+          <a href="${homeHref}" class="ssk-brand">
+            <span class="ssk-brand-mark">${maker.monogram}</span>
+            <span class="ssk-brand-text">
+              <span class="ssk-brand-name">${brandName}</span>
+              <span class="ssk-brand-byline">${bylinePrefix} ${makerName}</span>
+            </span>
+          </a>
+          <nav class="ssk-nav-center" aria-label="Workspace Navigation">
+            ${navLinksHtml}
+          </nav>
+          <div class="ssk-nav-actions">
+            <button type="button" id="sskThemeBtn" class="ssk-btn ssk-btn-sm" title="${themeTitle}" aria-label="${themeTitle}">
+              ${requireValue(SHELL_ICONS, themeCfg.switchIcon)}
+            </button>
+            <button type="button" id="sskLangBtn" class="ssk-btn ssk-btn-sm" title="${translateShell('langToggleTitle')}" aria-label="${translateShell('langToggleTitle')}">
+              <span>${langCfg.switchToLabel}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+
+    const socialsHtml = maker.socials.map(soc => {
+      const socIcon = requireValue(SHELL_ICONS, soc.icon);
+      return `<a href="${soc.url}" target="_blank" rel="noopener noreferrer" class="ssk-social-link">
+        ${socIcon}
+        <span>${soc.label}</span>
+      </a>`;
+    }).join('');
+
+    footerHost.innerHTML = `
+      <footer class="ssk-footer">
+        <div class="ssk-footer-inner">
+          <div class="ssk-footer-meta">
+            <div class="ssk-footer-maker">${brandName} — ${translateShell('footerCrafted')} <strong>${makerName}</strong></div>
+            <div>${translateShell('footerNote')}</div>
+          </div>
+          <div class="ssk-socials">
+            ${socialsHtml}
+          </div>
+        </div>
+      </footer>
+    `;
+
+    document.getElementById('sskThemeBtn').addEventListener('click', () => {
+      const nextTheme = state.theme === 'light' ? 'dark' : 'light';
+      setTheme(nextTheme);
+    });
+
+    document.getElementById('sskLangBtn').addEventListener('click', () => {
+      const nextLang = state.lang === 'ar' ? 'en' : 'ar';
+      setLang(nextLang);
+    });
+
+    syncHeaderOffset(headerHost);
+    if (!state.headerObserverAttached && typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => syncHeaderOffset(headerHost));
+      ro.observe(headerHost);
+      state.headerObserverAttached = true;
+    }
+  }
+
+  function updateDocumentTitle(pageTitleObj) {
+    const brand = translateShell('brand');
+    if (pageTitleObj) {
+      document.title = `${localize(pageTitleObj)} — ${brand}`;
+    } else {
+      document.title = `${brand} — ${translateShell('tagline')}`;
+    }
+  }
+
+  function setLang(newLang) {
+    const languages = requireValue(state.platformConfig, 'languages');
+    if (!Object.prototype.hasOwnProperty.call(languages, newLang)) {
+      throw new Error(`Unsupported language code: "${newLang}"`);
+    }
+    state.lang = newLang;
+    const langKey = requireValue(state.platformConfig, 'storageKeys.lang');
+    try {
+      localStorage.setItem(langKey, newLang);
+    } catch (_) {
+      /* Ignore storage write restrictions */
+    }
+    applyDocumentAttributes();
+    renderShell();
+    global.SSKLogger.info('Platform', `Language switched to ${newLang}`);
+    state.langListeners.forEach(fn => fn(state.lang));
+  }
+
+  function setTheme(newTheme) {
+    const themes = requireValue(state.platformConfig, 'themes');
+    if (!Object.prototype.hasOwnProperty.call(themes, newTheme)) {
+      throw new Error(`Unsupported theme id: "${newTheme}"`);
+    }
+    state.theme = newTheme;
+    const themeKey = requireValue(state.platformConfig, 'storageKeys.theme');
+    try {
+      localStorage.setItem(themeKey, newTheme);
+    } catch (_) {
+      /* Ignore storage write restrictions */
+    }
+    applyDocumentAttributes();
+    renderShell();
+    global.SSKLogger.info('Platform', `Theme switched to ${newTheme}`);
+    state.themeListeners.forEach(fn => fn(state.theme));
+  }
+
+  function ensureToastHost() {
+    let host = document.getElementById('ssk-toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'ssk-toast-host';
+      host.className = 'ssk-toast-host';
+      document.body.appendChild(host);
+    }
+    return host;
+  }
+
+  function toast(message, variant, durationMs) {
+    const host = ensureToastHost();
+    const el = document.createElement('div');
+    const cls = variant ? `ssk-toast ${variant}` : 'ssk-toast';
+    el.className = cls;
+    el.textContent = message;
+    host.appendChild(el);
+    const ttl = typeof durationMs === 'number' ? durationMs : 3000;
+    setTimeout(() => {
+      el.remove();
+    }, ttl);
+  }
+
+  async function init() {
+    if (state.initialized) {
+      return SSKPlatform;
+    }
+
+    state.rootPath = requireMeta('ssk-root');
+    state.activeAppId = requireMeta('ssk-app');
+
+    const [platformCfg, appsCfg] = await Promise.all([
+      fetchJson(resolveFromRoot('config/platform.json')),
+      fetchJson(resolveFromRoot('config/apps.json'))
+    ]);
+
+    state.platformConfig = platformCfg;
+    state.appsRegistry = requireValue(appsCfg, 'apps');
+
+    const logStorageKey = requireValue(platformCfg, 'storageKeys.logs');
+    global.SSKLogger.configure(logStorageKey);
+
+    const langStorageKey = requireValue(platformCfg, 'storageKeys.lang');
+    const themeStorageKey = requireValue(platformCfg, 'storageKeys.theme');
+
+    state.lang = getStoredChoice(
+      langStorageKey,
+      requireValue(platformCfg, 'languages'),
+      requireValue(platformCfg, 'defaultLang')
+    );
+
+    state.theme = getStoredChoice(
+      themeStorageKey,
+      requireValue(platformCfg, 'themes'),
+      requireValue(platformCfg, 'defaultTheme')
+    );
+
+    applyDocumentAttributes();
+    renderShell();
+    state.initialized = true;
+    global.SSKLogger.info('Platform', `Initialized workspace "${state.activeAppId}"`, {
+      lang: state.lang,
+      theme: state.theme
+    });
+
+    return SSKPlatform;
+  }
+
+  const SSKPlatform = {
+    init,
+    fetchJson,
+    requireValue,
+    resolveFromRoot,
+    localize,
+    translateShell,
+    updateDocumentTitle,
+    toast,
+    getIcon(name) {
+      return requireValue(SHELL_ICONS, name);
+    },
+    getLang() {
+      return state.lang;
+    },
+    getTheme() {
+      return state.theme;
+    },
+    getPlatformConfig() {
+      return state.platformConfig;
+    },
+    getAppsRegistry() {
+      return state.appsRegistry;
+    },
+    onLangChange(fn) {
+      state.langListeners.push(fn);
+    },
+    onThemeChange(fn) {
+      state.themeListeners.push(fn);
+    }
+  };
+
+  global.SSKPlatform = SSKPlatform;
+})(window);

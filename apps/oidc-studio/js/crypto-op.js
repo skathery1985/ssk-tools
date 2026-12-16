@@ -1,0 +1,336 @@
+/* ==========================================================================
+   SSK Labs — OIDC Studio: RFC 7636 PKCE Engine & In-Browser RS256 Virtual IdP
+   100% Native WebCrypto API · Zero external dependencies · Zero hardcoded config
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const RFC7636_REGEX = /^[A-Za-z0-9\-._~]{43,128}$/;
+
+  function bytesToBase64Url(bytes) {
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let binary = '';
+    for (let i = 0; i < arr.byteLength; i++) {
+      binary += String.fromCharCode(arr[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBytes(b64url) {
+    let b64 = String(b64url).replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4 !== 0) {
+      b64 += '=';
+    }
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function stringToBase64Url(str) {
+    return bytesToBase64Url(new TextEncoder().encode(str));
+  }
+
+  function bytesToHex(buffer) {
+    const arr = new Uint8Array(buffer);
+    let hex = '';
+    for (let i = 0; i < arr.length; i++) {
+      hex += arr[i].toString(16).padStart(2, '0');
+    }
+    return hex;
+  }
+
+  function randomUrlSafe(byteLength) {
+    const bytes = new Uint8Array(byteLength);
+    crypto.getRandomValues(bytes);
+    return bytesToBase64Url(bytes);
+  }
+
+  async function computeS256Details(verifier) {
+    const encoded = new TextEncoder().encode(verifier);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    return {
+      sha256Hex: bytesToHex(digest),
+      challenge: bytesToBase64Url(digest)
+    };
+  }
+
+  function isValidVerifier(verifier) {
+    return typeof verifier === 'string' && RFC7636_REGEX.test(verifier);
+  }
+
+  function decodeJwt(token) {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    try {
+      const decoder = new TextDecoder();
+      const header = JSON.parse(decoder.decode(base64UrlToBytes(parts[0])));
+      const payload = JSON.parse(decoder.decode(base64UrlToBytes(parts[1])));
+      return { header, payload, signature: parts[2] };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function computeLeftHalfHash(value) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+    const full = new Uint8Array(digest);
+    return bytesToBase64Url(full.slice(0, full.length / 2));
+  }
+
+  class VirtualRS256Provider {
+    constructor(options) {
+      this.issuerUrl = options.issuerUrl;
+      this.keyId = options.keyId;
+      this.codeTtlMs = options.codeTtlMs;
+      this.tokenExpiresInSec = options.tokenExpiresInSec;
+      this.personas = options.personas;
+
+      this.keyPair = null;
+      this.publicJwk = null;
+      this.ready = false;
+
+      this.authCodes = new Map();
+      this.refreshTokens = new Map();
+    }
+
+    async init() {
+      if (this.ready) return;
+      this.keyPair = await crypto.subtle.generateKey(
+        {
+          name: 'RSASSA-PKCS1-v1_5',
+          modulusLength: 2048,
+          publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+          hash: 'SHA-256'
+        },
+        true,
+        ['sign', 'verify']
+      );
+      const exported = await crypto.subtle.exportKey('jwk', this.keyPair.publicKey);
+      this.publicJwk = {
+        kty: exported.kty,
+        use: 'sig',
+        alg: 'RS256',
+        kid: this.keyId,
+        n: exported.n,
+        e: exported.e
+      };
+      this.ready = true;
+    }
+
+    getDiscovery() {
+      return {
+        issuer: this.issuerUrl,
+        authorization_endpoint: `${this.issuerUrl}/authorize`,
+        token_endpoint: `${this.issuerUrl}/token`,
+        userinfo_endpoint: `${this.issuerUrl}/userinfo`,
+        jwks_uri: `${this.issuerUrl}/.well-known/jwks.json`,
+        end_session_endpoint: `${this.issuerUrl}/logout`,
+        response_types_supported: ['code'],
+        grant_types_supported: ['authorization_code', 'refresh_token'],
+        subject_types_supported: ['public'],
+        id_token_signing_alg_values_supported: ['RS256'],
+        code_challenge_methods_supported: ['S256'],
+        token_endpoint_auth_methods_supported: ['none'],
+        scopes_supported: ['openid', 'profile', 'email', 'offline_access'],
+        claims_supported: ['sub', 'iss', 'aud', 'exp', 'iat', 'nonce', 'at_hash', 'c_hash', 'name', 'given_name', 'family_name', 'email', 'email_verified', 'roles']
+      };
+    }
+
+    getJwks() {
+      return { keys: this.publicJwk ? [this.publicJwk] : [] };
+    }
+
+    findPersona(sub) {
+      return this.personas.find((p) => p.sub === sub) || this.personas[0];
+    }
+
+    async signJwt(payload) {
+      await this.init();
+      const header = { alg: 'RS256', typ: 'JWT', kid: this.keyId };
+      const signingInput = `${stringToBase64Url(JSON.stringify(header))}.${stringToBase64Url(JSON.stringify(payload))}`;
+      const sigBuffer = await crypto.subtle.sign(
+        'RSASSA-PKCS1-v1_5',
+        this.keyPair.privateKey,
+        new TextEncoder().encode(signingInput)
+      );
+      return `${signingInput}.${bytesToBase64Url(sigBuffer)}`;
+    }
+
+    issueAuthorizationCode(params) {
+      if (params.codeChallengeMethod !== 'S256' || !params.codeChallenge) {
+        throw new Error('invalid_request: OAuth 2.1 requires code_challenge_method=S256 and a non-empty code_challenge.');
+      }
+      if (!params.clientId || !params.redirectUri) {
+        throw new Error('invalid_request: client_id and redirect_uri are required.');
+      }
+      const code = `ssk_code_${randomUrlSafe(24)}`;
+      const persona = this.findPersona(params.personaSub);
+      this.authCodes.set(code, {
+        clientId: params.clientId,
+        redirectUri: params.redirectUri,
+        scope: params.scope,
+        codeChallenge: params.codeChallenge,
+        nonce: params.nonce,
+        persona,
+        consumed: false,
+        expiresAt: Date.now() + this.codeTtlMs
+      });
+      return code;
+    }
+
+    async exchangeAuthorizationCode(params) {
+      await this.init();
+      const record = this.authCodes.get(params.code);
+      if (!record) {
+        throw new Error('invalid_grant: Unknown or invalid authorization code.');
+      }
+      if (record.consumed) {
+        throw new Error('invalid_grant: Authorization code was already used once (single-use enforcement).');
+      }
+      if (Date.now() > record.expiresAt) {
+        this.authCodes.delete(params.code);
+        throw new Error('invalid_grant: Authorization code has expired.');
+      }
+      if (record.clientId !== params.clientId) {
+        throw new Error('invalid_grant: client_id does not match the authorization request.');
+      }
+      if (record.redirectUri !== params.redirectUri) {
+        throw new Error('invalid_grant: redirect_uri mismatch.');
+      }
+      if (!params.codeVerifier) {
+        throw new Error('invalid_request: Missing PKCE code_verifier parameter.');
+      }
+
+      const { challenge } = await computeS256Details(params.codeVerifier);
+      if (challenge !== record.codeChallenge) {
+        throw new Error(
+          `invalid_grant: PKCE S256 verification failed! Computed "${challenge.slice(0, 18)}..." !== expected "${record.codeChallenge.slice(0, 18)}...".`
+        );
+      }
+
+      record.consumed = true;
+      return this._mintTokenBundle({
+        clientId: record.clientId,
+        scope: record.scope,
+        nonce: record.nonce,
+        persona: record.persona,
+        codeForHash: params.code
+      });
+    }
+
+    async rotateRefreshToken(params) {
+      await this.init();
+      const rtRecord = this.refreshTokens.get(params.refreshToken);
+      if (!rtRecord) {
+        throw new Error('invalid_grant: Unknown refresh_token.');
+      }
+      if (rtRecord.rotated) {
+        throw new Error('invalid_grant: Refresh Token Replay Detected! This token was already rotated and invalidated.');
+      }
+      if (rtRecord.clientId !== params.clientId) {
+        throw new Error('invalid_grant: client_id mismatch for refresh_token.');
+      }
+
+      rtRecord.rotated = true;
+      return this._mintTokenBundle({
+        clientId: rtRecord.clientId,
+        scope: rtRecord.scope,
+        nonce: rtRecord.nonce,
+        persona: rtRecord.persona,
+        codeForHash: null
+      });
+    }
+
+    async _mintTokenBundle({ clientId, scope, nonce, persona, codeForHash }) {
+      const now = Math.floor(Date.now() / 1000);
+      const exp = now + this.tokenExpiresInSec;
+
+      const accessToken = await this.signJwt({
+        iss: this.issuerUrl,
+        sub: persona.sub,
+        aud: `${this.issuerUrl}/userinfo`,
+        client_id: clientId,
+        iat: now,
+        exp,
+        jti: `at_${randomUrlSafe(12)}`,
+        scope,
+        roles: persona.roles
+      });
+
+      const atHash = await computeLeftHalfHash(accessToken);
+      const idPayload = {
+        iss: this.issuerUrl,
+        sub: persona.sub,
+        aud: clientId,
+        iat: now,
+        exp,
+        auth_time: now,
+        at_hash: atHash,
+        name: persona.name,
+        given_name: persona.given_name,
+        family_name: persona.family_name,
+        email: persona.email,
+        email_verified: persona.email_verified,
+        roles: persona.roles
+      };
+
+      if (nonce) {
+        idPayload.nonce = nonce;
+      }
+      if (codeForHash) {
+        idPayload.c_hash = await computeLeftHalfHash(codeForHash);
+      }
+
+      const idToken = await this.signJwt(idPayload);
+      const refreshToken = `ssk_rt_${randomUrlSafe(30)}`;
+
+      this.refreshTokens.set(refreshToken, {
+        clientId,
+        scope,
+        nonce,
+        persona,
+        rotated: false,
+        issuedAt: now
+      });
+
+      return {
+        token_type: 'Bearer',
+        expires_in: this.tokenExpiresInSec,
+        scope,
+        access_token: accessToken,
+        id_token: idToken,
+        refresh_token: refreshToken
+      };
+    }
+
+    getUserInfo(accessToken) {
+      const decoded = decodeJwt(accessToken);
+      if (!decoded || !decoded.payload || !decoded.payload.sub) {
+        throw new Error('invalid_token: Malformed Bearer access_token.');
+      }
+      const persona = this.findPersona(decoded.payload.sub);
+      return {
+        sub: persona.sub,
+        name: persona.name,
+        given_name: persona.given_name,
+        family_name: persona.family_name,
+        email: persona.email,
+        email_verified: persona.email_verified,
+        roles: persona.roles
+      };
+    }
+  }
+
+  global.OIDCCrypto = {
+    randomUrlSafe,
+    computeS256Details,
+    isValidVerifier,
+    decodeJwt,
+    VirtualRS256Provider
+  };
+})(window);

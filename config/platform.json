@@ -1,0 +1,133 @@
+{
+  "siteId": "ssk-labs",
+  "version": "1.0.0",
+  "defaultLang": "ar",
+  "defaultTheme": "light",
+  "storageKeys": {
+    "lang": "ssk_labs_lang",
+    "theme": "ssk_labs_theme",
+    "pdfSignatures": "ssk_labs_pdf_signatures",
+    "logs": "ssk_labs_diagnostic_logs"
+  },
+  "languages": {
+    "ar": {
+      "code": "ar",
+      "dir": "rtl",
+      "label": "العربية",
+      "switchToLabel": "EN"
+    },
+    "en": {
+      "code": "en",
+      "dir": "ltr",
+      "label": "English",
+      "switchToLabel": "ع"
+    }
+  },
+  "themes": {
+    "light": {
+      "id": "light",
+      "switchIcon": "moon"
+    },
+    "dark": {
+      "id": "dark",
+      "switchIcon": "sun"
+    }
+  },
+  "maker": {
+    "monogram": "SSK",
+    "fullName": {
+      "ar": "صالح سعيد الكثيري",
+      "en": "Saleh Saaed Al-Katheri"
+    },
+    "socials": [
+      {
+        "id": "github",
+        "label": "GitHub",
+        "url": "https://github.com/saleh-alkatheri",
+        "icon": "github"
+      },
+      {
+        "id": "linkedin",
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com",
+        "icon": "linkedin"
+      },
+      {
+        "id": "x",
+        "label": "X",
+        "url": "https://x.com",
+        "icon": "x"
+      }
+    ]
+  },
+  "i18n": {
+    "ar": {
+      "brand": "مختبر SSK",
+      "tagline": "أدوات ويب هندسية سريعة وخاصة داخل المتصفح",
+      "bylinePrefix": "بواسطة",
+      "navLaunchpad": "المنصة",
+      "themeToggleLight": "التبديل إلى الوضع الفاتح",
+      "themeToggleDark": "التبديل إلى الوضع الداكن",
+      "langToggleTitle": "تغيير اللغة",
+      "heroTag": "معالجة محلية 100% · خصوصية تامة · بدون خوادم",
+      "heroTitle": "أدوات رقمية متقنة في مختبر واحد.",
+      "heroSubtitle": "منصة موحدة لتطبيقات الويب الإنتاجية تعمل بالكامل داخل متصفحك بسرعة فائقة وخصوصية مطلقة دون رفع أي ملفات.",
+      "launchpadSectionTag": "SYS // التطبيقات المتاحة",
+      "launchpadSectionTitle": "اختر تطبيقاً للبدء",
+      "launchAction": "فتح مساحة العمل",
+      "pillars": [
+        {
+          "code": "LOC-01",
+          "title": "معالجة محلية 100%",
+          "desc": "تتم جميع العمليات داخل ذاكرة متصفحك مباشرة؛ لا تغادر ملفاتك أو بياناتك جهازك أبداً."
+        },
+        {
+          "code": "RTL-02",
+          "title": "دعم أصيل للعربية والإنجليزية",
+          "desc": "تشكيل خطوط عربية مدمجة وتوجيه ثنائي الاتجاه مع تبديل فوري للواجهة."
+        },
+        {
+          "code": "MOD-03",
+          "title": "بنية معيارية قابلة للتوسع",
+          "desc": "نظام تصميم وسجل مركزي موحد يتيح إضافة أدوات مستقبلية بسلاسة تامة."
+        }
+      ],
+      "footerNote": "جميع الأدوات تعمل محلياً داخل متصفحك بدون تسجيل وبدون حدود.",
+      "footerCrafted": "بواسطة"
+    },
+    "en": {
+      "brand": "SSK Labs",
+      "tagline": "Fast, Private Browser-Native Engineering Utilities",
+      "bylinePrefix": "AI-Orchestrated by",
+      "navLaunchpad": "Launchpad",
+      "themeToggleLight": "Switch to Light Mode",
+      "themeToggleDark": "Switch to Dark Mode",
+      "langToggleTitle": "Switch Language",
+      "heroTag": "100% CLIENT-SIDE · ZERO UPLOADS · PRIVACY FIRST",
+      "heroTitle": "Crafted Web Utilities, One Unified Lab.",
+      "heroSubtitle": "A modular workspace of high-precision browser tools that run entirely on your device — instant, unlimited, and private.",
+      "launchpadSectionTag": "SYS // AVAILABLE WORKSPACES",
+      "launchpadSectionTitle": "Select an Application",
+      "launchAction": "Open Workspace",
+      "pillars": [
+        {
+          "code": "LOC-01",
+          "title": "100% On-Device Execution",
+          "desc": "Every operation runs directly in your browser memory. Your files and data never touch a server."
+        },
+        {
+          "code": "RTL-02",
+          "title": "Native Arabic & English",
+          "desc": "Embedded Arabic font shaping, BiDi layout engine, and instant RTL/LTR switching."
+        },
+        {
+          "code": "MOD-03",
+          "title": "Extensible Lab Registry",
+          "desc": "Unified Blueprint Mono design system built to scale effortlessly with future utilities."
+        }
+      ],
+      "footerNote": "All utilities execute locally in your browser — free, unlimited, no sign-up.",
+      "footerCrafted": "AI-Orchestrated by"
+    }
+  }
+}

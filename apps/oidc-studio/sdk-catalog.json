@@ -1,0 +1,368 @@
+{
+  "sdks": [
+    {
+      "id": "mobile-flutter-appauth",
+      "category": "mobile",
+      "shortName": "Flutter",
+      "libName": "flutter_appauth",
+      "language": "Dart",
+      "certified": true,
+      "repoUrl": "https://github.com/MaikuB/flutter_appauth",
+      "installCmd": "flutter pub add flutter_appauth flutter_secure_storage http",
+      "summary": {
+        "ar": "عميل عام (Public PKCE) لتطبيقات Flutter عبر AppAuth-iOS و AppAuth-Android بدون أي client_secret مع استعلام /userinfo وتدوير Refresh Token.",
+        "en": "Public PKCE S256 client for Flutter via AppAuth-iOS & AppAuth-Android (no client_secret) with /userinfo query and Refresh Token rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "Mandatory S256",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "flutter_secure_storage (Keychain / Keystore)"
+      },
+      "code": {
+        "setup": "import 'package:flutter_appauth/flutter_appauth.dart';\nimport 'package:flutter_secure_storage/flutter_secure_storage.dart';\n\nfinal appAuth = const FlutterAppAuth();\nfinal secureStore = const FlutterSecureStorage();\n\n// Public OAuth 2.1 PKCE Client — NO client_secret\nconst oidcIssuer = '{{ISSUER}}';\nconst oidcClientId = '{{CLIENT_ID}}';\nconst oidcRedirectUrl = 'com.ssklabs.app:/oauthredirect';\nconst oidcScopes = ['openid', 'profile', 'email', 'offline_access'];",
+        "auth": "// 1. Discover endpoints, generate PKCE S256 verifier/challenge & exchange code\nFuture<AuthorizationTokenResponse?> signInPublicPkce() async {\n  final result = await appAuth.authorizeAndExchangeCode(\n    AuthorizationTokenRequest(\n      oidcClientId,\n      oidcRedirectUrl,\n      issuer: oidcIssuer,\n      scopes: oidcScopes,\n    ),\n  );\n  if (result?.refreshToken != null) {\n    await secureStore.write(key: 'refresh_token', value: result!.refreshToken);\n  }\n  return result;\n}",
+        "userinfo": "import 'dart:convert';\nimport 'package:http/http.dart' as http;\n\n// Query GET /userinfo with Bearer access_token\nFuture<Map<String, dynamic>> fetchUserInfo(String accessToken) async {\n  final res = await http.get(\n    Uri.parse('$oidcIssuer/userinfo'),\n    headers: {'Authorization': 'Bearer $accessToken'},\n  );\n  if (res.statusCode != 200) throw Exception('UserInfo HTTP ${res.statusCode}');\n  return jsonDecode(res.body) as Map<String, dynamic>;\n}",
+        "refresh": "// Public Client Refresh Token Rotation (grant_type=refresh_token, NO secret)\nFuture<TokenResponse?> rotateRefreshToken() async {\n  final savedRefresh = await secureStore.read(key: 'refresh_token');\n  if (savedRefresh == null) return null;\n  final rotated = await appAuth.token(\n    TokenRequest(\n      oidcClientId,\n      oidcRedirectUrl,\n      issuer: oidcIssuer,\n      refreshToken: savedRefresh,\n    ),\n  );\n  if (rotated?.refreshToken != null) {\n    await secureStore.write(key: 'refresh_token', value: rotated!.refreshToken);\n  }\n  return rotated;\n}"
+      }
+    },
+    {
+      "id": "mobile-ios-appauth",
+      "category": "mobile",
+      "shortName": "iOS (Swift)",
+      "libName": "AppAuth-iOS",
+      "language": "Swift",
+      "certified": true,
+      "repoUrl": "https://github.com/openid/AppAuth-iOS",
+      "installCmd": "SwiftPM: https://github.com/openid/AppAuth-iOS.git",
+      "summary": {
+        "ar": "المكتبة الرسمية لنظام iOS كعميل عام (Public PKCE S256) بدون سر عميل مع استعلام /userinfo وتدوير التوكن التلقائي.",
+        "en": "Official OpenID Foundation iOS Public PKCE S256 SDK (zero client_secret) with /userinfo bearer call and automatic refresh rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "Mandatory S256",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "iOS Keychain (SecItemAdd)"
+      },
+      "code": {
+        "setup": "import AppAuth\n\n// Public OAuth 2.1 PKCE Configuration (No clientSecret)\nstruct OIDCConfig {\n    static let issuer = URL(string: \"{{ISSUER}}\")!\n    static let clientID = \"{{CLIENT_ID}}\"\n    static let redirectURI = URL(string: \"com.ssklabs.ios:/oauth2redirect\")!\n    static let scopes = [OIDScopeOpenID, OIDScopeProfile, OIDScopeEmail, \"offline_access\"]\n}",
+        "auth": "OIDAuthorizationService.discoverConfiguration(forIssuer: OIDCConfig.issuer) { config, _ in\n    guard let config = config else { return }\n    // AppAuth-iOS automatically generates S256 code_verifier & code_challenge\n    let request = OIDAuthorizationRequest(\n        configuration: config,\n        clientId: OIDCConfig.clientID,\n        scopes: OIDCConfig.scopes,\n        redirectURL: OIDCConfig.redirectURI,\n        responseType: OIDResponseTypeCode,\n        additionalParameters: nil\n    )\n    self.currentFlow = OIDAuthState.authState(byPresenting: request, presenting: self) { state, _ in\n        self.authState = state\n    }\n}",
+        "userinfo": "// Call Discovered UserInfo Endpoint with Fresh Bearer Access Token\nauthState?.performAction { accessToken, _, _ in\n    guard let token = accessToken,\n          let userinfoURL = self.authState?.lastAuthorizationResponse.request.configuration.discoveryDocument?.userinfoEndpoint else { return }\n    var req = URLRequest(url: userinfoURL)\n    req.setValue(\"Bearer \\(token)\", forHTTPHeaderField: \"Authorization\")\n    URLSession.shared.dataTask(with: req) { data, _, _ in\n        // Parse /userinfo JSON claims\n    }.resume()\n}",
+        "refresh": "// Force Public Refresh Token Rotation (grant_type=refresh_token, no secret)\nauthState?.setNeedsTokenRefresh()\nauthState?.performAction { freshAccessToken, freshIdToken, error in\n    // Persist updated authState (with rotated refresh_token) in Keychain\n}"
+      }
+    },
+    {
+      "id": "mobile-android-appauth",
+      "category": "mobile",
+      "shortName": "Android (Kotlin)",
+      "libName": "AppAuth-Android",
+      "language": "Kotlin",
+      "certified": true,
+      "repoUrl": "https://github.com/openid/AppAuth-Android",
+      "installCmd": "implementation(\"net.openid:appauth:0.11.1\")",
+      "summary": {
+        "ar": "المكتبة الرسمية لنظام Android لتدفق العميل العام PKCE S256 عبر Chrome Custom Tabs مع استدعاء /userinfo وتدوير التوكن.",
+        "en": "Official Android Public PKCE S256 SDK via Chrome Custom Tabs (zero client_secret) with /userinfo query and refresh token rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "Mandatory S256",
+        "authMethod": "No ClientAuthentication (Public)",
+        "storage": "Android Keystore + Encrypted DataStore"
+      },
+      "code": {
+        "setup": "import android.net.Uri\nimport net.openid.appauth.*\n\n// Public PKCE Client — NO client_secret\nval issuerUri = Uri.parse(\"{{ISSUER}}\")\nval clientId = \"{{CLIENT_ID}}\"\nval redirectUri = Uri.parse(\"com.ssklabs.android:/oauth2redirect\")\nval authService = AuthorizationService(context)",
+        "auth": "AuthorizationServiceConfiguration.fetchFromIssuer(issuerUri) { config, _ ->\n    val authReq = AuthorizationRequest.Builder(\n        config!!, clientId, ResponseTypeValues.CODE, redirectUri\n    ).setScopes(\"{{SCOPE}}\").build() // Auto-generates PKCE S256 verifier & challenge\n    authLauncher.launch(authService.getAuthorizationRequestIntent(authReq))\n}\n\n// In ActivityResult: Public token exchange (no ClientSecretBasic)\nval resp = AuthorizationResponse.fromIntent(intent)!!\nauthService.performTokenRequest(resp.createTokenExchangeRequest()) { tokResp, ex ->\n    authState.update(tokResp, ex)\n}",
+        "userinfo": "// Query /userinfo using discovered userinfoEndpoint\nauthState.performActionWithFreshTokens(authService) { accessToken, _, _ ->\n    val userInfoUri = authState.authorizationServiceConfiguration?.discoveryDoc?.userinfoEndpoint\n    val conn = URL(userInfoUri.toString()).openConnection() as HttpURLConnection\n    conn.setRequestProperty(\"Authorization\", \"Bearer $accessToken\")\n}",
+        "refresh": "// Explicit Public Refresh Token Grant (grant_type=refresh_token)\nval refreshReq = authState.createTokenRefreshRequest()\nauthService.performTokenRequest(refreshReq) { rotatedResp, ex ->\n    authState.update(rotatedResp, ex)\n}"
+      }
+    },
+    {
+      "id": "mobile-react-native-appauth",
+      "category": "mobile",
+      "shortName": "React Native",
+      "libName": "react-native-app-auth",
+      "language": "TypeScript",
+      "certified": true,
+      "repoUrl": "https://github.com/FormidableLabs/react-native-app-auth",
+      "installCmd": "npm install react-native-app-auth react-native-keychain",
+      "summary": {
+        "ar": "عميل عام PKCE S256 لتطبيقات React Native بدون سر عميل مع جلب /userinfo وتدوير Refresh Token.",
+        "en": "React Native Public PKCE S256 bridge (usePKCE: true, no clientSecret) with /userinfo fetch and refresh token rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "usePKCE: true (S256)",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "react-native-keychain"
+      },
+      "code": {
+        "setup": "import { authorize, refresh, logout, AuthConfiguration } from 'react-native-app-auth';\n\n// Public PKCE Client — NO clientSecret\nexport const oidcConfig: AuthConfiguration = {\n  issuer: '{{ISSUER}}',\n  clientId: '{{CLIENT_ID}}',\n  redirectUrl: 'com.ssklabs.rn:/oauthredirect',\n  scopes: ['openid', 'profile', 'email', 'offline_access'],\n  usePKCE: true,\n};",
+        "auth": "export async function loginWithPkce() {\n  // Runs /authorize with S256 challenge + exchanges code + code_verifier\n  const result = await authorize(oidcConfig);\n  return result; // { accessToken, idToken, refreshToken }\n}",
+        "userinfo": "export async function fetchUserInfo(accessToken: string) {\n  const res = await fetch('{{ISSUER}}/userinfo', {\n    headers: { Authorization: `Bearer ${accessToken}` },\n  });\n  if (!res.ok) throw new Error(`UserInfo HTTP ${res.status}`);\n  return res.json();\n}",
+        "refresh": "export async function rotateRefreshToken(currentRefreshToken: string) {\n  // POST /token with grant_type=refresh_token & client_id (no secret)\n  const rotated = await refresh(oidcConfig, { refreshToken: currentRefreshToken });\n  return rotated;\n}"
+      }
+    },
+    {
+      "id": "spa-oidc-client-ts",
+      "category": "spa",
+      "shortName": "React / TypeScript",
+      "libName": "oidc-client-ts",
+      "language": "TypeScript",
+      "certified": true,
+      "repoUrl": "https://github.com/authts/oidc-client-ts",
+      "installCmd": "npm install oidc-client-ts react-oidc-context",
+      "summary": {
+        "ar": "المكتبة القياسية المعتمدة لتطبيقات React و TypeScript SPA بتدفق العميل العام PKCE S256 مع جلب /userinfo وتدوير التوكن.",
+        "en": "OpenID-certified SPA Public PKCE S256 client with automatic /userinfo loading (`loadUserInfo: true`) and refresh token rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "Mandatory S256 (default)",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "In-Memory / sessionStorage"
+      },
+      "code": {
+        "setup": "import { UserManager, WebStorageStateStore } from 'oidc-client-ts';\n\n// Public SPA PKCE Client — NEVER pass client_secret\nexport const userManager = new UserManager({\n  authority: '{{ISSUER}}',\n  client_id: '{{CLIENT_ID}}',\n  redirect_uri: '{{REDIRECT_URI}}',\n  post_logout_redirect_uri: window.location.origin,\n  response_type: 'code',\n  scope: '{{SCOPE}}',\n  userStore: new WebStorageStateStore({ store: window.sessionStorage }),\n  loadUserInfo: true, // Automatically queries /userinfo after token exchange\n  automaticSilentRenew: true,\n});",
+        "auth": "// 1. Redirect to /authorize with S256 code_challenge\nexport const login = () => userManager.signinRedirect();\n\n// 2. Callback exchanges code + code_verifier at /token\nexport async function handleCallback() {\n  const user = await userManager.signinCallback();\n  return user;\n}",
+        "userinfo": "// Read merged ID Token + /userinfo claims, or call /userinfo explicitly\nexport async function getUserInfo() {\n  const user = await userManager.getUser();\n  if (!user) return null;\n  const res = await fetch('{{ISSUER}}/userinfo', {\n    headers: { Authorization: `Bearer ${user.access_token}` },\n  });\n  return res.json();\n}",
+        "refresh": "// Rotate Refresh Token via grant_type=refresh_token (Public Client)\nexport async function rotateTokens() {\n  return userManager.signinSilent();\n}\n\nexport const logout = () => userManager.signoutRedirect();"
+      }
+    },
+    {
+      "id": "spa-angular-auth-oidc",
+      "category": "spa",
+      "shortName": "Angular 17–19",
+      "libName": "angular-auth-oidc-client",
+      "language": "TypeScript",
+      "certified": true,
+      "repoUrl": "https://github.com/damienbod/angular-auth-oidc-client",
+      "installCmd": "npm install angular-auth-oidc-client",
+      "summary": {
+        "ar": "مكتبة Angular المعتمدة لتدفق العميل العام PKCE S256 مع جلب تلقائي لنقطة /userinfo وتدوير Refresh Token.",
+        "en": "OpenID-certified Angular standalone Public PKCE S256 SDK with autoUserInfo (`/userinfo`) and Public Refresh Token rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "Mandatory S256",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "In-Memory / sessionStorage"
+      },
+      "code": {
+        "setup": "import { ApplicationConfig } from '@angular/core';\nimport { provideAuth } from 'angular-auth-oidc-client';\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    provideAuth({\n      config: {\n        authority: '{{ISSUER}}',\n        redirectUrl: '{{REDIRECT_URI}}',\n        clientId: '{{CLIENT_ID}}', // Public Client: NO secret\n        scope: '{{SCOPE}}',\n        responseType: 'code',\n        autoUserInfo: true,       // Queries GET /userinfo automatically\n        useRefreshToken: true,    // Uses grant_type=refresh_token rotation\n        silentRenew: true,\n      },\n    }),\n  ],\n};",
+        "auth": "import { inject } from '@angular/core';\nimport { OidcSecurityService } from 'angular-auth-oidc-client';\n\nexport class AuthService {\n  private oidc = inject(OidcSecurityService);\n  login() { this.oidc.authorize(); }\n  completeCallback() { return this.oidc.checkAuth(); }\n}",
+        "userinfo": "// Subscribe to /userinfo payload or fetch with active access_token\ngetUserProfile() {\n  return this.oidc.userData$; // Populated from GET /userinfo\n}",
+        "refresh": "// Trigger explicit Public Refresh Token Rotation\nrotateSession() {\n  return this.oidc.forceRefreshSession();\n}\n\nlogout() {\n  return this.oidc.logoffAndRevokeTokens();\n}"
+      }
+    },
+    {
+      "id": "spa-vanilla-crypto",
+      "category": "spa",
+      "shortName": "Vanilla JS (Zero-Dep)",
+      "libName": "Web Crypto API",
+      "language": "JavaScript",
+      "certified": false,
+      "repoUrl": "https://datatracker.ietf.org/doc/html/rfc7636",
+      "installCmd": "// Native Browser WebCrypto (crypto.subtle) — 0 dependencies",
+      "summary": {
+        "ar": "تطبيق كامل لتدفق العميل العام PKCE S256 عبر WebCrypto بدون أي مكتبات مع استدعاء /userinfo وتدوير Refresh Token.",
+        "en": "Pure zero-dependency Public PKCE S256 implementation using native WebCrypto covering /authorize, /token, /userinfo, and refresh rotation."
+      },
+      "specs": {
+        "clientType": "Public Client (No Secret)",
+        "pkce": "crypto.subtle SHA-256",
+        "authMethod": "token_endpoint_auth_method: none",
+        "storage": "In-Memory + short-lived sessionStorage"
+      },
+      "code": {
+        "setup": "const b64Url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))\n  .replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');\n\nexport async function createPkcePair() {\n  const verifier = b64Url(crypto.getRandomValues(new Uint8Array(48)));\n  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));\n  return { verifier, challenge: b64Url(digest) };\n}",
+        "auth": "// 1. Redirect to /authorize\nexport async function startPkceLogin() {\n  const { verifier, challenge } = await createPkcePair();\n  sessionStorage.setItem('pkce_verifier', verifier);\n  const q = new URLSearchParams({\n    response_type: 'code', client_id: '{{CLIENT_ID}}', redirect_uri: '{{REDIRECT_URI}}',\n    scope: '{{SCOPE}}', code_challenge: challenge, code_challenge_method: 'S256'\n  });\n  location.assign(`{{ISSUER}}/authorize?${q}`);\n}\n\n// 2. Public Code Exchange (NO client_secret)\nexport async function exchangeCode(code) {\n  const body = new URLSearchParams({\n    grant_type: 'authorization_code', client_id: '{{CLIENT_ID}}',\n    redirect_uri: '{{REDIRECT_URI}}', code,\n    code_verifier: sessionStorage.getItem('pkce_verifier')\n  });\n  const res = await fetch('{{ISSUER}}/token', { method: 'POST', body });\n  return res.json();\n}",
+        "userinfo": "// 3. Query GET /userinfo with Bearer access_token\nexport async function getUserInfo(accessToken) {\n  const res = await fetch('{{ISSUER}}/userinfo', {\n    headers: { Authorization: `Bearer ${accessToken}` }\n  });\n  return res.json();\n}",
+        "refresh": "// 4. Public Refresh Token Rotation (grant_type=refresh_token, NO client_secret)\nexport async function rotateRefreshToken(refreshToken) {\n  const body = new URLSearchParams({\n    grant_type: 'refresh_token',\n    client_id: '{{CLIENT_ID}}',\n    refresh_token: refreshToken\n  });\n  const res = await fetch('{{ISSUER}}/token', { method: 'POST', body });\n  return res.json();\n}"
+      }
+    },
+    {
+      "id": "backend-nextjs-auth",
+      "category": "backend",
+      "shortName": "Next.js",
+      "libName": "Auth.js v5 (Public PKCE)",
+      "language": "TypeScript",
+      "certified": false,
+      "repoUrl": "https://github.com/nextauthjs/next-auth",
+      "installCmd": "npm install next-auth@beta",
+      "summary": {
+        "ar": "تكوين Next.js App Router كعميل عام (Public PKCE S256 بدون سر عميل token_endpoint_auth_method: none) مع استعلام /userinfo وتدوير التوكن.",
+        "en": "Next.js App Router configured strictly as a Public PKCE S256 client (`token_endpoint_auth_method: 'none'`, no secret) with `/userinfo` and token rotation."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "checks: ['pkce', 'state', 'nonce']",
+        "authMethod": "client: { token_endpoint_auth_method: 'none' }",
+        "storage": "HttpOnly Session Cookie"
+      },
+      "code": {
+        "setup": "// auth.ts — Public PKCE Client (NO clientSecret)\nimport NextAuth from 'next-auth';\n\nexport const { handlers, auth, signIn, signOut } = NextAuth({\n  providers: [\n    {\n      id: 'oidc',\n      name: 'OIDC Public PKCE',\n      type: 'oidc',\n      issuer: '{{ISSUER}}',\n      clientId: '{{CLIENT_ID}}',\n      client: { token_endpoint_auth_method: 'none' }, // Public Client: NO secret\n      checks: ['pkce', 'state', 'nonce'],\n      authorization: { params: { scope: '{{SCOPE}}' } },\n    },\n  ],\n});",
+        "auth": "// app/api/auth/[...nextauth]/route.ts\nimport { handlers, signIn } from '@/auth';\nexport const { GET, POST } = handlers;\n\nexport async function loginWithPkce() {\n  'use server';\n  await signIn('oidc');\n}",
+        "userinfo": "// Fetch live claims from GET /userinfo using session access_token\nexport async function fetchOidcUserInfo(accessToken: string) {\n  const res = await fetch('{{ISSUER}}/userinfo', {\n    headers: { Authorization: `Bearer ${accessToken}` },\n  });\n  return res.json();\n}",
+        "refresh": "// Public Refresh Token Rotation inside Auth.js jwt callback (NO client_secret)\nasync function rotatePublicToken(refreshToken: string) {\n  const res = await fetch('{{ISSUER}}/token', {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n    body: new URLSearchParams({\n      grant_type: 'refresh_token',\n      client_id: '{{CLIENT_ID}}',\n      refresh_token: refreshToken,\n    }),\n  });\n  return res.json();\n}"
+      }
+    },
+    {
+      "id": "backend-node-openid-client",
+      "category": "backend",
+      "shortName": "Node.js",
+      "libName": "openid-client v6 (Public PKCE)",
+      "language": "TypeScript",
+      "certified": true,
+      "repoUrl": "https://github.com/panva/openid-client",
+      "installCmd": "npm install openid-client",
+      "summary": {
+        "ar": "مكتبة Node.js المعتمدة مضبوطة على client.None() كعميل عام PKCE S256 بدون أي سر عميل مع fetchUserInfo و refreshTokenGrant.",
+        "en": "OpenID-certified Node.js SDK configured with `client.None()` (Public PKCE S256, zero secret), `fetchUserInfo()`, and `refreshTokenGrant()`."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "randomPKCECodeVerifier() + S256",
+        "authMethod": "client.None() (token_endpoint_auth_method: none)",
+        "storage": "Session Store / Memory"
+      },
+      "code": {
+        "setup": "import * as client from 'openid-client';\n\n// Discover Issuer as a Public Client (client.None() — NO client_secret)\nexport const oidcConfig = await client.discovery(\n  new URL('{{ISSUER}}'),\n  '{{CLIENT_ID}}',\n  undefined,\n  client.None()\n);",
+        "auth": "// 1. Build /authorize URL with S256 challenge\nconst codeVerifier = client.randomPKCECodeVerifier();\nconst codeChallenge = await client.calculatePKCECodeChallenge(codeVerifier);\nconst state = client.randomState();\n\nconst authUrl = client.buildAuthorizationUrl(oidcConfig, {\n  redirect_uri: '{{REDIRECT_URI}}',\n  scope: '{{SCOPE}}',\n  code_challenge: codeChallenge,\n  code_challenge_method: 'S256',\n  state,\n});\n\n// 2. Public Code Exchange at /token (sends code + code_verifier, NO secret)\nconst tokens = await client.authorizationCodeGrant(oidcConfig, callbackUrl, {\n  pkceCodeVerifier: codeVerifier,\n  expectedState: state,\n});",
+        "userinfo": "// 3. Query GET /userinfo endpoint\nconst expectedSub = tokens.claims()?.sub;\nconst userInfo = await client.fetchUserInfo(\n  oidcConfig,\n  tokens.access_token,\n  expectedSub!\n);",
+        "refresh": "// 4. Public Refresh Token Rotation (grant_type=refresh_token, NO secret)\nconst rotatedTokens = await client.refreshTokenGrant(\n  oidcConfig,\n  tokens.refresh_token!\n);"
+      }
+    },
+    {
+      "id": "backend-python-authlib",
+      "category": "backend",
+      "shortName": "Python (FastAPI)",
+      "libName": "Authlib (Public PKCE)",
+      "language": "Python",
+      "certified": true,
+      "repoUrl": "https://github.com/lepture/authlib",
+      "installCmd": "pip install authlib httpx",
+      "summary": {
+        "ar": "تكامل FastAPI و Authlib كعميل عام PKCE S256 (client_secret=None و token_endpoint_auth_method='none') مع استعلام /userinfo وتدوير التوكن.",
+        "en": "FastAPI + Authlib Public PKCE S256 setup (`client_secret=None`, `token_endpoint_auth_method='none'`) with `/userinfo` and refresh token rotation."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "code_challenge_method='S256'",
+        "authMethod": "token_endpoint_auth_method='none'",
+        "storage": "Encrypted Session / Memory"
+      },
+      "code": {
+        "setup": "from authlib.integrations.starlette_client import OAuth\n\n# Public PKCE Client — client_secret is None (NO secret used)\noauth = OAuth()\noauth.register(\n    name='oidc',\n    server_metadata_url='{{ISSUER}}/.well-known/openid-configuration',\n    client_id='{{CLIENT_ID}}',\n    client_secret=None,\n    client_kwargs={\n        'scope': '{{SCOPE}}',\n        'code_challenge_method': 'S256',\n        'token_endpoint_auth_method': 'none',\n    },\n)",
+        "auth": "@app.get('/auth/login')\nasync def login(request: Request):\n    # Generates PKCE S256 verifier & redirects to /authorize\n    return await oauth.oidc.authorize_redirect(request, '{{REDIRECT_URI}}')\n\n@app.get('/auth/callback')\nasync def callback(request: Request):\n    # Exchanges code + code_verifier at /token without client_secret\n    tokens = await oauth.oidc.authorize_access_token(request)\n    return tokens",
+        "userinfo": "# Call GET /userinfo using the issued Bearer access_token\nasync def get_profile(tokens: dict):\n    userinfo = await oauth.oidc.userinfo(token=tokens)\n    return dict(userinfo)",
+        "refresh": "import httpx\n\n# Public Refresh Token Rotation (POST /token, grant_type=refresh_token, NO secret)\nasync def rotate_refresh_token(refresh_token: str) -> dict:\n    async with httpx.AsyncClient() as http:\n        resp = await http.post(\n            '{{ISSUER}}/token',\n            data={\n                'grant_type': 'refresh_token',\n                'client_id': '{{CLIENT_ID}}',\n                'refresh_token': refresh_token,\n            },\n        )\n        resp.raise_for_status()\n        return resp.json()"
+      }
+    },
+    {
+      "id": "backend-java-spring",
+      "category": "backend",
+      "shortName": "Spring Boot 3",
+      "libName": "Spring Security OAuth2 (Public PKCE)",
+      "language": "Java",
+      "certified": false,
+      "repoUrl": "https://docs.spring.io/spring-security/reference/servlet/oauth2/login/index.html",
+      "installCmd": "implementation(\"org.springframework.boot:spring-boot-starter-oauth2-client\")",
+      "summary": {
+        "ar": "تكوين Spring Security 6 كعميل عام (client-authentication-method: none بدون سر عميل) يفعّل PKCE S256 تلقائياً ويجلب /userinfo.",
+        "en": "Spring Boot 3 configured with `client-authentication-method: none` (pure Public PKCE S256, no secret), `/userinfo` loading, and refresh rotation."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "Auto-enabled when auth-method is none",
+        "authMethod": "client-authentication-method: none",
+        "storage": "OAuth2AuthorizedClientRepository"
+      },
+      "code": {
+        "setup": "# application.yml — Public PKCE Client (NO client-secret)\nspring:\n  security:\n    oauth2:\n      client:\n        registration:\n          ssk-oidc:\n            client-id: \"{{CLIENT_ID}}\"\n            client-authentication-method: none\n            authorization-grant-type: authorization_code\n            redirect-uri: \"{{REDIRECT_URI}}\"\n            scope: openid,profile,email,offline_access\n        provider:\n          ssk-oidc:\n            issuer-uri: \"{{ISSUER}}\"",
+        "auth": "// Spring Security automatically attaches PKCE S256 when client-authentication-method=none\n@Bean\nSecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {\n    return http\n        .authorizeHttpRequests(a -> a.anyRequest().authenticated())\n        .oauth2Login(Customizer.withDefaults())\n        .build();\n}",
+        "userinfo": "// DefaultOidcUserService automatically queries GET /userinfo and merges claims\n@GetMapping(\"/api/me\")\npublic Map<String, Object> currentUser(@AuthenticationPrincipal OidcUser user) {\n    return user.getUserInfo().getClaims();\n}",
+        "refresh": "// OAuth2AuthorizedClientManager rotates refresh_token automatically (no secret)\nOAuth2AuthorizeRequest req = OAuth2AuthorizeRequest\n    .withClientRegistrationId(\"ssk-oidc\")\n    .principal(authentication)\n    .build();\nOAuth2AuthorizedClient client = authorizedClientManager.authorize(req);"
+      }
+    },
+    {
+      "id": "backend-java-nimbusds",
+      "category": "backend",
+      "shortName": "Java (Nimbus SDK)",
+      "libName": "oauth2-oidc-sdk (Public PKCE)",
+      "language": "Java",
+      "certified": true,
+      "repoUrl": "https://connect2id.com/products/nimbus-oauth-openid-connect-sdk",
+      "installCmd": "implementation(\"com.nimbusds:oauth2-oidc-sdk:11.20\")",
+      "summary": {
+        "ar": "استخدام حزمة Nimbus المعتمدة كعميل عام PKCE S256 عبر تمرير ClientID فقط بدون سر، مع UserInfoRequest و RefreshTokenGrant.",
+        "en": "Connect2id Nimbus SDK using the public `TokenRequest(uri, clientID, grant)` constructor (no secret), `UserInfoRequest`, and `RefreshTokenGrant`."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "CodeChallengeMethod.S256",
+        "authMethod": "Public ClientID (no ClientAuthentication)",
+        "storage": "Application Token Store"
+      },
+      "code": {
+        "setup": "import com.nimbusds.oauth2.sdk.*;\nimport com.nimbusds.oauth2.sdk.id.*;\nimport com.nimbusds.oauth2.sdk.pkce.*;\nimport com.nimbusds.openid.connect.sdk.*;\nimport com.nimbusds.openid.connect.sdk.op.OIDCProviderMetadata;\n\nOIDCProviderMetadata meta = OIDCProviderMetadata.resolve(new Issuer(\"{{ISSUER}}\"));\nClientID clientID = new ClientID(\"{{CLIENT_ID}}\"); // Public Client: NO Secret\nURI callback = new URI(\"{{REDIRECT_URI}}\");",
+        "auth": "// 1. Build S256 PKCE Authorization URL\nCodeVerifier pkceVerifier = new CodeVerifier();\nAuthenticationRequest authReq = new AuthenticationRequest.Builder(\n    new ResponseType(\"code\"), Scope.parse(\"{{SCOPE}}\"), clientID, callback)\n    .endpointURI(meta.getAuthorizationEndpointURI())\n    .state(new State()).nonce(new Nonce())\n    .codeChallenge(pkceVerifier, CodeChallengeMethod.S256)\n    .build();\n\n// 2. Public Token Exchange (passes clientID only — NO ClientSecretBasic)\nTokenRequest tokenReq = new TokenRequest(\n    meta.getTokenEndpointURI(),\n    clientID,\n    new AuthorizationCodeGrant(code, callback, pkceVerifier)\n);\nOIDCTokenResponse tokens = OIDCTokenResponse.parse(tokenReq.toHTTPRequest().send());",
+        "userinfo": "// 3. Query GET /userinfo with BearerAccessToken\nUserInfoRequest uiReq = new UserInfoRequest(\n    meta.getUserInfoEndpointURI(),\n    tokens.getOIDCTokens().getBearerAccessToken()\n);\nUserInfoSuccessResponse uiRes = UserInfoSuccessResponse.parse(uiReq.toHTTPRequest().send());",
+        "refresh": "// 4. Public Refresh Token Rotation (clientID only — NO secret)\nTokenRequest refreshReq = new TokenRequest(\n    meta.getTokenEndpointURI(),\n    clientID,\n    new RefreshTokenGrant(tokens.getOIDCTokens().getRefreshToken())\n);\nOIDCTokenResponse rotated = OIDCTokenResponse.parse(refreshReq.toHTTPRequest().send());"
+      }
+    },
+    {
+      "id": "backend-dotnet-aspnetcore",
+      "category": "backend",
+      "shortName": "C# / .NET 8",
+      "libName": "ASP.NET Core OIDC (Public PKCE)",
+      "language": "C#",
+      "certified": false,
+      "repoUrl": "https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-oidc-web-authentication",
+      "installCmd": "dotnet add package Microsoft.AspNetCore.Authentication.OpenIdConnect",
+      "summary": {
+        "ar": "وسيط ASP.NET Core 8 مضبوط كعميل عام PKCE S256 بدون ClientSecret مع تفعيل GetClaimsFromUserInfoEndpoint وتدوير Refresh Token.",
+        "en": "ASP.NET Core 8 OpenIdConnect configured as a pure Public PKCE S256 client (no `ClientSecret`) with `/userinfo` claims fetch and refresh rotation."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "options.UsePkce = true",
+        "authMethod": "No ClientSecret configured",
+        "storage": "DataProtection Cookie"
+      },
+      "code": {
+        "setup": "// Program.cs — Public PKCE S256 Client (NO ClientSecret)\nbuilder.Services.AddAuthentication(options => {\n    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;\n    options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;\n})\n.AddCookie()\n.AddOpenIdConnect(options => {\n    options.Authority = \"{{ISSUER}}\";\n    options.ClientId = \"{{CLIENT_ID}}\";\n    options.ResponseType = \"code\";\n    options.UsePkce = true; // Mandatory S256 PKCE, no ClientSecret\n    options.GetClaimsFromUserInfoEndpoint = true; // Queries GET /userinfo\n    options.SaveTokens = true;\n});",
+        "auth": "app.MapGet(\"/auth/login\", () => Results.Challenge(\n    new AuthenticationProperties { RedirectUri = \"/\" },\n    [OpenIdConnectDefaults.AuthenticationScheme]\n));",
+        "userinfo": "// Call GET /userinfo explicitly with saved Bearer access_token\napp.MapGet(\"/api/userinfo\", async (HttpContext ctx, HttpClient http) => {\n    var accessToken = await ctx.GetTokenAsync(\"access_token\");\n    using var req = new HttpRequestMessage(HttpMethod.Get, \"{{ISSUER}}/userinfo\");\n    req.Headers.Authorization = new AuthenticationHeaderValue(\"Bearer\", accessToken);\n    var res = await http.SendAsync(req);\n    return Results.Content(await res.Content.ReadAsStringAsync(), \"application/json\");\n});",
+        "refresh": "// Public Refresh Token Rotation (grant_type=refresh_token, NO client_secret)\nusing var res = await http.PostAsync(\"{{ISSUER}}/token\", new FormUrlEncodedContent(new Dictionary<string, string> {\n    [\"grant_type\"] = \"refresh_token\",\n    [\"client_id\"] = \"{{CLIENT_ID}}\",\n    [\"refresh_token\"] = currentRefreshToken\n}));"
+      }
+    },
+    {
+      "id": "backend-go-oidc",
+      "category": "backend",
+      "shortName": "Go",
+      "libName": "coreos/go-oidc + x/oauth2 (Public PKCE)",
+      "language": "Go",
+      "certified": true,
+      "repoUrl": "https://github.com/coreos/go-oidc",
+      "installCmd": "go get github.com/coreos/go-oidc/v3/oidc golang.org/x/oauth2",
+      "summary": {
+        "ar": "تكامل Go كعميل عام PKCE S256 بدون ClientSecret مع استدعاء provider.UserInfo وتدوير التوكن عبر TokenSource.",
+        "en": "Go Public PKCE S256 client (empty `ClientSecret`) using `oauth2.S256ChallengeOption`, `provider.UserInfo()`, and auto-rotating `TokenSource`."
+      },
+      "specs": {
+        "clientType": "Public PKCE Client (No Secret)",
+        "pkce": "oauth2.S256ChallengeOption()",
+        "authMethod": "AuthStyleInParams (no ClientSecret)",
+        "storage": "TokenSource / Session"
+      },
+      "code": {
+        "setup": "provider, err := oidc.NewProvider(ctx, \"{{ISSUER}}\")\nif err != nil { log.Fatal(err) }\n\n// Public PKCE Client — ClientSecret intentionally omitted\noauthCfg := oauth2.Config{\n    ClientID:    \"{{CLIENT_ID}}\",\n    RedirectURL: \"{{REDIRECT_URI}}\",\n    Endpoint:    provider.Endpoint(),\n    Scopes:      []string{oidc.ScopeOpenID, \"profile\", \"email\", \"offline_access\"},\n}",
+        "auth": "// 1. Redirect to /authorize with S256 code_challenge\npkceVerifier := oauth2.GenerateVerifier()\nauthURL := oauthCfg.AuthCodeURL(state, oauth2.S256ChallengeOption(pkceVerifier))\n\n// 2. Callback exchange at /token with code_verifier (NO client_secret)\noauth2Token, err := oauthCfg.Exchange(\n    ctx,\n    r.URL.Query().Get(\"code\"),\n    oauth2.VerifierOption(pkceVerifier),\n)",
+        "userinfo": "// 3. Query GET /userinfo endpoint\nuserInfo, err := provider.UserInfo(ctx, oauth2.StaticTokenSource(oauth2Token))\nvar claims map[string]any\n_ = userInfo.Claims(&claims)",
+        "refresh": "// 4. Public Refresh Token Rotation via TokenSource (sends client_id + refresh_token)\nts := oauthCfg.TokenSource(ctx, &oauth2.Token{RefreshToken: oauth2Token.RefreshToken})\nrotatedToken, err := ts.Token()"
+      }
+    }
+  ]
+}

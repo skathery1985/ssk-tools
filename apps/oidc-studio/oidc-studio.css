@@ -1,0 +1,879 @@
+/* ==========================================================================
+   APP-04: OIDC & OAuth 2.1 Studio — Blueprint Mono Stylesheet
+   ========================================================================== */
+
+/* ---------- 4-Workspace Directory Cards (Hero & Tool Header inherited from shared/styles/blueprint.css) ---------- */
+.oidc-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .oidc-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oidc-mod-card {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  padding: 20px;
+  text-align: start;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  position: relative;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.oidc-mod-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--sh-hover);
+}
+
+.oidc-mod-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oidc-mod-card .ic,
+.oidc-tv-head .ic {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--border);
+  background: var(--pri-soft);
+  color: var(--pri);
+  display: grid;
+  place-items: center;
+  box-shadow: 2px 2px 0px var(--border);
+  flex-shrink: 0;
+}
+
+.oidc-mod-card .ic svg,
+.oidc-tv-head .ic svg {
+  width: 22px;
+  height: 22px;
+}
+
+.oidc-mod-card h3 {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 800;
+}
+
+.oidc-mod-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.oidc-mod-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.oidc-mod-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pri);
+}
+
+.oidc-mod-open svg {
+  width: 15px;
+  height: 15px;
+}
+
+.oidc-priv {
+  margin: 24px 0 4px;
+  background: var(--sub);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 18px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.oidc-priv svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--pri);
+}
+
+.oidc-priv h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.oidc-priv p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.oidc-tv-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ---------- Common Layout & Typography Helpers ---------- */
+.oidc-card {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.oidc-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.oidc-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oidc-card-title h2,
+.oidc-card-title h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.oidc-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.oidc-muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.oidc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.oidc-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.oidc-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 960px) {
+  .oidc-grid-2,
+  .oidc-grid-3,
+  .oidc-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oidc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.oidc-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.oidc-mono-input {
+  font-family: var(--font-mono) !important;
+  font-size: 12.5px !important;
+}
+
+.oidc-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oidc-input-action-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.oidc-input-action-row > input {
+  min-width: 0;
+  flex: 1;
+}
+
+/* ---------- Provider Switcher Bar ---------- */
+.oidc-seg {
+  display: inline-flex;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--sub);
+}
+
+.oidc-seg-btn {
+  border: 0;
+  border-inline-end: 1px solid var(--border);
+  background: transparent;
+  padding: 7px 13px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.oidc-seg-btn:last-child {
+  border-inline-end: 0;
+}
+
+.oidc-seg-btn.active {
+  background: var(--pri);
+  color: var(--pri-ink);
+}
+
+.oidc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--sub);
+  color: var(--ink);
+}
+
+.oidc-status-pill.ok {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  border-color: #16a34a;
+}
+
+[data-theme="dark"] .oidc-status-pill.ok {
+  color: #4ade80;
+}
+
+.oidc-status-pill.warn {
+  background: var(--pri-soft);
+  color: var(--pri-soft-ink);
+}
+
+.oidc-status-pill.err {
+  background: rgba(220, 38, 38, 0.13);
+  color: #dc2626;
+  border-color: #dc2626;
+}
+
+[data-theme="dark"] .oidc-status-pill.err {
+  color: #f87171;
+}
+
+/* ---------- Value Readout Boxes & Code Pre ---------- */
+.oidc-kv-box {
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 12px;
+}
+
+.oidc-kv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.oidc-mono-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-all;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  color: var(--ink);
+}
+
+.oidc-pre {
+  margin: 0;
+  padding: 13px 14px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--border);
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-height: 360px;
+}
+
+/* ---------- Persona Cards ---------- */
+.oidc-personas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 680px) {
+  .oidc-personas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oidc-persona-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--line);
+  background: var(--bg);
+  text-align: start;
+  transition: all 0.12s ease;
+}
+
+.oidc-persona-btn:hover {
+  background: var(--sub);
+  border-color: var(--border);
+}
+
+.oidc-persona-btn.active {
+  border-color: var(--border);
+  background: var(--pri-soft);
+  box-shadow: 2px 2px 0px var(--border);
+}
+
+.oidc-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border);
+  background: var(--pri);
+  color: var(--pri-ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.oidc-persona-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.oidc-persona-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oidc-persona-role {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Alert / Error Box ---------- */
+.oidc-error-box {
+  border: var(--bw) solid #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+
+.oidc-error-box h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #dc2626;
+}
+
+[data-theme="dark"] .oidc-error-box h4 {
+  color: #f87171;
+}
+
+.oidc-error-box code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.oidc-empty-box {
+  border: 1.5px dashed var(--line);
+  border-radius: var(--r);
+  background: var(--sub);
+  padding: 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 12px;
+}
+
+/* ---------- Sub-tabs (Token Inspector & Code Tabs) ---------- */
+.oidc-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 12px;
+}
+
+/* ---------- SDK Blueprints Master-Detail Layout ---------- */
+.oidc-sdk-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .oidc-sdk-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.oidc-sdk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+@media (max-width: 900px) {
+  .oidc-sdk-list {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 6px;
+    gap: 8px;
+  }
+  .oidc-sdk-item {
+    min-width: 175px;
+    flex-shrink: 0;
+  }
+}
+
+.oidc-sdk-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--line);
+  background: var(--card);
+  text-align: start;
+  transition: all 0.1s ease;
+}
+
+.oidc-sdk-item:hover {
+  background: var(--sub);
+  border-color: var(--border);
+}
+
+.oidc-sdk-item.active {
+  background: var(--pri-soft);
+  border-color: var(--border);
+  box-shadow: 2px 2px 0px var(--border);
+}
+
+.oidc-sdk-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.oidc-sdk-item strong {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.oidc-sdk-item small {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.oidc-spec-box {
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 12px;
+}
+
+.oidc-spec-box span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.oidc-spec-box strong {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.oidc-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+/* ---------- Reference Matrix Table ---------- */
+.oidc-table-wrap {
+  overflow-x: auto;
+}
+
+.oidc-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 660px;
+  font-size: 13px;
+}
+
+.oidc-table th,
+.oidc-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.oidc-table th {
+  background: var(--sub);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: var(--bw) solid var(--border);
+}
+
+.oidc-table tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Callback Page ---------- */
+.oidc-cb-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 80vh;
+}
+
+.oidc-cb-card {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oidc-cb-card h2 {
+  margin: 4px 0 0;
+}
+
+/* ---------- Active Endpoints Strip ---------- */
+.oidc-endpoints-strip {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.oidc-ep-box {
+  background: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 8px 10px;
+}
+
+.oidc-ep-box span {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--pri-soft-ink);
+  margin-bottom: 3px;
+}
+
+.oidc-ep-box code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink);
+  word-break: break-all;
+}
+
+/* ---------- Tab 4: Saudi ID & Iqama Validator ---------- */
+.said-big-input {
+  font-family: var(--font-mono) !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.18em;
+  text-align: center;
+  min-height: 54px !important;
+}
+
+.said-banner {
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.said-banner.valid {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.1);
+}
+
+.said-banner.invalid {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.09);
+}
+
+.said-banner h4 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.said-banner p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.said-digits-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 860px) {
+  .said-digits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.said-digit-card {
+  background: var(--sub);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.said-digit-card.even {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.said-digit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.said-digit-num {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.said-digit-math {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 5px 7px;
+}
+
+.said-formula-bar {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  border: var(--bw) solid var(--border);
+  background: var(--sub);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.said-list {
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg);
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.said-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.said-list-row:last-child {
+  border-bottom: 0;
+}
+
+.said-rules-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+/* Mobile Responsive Refinements */
+@media (max-width: 640px) {
+  .oidc-hero {
+    padding: 18px 14px;
+  }
+  .oidc-mod-card {
+    padding: 16px;
+  }
+  .oidc-mod-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .oidc-tv-head {
+    padding: 12px;
+    align-items: flex-start;
+  }
+  .oidc-card {
+    padding: 14px;
+  }
+  .oidc-seg {
+    display: flex;
+    width: 100%;
+  }
+  .oidc-seg-btn {
+    flex: 1;
+    text-align: center;
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .oidc-input-action-row {
+    flex-direction: column;
+  }
+  .oidc-input-action-row > .ssk-btn {
+    width: 100%;
+  }
+  .said-big-input {
+    font-size: 18px !important;
+    letter-spacing: 0.1em;
+    min-height: 48px !important;
+  }
+  .said-list-row {
+    flex-wrap: wrap;
+  }
+  .oidc-priv {
+    padding: 14px;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .oidc-seg {
+    flex-direction: column;
+  }
+  .oidc-seg-btn {
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .oidc-seg-btn:last-child {
+    border-bottom: 0;
+  }
+  .said-digits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

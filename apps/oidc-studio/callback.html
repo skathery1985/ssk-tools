@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OIDC Callback — SSK Labs</title>
+  <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" />
+  <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+  <link rel="stylesheet" href="../../shared/styles/blueprint.css?v=3" />
+  <link rel="stylesheet" href="./oidc-studio.css?v=7" />
+</head>
+<body>
+  <main class="ssk-main oidc-cb-wrap">
+    <section class="ssk-card oidc-cb-card">
+      <span class="ssk-tag">OIDC // CALLBACK RECEIVER</span>
+      <h2 id="cbTitle">Capturing Authorization Response...</h2>
+      <p id="cbDesc" class="oidc-muted">Forwarding OAuth 2.1 callback parameters back to OIDC Studio.</p>
+      <pre id="cbPayload" class="oidc-pre" dir="ltr"></pre>
+      <div class="oidc-row-actions">
+        <button id="cbCopyCodeBtn" type="button" class="ssk-btn ssk-btn-pri hidden">Copy Authorization Code</button>
+        <button id="cbCloseBtn" type="button" class="ssk-btn">Close Window</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      try {
+        var savedTheme = localStorage.getItem('ssk_labs_theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+        }
+      } catch (_) {}
+
+      var search = new URLSearchParams(window.location.search);
+      var hash = new URLSearchParams(window.location.hash ? window.location.hash.slice(1) : '');
+      var code = search.get('code') || hash.get('code') || '';
+      var state = search.get('state') || hash.get('state') || '';
+      var error = search.get('error') || hash.get('error') || '';
+      var errorDescription = search.get('error_description') || hash.get('error_description') || '';
+
+      var payload = {
+        type: 'SSK_OIDC_CALLBACK',
+        code: code,
+        state: state,
+        error: error,
+        error_description: errorDescription
+      };
+
+      var titleEl = document.getElementById('cbTitle');
+      var descEl = document.getElementById('cbDesc');
+      var preEl = document.getElementById('cbPayload');
+      var copyBtn = document.getElementById('cbCopyCodeBtn');
+      var closeBtn = document.getElementById('cbCloseBtn');
+
+      preEl.textContent = JSON.stringify(
+        { code: code || null, state: state || null, error: error || null, error_description: errorDescription || null },
+        null,
+        2
+      );
+
+      if (error) {
+        titleEl.textContent = 'Authorization Rejected (' + error + ')';
+        descEl.textContent = errorDescription || 'The identity provider returned an OAuth error.';
+      } else if (code) {
+        titleEl.textContent = 'Authorization Code Captured';
+        copyBtn.classList.remove('hidden');
+        copyBtn.addEventListener('click', function () {
+          navigator.clipboard.writeText(code).then(function () {
+            copyBtn.textContent = 'Copied!';
+          });
+        });
+      } else {
+        titleEl.textContent = 'No Authorization Code Found in URL';
+        descEl.textContent = 'Expected ?code=...&state=... in the callback query string.';
+      }
+
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage(payload, window.location.origin);
+        if (code && !error) {
+          descEl.textContent = 'Sent directly to OIDC Studio. Closing popup...';
+          setTimeout(function () { window.close(); }, 650);
+        }
+      }
+
+      closeBtn.addEventListener('click', function () {
+        if (window.opener && !window.opener.closed) {
+          window.close();
+        } else {
+          window.location.href = './index.html';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

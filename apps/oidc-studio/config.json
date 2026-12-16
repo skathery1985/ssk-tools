@@ -1,0 +1,650 @@
+{
+  "defaults": {
+    "providerMode": "virtual",
+    "virtualIssuerPath": "/virtual-idp",
+    "callbackRelPath": "apps/oidc-studio/callback.html",
+    "defaultClientId": "ssk-public-pkce-client",
+    "defaultScope": "openid profile email offline_access",
+    "defaultPersonaId": "usr_saleh_admin",
+    "defaultSdkCategory": "all",
+    "defaultSdkId": "mobile-flutter-appauth",
+    "defaultCodeTab": "setup",
+    "verifierByteLength": 48,
+    "stateByteLength": 20,
+    "nonceByteLength": 20,
+    "virtualKeyId": "ssk-virtual-rs256-k1",
+    "codeTtlMs": 300000,
+    "tokenExpiresInSec": 3600
+  },
+  "api": {
+    "discover": "/api/oidc/discover",
+    "token": "/api/oidc/token",
+    "userinfo": "/api/oidc/userinfo"
+  },
+  "modules": [
+    {
+      "id": "flow",
+      "code": "MOD-01",
+      "icon": "flow",
+      "title": {
+        "ar": "مختبر تدفق PKCE المباشر",
+        "en": "Live PKCE Flow"
+      },
+      "desc": {
+        "ar": "تشغيل تدفق العميل العام Authorization Code + PKCE S256 (بدون سر عميل) عبر 5 خطوات مرئية تشمل /authorize و /token و /userinfo وتدوير Refresh Token.",
+        "en": "Interactive 5-step Public Client Authorization Code + PKCE S256 sandbox (no client_secret) covering /authorize, /token, /userinfo, and Refresh Token rotation."
+      },
+      "meta": {
+        "ar": "مزود RS256 مدمج · أو مزود خارجي",
+        "en": "Built-in RS256 IdP · External IdPs"
+      }
+    },
+    {
+      "id": "sdks",
+      "code": "MOD-02",
+      "icon": "sdks",
+      "title": {
+        "ar": "قوالب SDK الجاهزة (14)",
+        "en": "SDK Blueprints (14)"
+      },
+      "desc": {
+        "ar": "قوالب تكامل جاهزة بنمط Public PKCE (بدون client_secret) لـ 14 إطار عمل للموبايل و SPA والخوادم مع تبويبات مستقلة لـ /userinfo وتدوير التوكن.",
+        "en": "Copy-ready Public PKCE S256 blueprints (zero client_secret) across 14 Mobile, Browser SPA, and Server frameworks with dedicated /userinfo and Refresh Token tabs."
+      },
+      "meta": {
+        "ar": "Flutter · iOS · Android · React · Backend",
+        "en": "4 Mobile · 3 SPA · 7 Server Frameworks"
+      }
+    },
+    {
+      "id": "tools",
+      "code": "MOD-03",
+      "icon": "tools",
+      "title": {
+        "ar": "حاسبة PKCE وفاحص Discovery",
+        "en": "PKCE & Discovery Tools"
+      },
+      "desc": {
+        "ar": "حاسبة ومُدقّق RFC 7636 S256 في الوقت الفعلي، وفاحص نقاط نهاية OIDC Discovery ومفاتيح التوقيع العامة JWKS، ومصفوفة تخزين التوكنات.",
+        "en": "Real-time RFC 7636 S256 verifier/challenge calculator, live /.well-known/openid-configuration & JWKS inspector, and OAuth 2.1 token storage matrix."
+      },
+      "meta": {
+        "ar": "RFC 7636 S256 · Discovery & JWKS",
+        "en": "RFC 7636 S256 · Discovery & JWKS"
+      }
+    },
+    {
+      "id": "saudi-id",
+      "code": "MOD-04",
+      "icon": "saudi",
+      "title": {
+        "ar": "فاحص ومولد الهوية السعودية",
+        "en": "Saudi ID & Iqama Validator"
+      },
+      "desc": {
+        "ar": "التحقق الفردي والجماعي (CSV) من الهوية الوطنية (1) والإقامة (2) مع تفكيك مرئي لخوارزمية Luhn من 10 خانات، ومولد أرقام اختبارية، وأكواد 15 لغة.",
+        "en": "Single & bulk CSV validator for Saudi National IDs (1) and Resident Iqamas (2) with 10-digit Luhn visual breakdown, test ID generator, and 15 language snippets."
+      },
+      "meta": {
+        "ar": "تفكيك 10 خانات · دفعات CSV · 15 لغة",
+        "en": "10-Digit Math · Batch CSV · 15 Languages"
+      }
+    }
+  ],
+  "personas": [
+    {
+      "sub": "usr_saleh_admin",
+      "initials": "SA",
+      "name": "Saleh Al-Katheri",
+      "given_name": "Saleh",
+      "family_name": "Al-Katheri",
+      "email": "saleh@ssk-labs.dev",
+      "email_verified": true,
+      "roleBadge": {
+        "ar": "مهندس أمن وهوية · Admin",
+        "en": "Identity Architect · Admin"
+      },
+      "roles": ["admin", "security_architect"]
+    },
+    {
+      "sub": "usr_sara_dev",
+      "initials": "SD",
+      "name": "Sara Al-Qahtani",
+      "given_name": "Sara",
+      "family_name": "Al-Qahtani",
+      "email": "sara.dev@ssk-labs.dev",
+      "email_verified": true,
+      "roleBadge": {
+        "ar": "مطورة تطبيقات · Developer",
+        "en": "Lead Developer · Developer"
+      },
+      "roles": ["developer", "editor"]
+    },
+    {
+      "sub": "usr_omar_auditor",
+      "initials": "OA",
+      "name": "Omar Al-Harbi",
+      "given_name": "Omar",
+      "family_name": "Al-Harbi",
+      "email": "omar.audit@ssk-labs.dev",
+      "email_verified": true,
+      "roleBadge": {
+        "ar": "مدقق صلاحيات · Read-Only",
+        "en": "Compliance Auditor · Read-Only"
+      },
+      "roles": ["viewer", "auditor"]
+    }
+  ],
+  "securityMatrix": [
+    {
+      "platform": {
+        "ar": "تطبيق ويب أحادي الصفحة (SPA — React / Angular / Vanilla JS)",
+        "en": "Browser SPA (React / Angular / Vanilla JS)"
+      },
+      "clientType": "Public + PKCE S256 (No Secret)",
+      "storage": "In-Memory / SessionStorage",
+      "xssRisk": {
+        "ar": "مرتفع إذا استُخدم LocalStorage",
+        "en": "High if stored in localStorage"
+      },
+      "csrfRisk": {
+        "ar": "منعدم (ترويسة Bearer + State)",
+        "en": "None (Bearer header + State)"
+      },
+      "pattern": {
+        "ar": "عميل عام بدون سر + PKCE S256 + تدوير Refresh Token",
+        "en": "Public Client (auth_method: none) + PKCE S256 + Refresh Rotation"
+      }
+    },
+    {
+      "platform": {
+        "ar": "تطبيقات Flutter و React Native",
+        "en": "Cross-Platform Mobile (Flutter / React Native)"
+      },
+      "clientType": "Public + PKCE S256 (No Secret)",
+      "storage": "Keychain (iOS) / Keystore (Android)",
+      "xssRisk": {
+        "ar": "منعدم (تطبيق أصلي بدون WebView DOM)",
+        "en": "None (native runtime, no WebView DOM)"
+      },
+      "csrfRisk": {
+        "ar": "محمي عبر State + Universal/App Links",
+        "en": "Mitigated via State + Universal/App Links"
+      },
+      "pattern": {
+        "ar": "AppAuth عبر متصفح النظام مع تدوير Refresh Token في Keychain/Keystore",
+        "en": "AppAuth via System Browser Sheet (never embed a client_secret)"
+      }
+    },
+    {
+      "platform": {
+        "ar": "تطبيقات iOS الأصلية (Swift / SwiftUI)",
+        "en": "Native iOS (Swift / SwiftUI)"
+      },
+      "clientType": "Public + PKCE S256 (No Secret)",
+      "storage": "iOS Keychain (SecItemAdd)",
+      "xssRisk": {
+        "ar": "منعدم",
+        "en": "None"
+      },
+      "csrfRisk": {
+        "ar": "محمي عبر Universal Links",
+        "en": "Mitigated via Universal Links"
+      },
+      "pattern": {
+        "ar": "AppAuth-iOS مع ASWebAuthenticationSession وتدوير التوكن",
+        "en": "AppAuth-iOS + ASWebAuthenticationSession + Refresh Rotation"
+      }
+    },
+    {
+      "platform": {
+        "ar": "تطبيقات Android الأصلية (Kotlin)",
+        "en": "Native Android (Kotlin)"
+      },
+      "clientType": "Public + PKCE S256 (No Secret)",
+      "storage": "Android Keystore / Encrypted DataStore",
+      "xssRisk": {
+        "ar": "منعدم",
+        "en": "None"
+      },
+      "csrfRisk": {
+        "ar": "محمي عبر Verified App Links",
+        "en": "Mitigated via Verified Android App Links"
+      },
+      "pattern": {
+        "ar": "AppAuth-Android مع Chrome Custom Tabs بدون أي سر عميل",
+        "en": "AppAuth-Android + Chrome Custom Tabs (zero client_secret)"
+      }
+    },
+    {
+      "platform": {
+        "ar": "تطبيقات الخوادم / CLI كعميل عام (Next.js / Node / FastAPI / Spring / .NET / Go)",
+        "en": "Server / CLI in Public PKCE Mode (Next.js / Node / FastAPI / Spring / .NET / Go)"
+      },
+      "clientType": "Public + PKCE S256 (No Secret)",
+      "storage": "HttpOnly Session Cookie / Memory",
+      "xssRisk": {
+        "ar": "محصّن في ذاكرة الخادم أو كوكي HttpOnly",
+        "en": "Isolated in server memory / HttpOnly cookie"
+      },
+      "csrfRisk": {
+        "ar": "محمي عبر SameSite=Lax + State",
+        "en": "Mitigated via SameSite=Lax + State"
+      },
+      "pattern": {
+        "ar": "token_endpoint_auth_method: none + PKCE S256 إلزامي بدون client_secret",
+        "en": "token_endpoint_auth_method: none + Mandatory PKCE S256 (no secret)"
+      }
+    }
+  ],
+  "saidRules": {
+    "ar": [
+      "فحص البادئة والطول: يتكون الرقم من 10 خانات رقمية تماماً، ويبدأ بـ 1 للهوية الوطنية (مواطن) أو 2 لهوية مقيم (إقامة).",
+      "مضاعفة المواقع الزوجية (0-indexed): تُضرب الخانات في المواقع (1، 3، 5، 7، 9 — أي الفهارس 0، 2، 4، 6، 8) في الرقم 2.",
+      "جمع خانات الناتج المزدوج: يُنسّق ناتج الضرب من خانتين (مثلاً 7 × 2 = 14) وتُجمع خانتاه منفردتين (1 + 4 = 5).",
+      "جمع المواقع الفردية مباشرة: تُضاف الخانات في المواقع (2، 4، 6، 8، 10 — أي الفهارس 1، 3، 5، 7، 9) كما هي للمجموع.",
+      "اختبار باقي القسمة (Modulo 10): يكون الرقم صحيحاً إذا كان المجموع الكلي يقبل القسمة على 10 بدون باقٍ (Sum % 10 === 0)."
+    ],
+    "en": [
+      "Prefix & Length Check: Must be exactly 10 digits starting with '1' for Saudi Citizens (National ID) or '2' for Residents (Iqama).",
+      "Double Even 0-Indexed Positions: Multiply digits at indices 0, 2, 4, 6, 8 (1st, 3rd, 5th, 7th, 9th digits) by 2.",
+      "Sum Individual Doubled Digits: Zero-pad the doubled product to 2 digits (e.g., 7 × 2 = '14') and add both digits (1 + 4 = 5).",
+      "Add Odd 0-Indexed Positions Directly: Add digits at indices 1, 3, 5, 7, 9 (2nd, 4th, 6th, 8th, 10th digits) as-is.",
+      "Modulo 10 Checksum: The ID is valid if and only if the total sum is divisible by 10 (Sum % 10 === 0)."
+    ]
+  },
+  "i18n": {
+    "ar": {
+      "headerCode": "APP-04 // PUBLIC OIDC PKCE & IDENTITY STUDIO",
+      "heroTitle": "استوديو OIDC العام (Public PKCE) والتحقق من الهوية",
+      "heroSub": "مختبر متكامل لتدفق العميل العام Authorization Code + PKCE S256 (بدون client_secret) يشمل نقاط /authorize و /token و /userinfo وتدوير Refresh Token، مع قوالب 14 إطار عمل وفاحص الهوية السعودية.",
+      "b1": "Public Client · بدون Client Secret",
+      "b2": "RFC 7636 PKCE S256 + RS256",
+      "b3": "نقاط /userinfo وتدوير Refresh Token",
+      "b4": "14 قالب SDK + فاحص الهوية السعودية",
+      "openModuleLabel": "فتح الأداة",
+      "backToCardsLabel": "العودة إلى البطاقات",
+      "privTitle": "عميل عام قياسي (Public OAuth 2.1 PKCE) وتشفير محلي في المتصفح",
+      "privDesc": "يعمل المزود الافتراضي RS256 وحاسبة PKCE وفاحص الهوية السعودية محلياً بالكامل داخل متصفحك عبر WebCrypto بدون إرسال أي بيانات حساسة.",
+
+      "providerBarTitle": "مزود الهوية (Public PKCE Client — بدون سر عميل)",
+      "modeVirtual": "مزود RS256 افتراضي مدمج (فوري)",
+      "modeExternal": "مزود OIDC خارجي حقيقي",
+      "virtualReady": "عميل عام · مفاتيح RSA-2048 نشطة",
+      "virtualInit": "جاري توليد مفاتيح RS256...",
+      "publicAuthBadge": "مصادقة العميل: none (Public PKCE)",
+      "issuerLabel": "رابط المزود (Issuer URL)",
+      "clientIdLabel": "معرّف العميل العام (Public Client ID)",
+      "scopeLabel": "النطاقات (تتضمن offline_access للتجديد)",
+      "redirectUriLabel": "رابط العودة (Redirect URI)",
+      "issuerPlaceholder": "https://your-domain.auth0.com أو http://localhost:8080/realms/master",
+      "discoverBtn": "جلب إعدادات Discovery",
+      "discoverOk": "تم اكتشاف نقاط النهاية",
+      "resetFlowBtn": "إعادة ضبط التدفق",
+
+      "activeEndpointsLabel": "نقاط نهاية OIDC النشطة في هذا التدفق",
+      "epAuthorize": "1. نقطة التفويض (GET /authorize)",
+      "epToken": "2. نقطة التوكن والتجديد (POST /token)",
+      "epUserInfo": "3. نقطة بيانات المستخدم (GET /userinfo)",
+      "epJwks": "4. مفاتيح التوقيع العامة (GET JWKS)",
+
+      "step1Badge": "الخطوة 01",
+      "step1Title": "توليد PKCE وبناء رابط التفويض (/authorize)",
+      "step1Sub": "يُولّد العميل العام code_verifier عشوائياً في الذاكرة ويرسل تجزئة SHA-256 (code_challenge) فقط.",
+      "regenPkceBtn": "توليد PKCE جديد",
+      "verifierLabel": "Code Verifier (يبقى لدى العميل)",
+      "challengeLabel": "Code Challenge (يُرسل علناً — S256)",
+      "charsUnit": "حرف",
+      "stateLabel": "State (حماية CSRF)",
+      "nonceLabel": "Nonce (حماية Replay)",
+      "authUrlLabel": "رابط طلب التفويض الجاهز (GET /authorize)",
+      "copyBtn": "نسخ",
+      "copiedToast": "تم النسخ إلى الحافظة",
+
+      "step2Badge": "الخطوة 02",
+      "step2Title": "مصادقة المستخدم وإصدار رمز التفويض (Code)",
+      "step2SubVirtual": "اختر هوية اختبارية لإصدار رمز تفويض أحادي الاستخدام فوراً.",
+      "step2SubExternal": "افتح نافذة تسجيل الدخول لدى المزود الخارجي أو الصق الرمز العائد.",
+      "personaLabel": "اختر حساب المستخدم الاختباري",
+      "authorizeInstantBtn": "تفويض فوري وإصدار الرمز (Code)",
+      "openPopupBtn": "فتح نافذة تسجيل الدخول",
+      "openTabBtn": "فتح في تبويب جديد",
+      "codeStatusReady": "الرمز جاهز",
+      "codeStatusWaiting": "بانتظار التفويض",
+      "authCodeInputLabel": "رمز التفويض المستلم (Authorization Code — صالح لمرة واحدة)",
+      "authCodePlaceholder": "نفّذ الخطوة 02 لاستلام الرمز أو الصقه هنا...",
+      "codeIssuedToast": "تم إصدار رمز التفويض — جاهز للاستبدال في الخطوة 03",
+
+      "step3Badge": "الخطوة 03",
+      "step3Title": "استبدال الرمز بالتوكنات (POST /token · بدون Client Secret)",
+      "step3Sub": "يرسل العميل العام grant_type=authorization_code مع client_id و code و code_verifier فقط (بدون أي client_secret) لاستلام access_token و id_token و refresh_token.",
+      "exchangeBtn": "استبدال الرمز بالتوكنات",
+      "tamperBtn": "اختبار Verifier مزوّر",
+      "exchangeSuccessToast": "نجح التحقق من PKCE S256 وتم إصدار access_token و id_token و refresh_token",
+      "errorBoxTitle": "رفض البروتوكول / فحص أمان OAuth 2.1",
+      "emptyTokensHint": "نفّذ الخطوتين 01 و 02 ثم اضغط «استبدال الرمز بالتوكنات» لإصدار access_token و id_token و refresh_token.",
+      "tokTabClaims": "فحص ID Token والمطالبات",
+      "tokTabRaw": "استجابة التوكنات الخام (JSON)",
+      "jwtHeaderTitle": "ترويسة التوقيع (JWT Header)",
+      "jwtPayloadTitle": "مطالبات الهوية (ID Token Claims)",
+      "checkIss": "المُصدِر (iss)",
+      "checkAud": "الجمهور (aud)",
+      "checkNonce": "تطابق Nonce",
+      "checkExp": "الصلاحية (exp)",
+      "matched": "متطابق",
+      "valid": "نشط",
+
+      "step4Badge": "الخطوة 04",
+      "step4Title": "استعلام نقطة بيانات المستخدم (GET /userinfo)",
+      "step4Sub": "يُرسل العميل طلب GET إلى نقطة /userinfo مرفقاً بترويسة Authorization: Bearer <access_token> لجلب ملف المستخدم.",
+      "queryUserInfoBtn": "استدعاء GET /userinfo الآن",
+      "bearerTokenLabel": "ترويسة Bearer Access Token المرسلة",
+      "userInfoResponseLabel": "استجابة نقطة /userinfo (JSON)",
+      "userInfoSuccessToast": "تم جلب بيانات المستخدم من نقطة /userinfo بنجاح",
+      "emptyUserInfoHint": "أكمل استبدال التوكن في الخطوة 03 لتفعيل استعلام نقطة GET /userinfo.",
+
+      "step5Badge": "الخطوة 05",
+      "step5Title": "تدوير التوكن عبر Refresh Token (POST /token · grant_type=refresh_token)",
+      "step5Sub": "يجدّد العميل العام الجلسة بإرسال grant_type=refresh_token و client_id و refresh_token فقط (بدون سر عميل)، مع إبطال الـ Refresh Token القديم فوراً.",
+      "rotateRefreshBtn": "تدوير Refresh Token وإصدار توكنات جديدة",
+      "replayOldRefreshBtn": "اختبار هجوم إعادة استخدام Refresh قديم",
+      "activeRefreshTokenLabel": "قيمة Refresh Token الحالية",
+      "priorRefreshTokenLabel": "التوكن السابق المُبطل (Invalidated)",
+      "rotationCountLabel": "عدد مرات التدوير:",
+      "refreshedPayloadLabel": "أحدث حزمة توكنات بعد التدوير",
+      "refreshSuccessToast": "تم تدوير Refresh Token وإصدار access_token و refresh_token جديدين",
+      "emptyRefreshHint": "أكمل الخطوة 03 (مع نطاق offline_access) لاستلام refresh_token وتجربة تدويره هنا.",
+
+      "sdkFilterAll": "الكل (14)",
+      "sdkFilterMobile": "الموبايل (4)",
+      "sdkFilterSpa": "تطبيقات SPA (3)",
+      "sdkFilterBackend": "الخوادم بنمط Public PKCE (7)",
+      "sdkSyncedNotice": "جميع القوالب مضبوطة كعميل عام (Public PKCE بدون سر عميل) ومعبأة تلقائياً بإعدادات المزود الحالية.",
+      "certifiedBadge": "معتمد من OpenID",
+      "specClientType": "نوع العميل",
+      "specPkce": "آلية PKCE",
+      "specAuthMethod": "مصادقة نقطة /token",
+      "specStorage": "تخزين التوكن",
+      "codeTabSetup": "1. التثبيت وإعداد Public PKCE",
+      "codeTabAuth": "2. الدخول واستبدال الرمز",
+      "codeTabUserInfo": "3. نقطة /userinfo",
+      "codeTabRefresh": "4. تدوير Refresh Token",
+      "installLabel": "أمر التثبيت",
+      "docsLinkLabel": "المستودع الرسمي",
+
+      "calcTitle": "حاسبة ومُدقّق RFC 7636 PKCE S256",
+      "calcSub": "أدخل أي نص code_verifier أو ولّد قيمة عشوائية لمعاينة خطوات الاشتقاق القياسية (ASCII ← SHA-256 ← Base64URL).",
+      "calcGenerateBtn": "توليد Verifier عشوائي",
+      "calcInputLabel": "مدخل Code Verifier (الطول القياسي: 43 إلى 128 حرفاً)",
+      "calcValid": "متوافق مع RFC 7636",
+      "calcInvalid": "غير متوافق (43–128 حرفاً من A-Z a-z 0-9 - . _ ~)",
+      "calcShaHexLabel": "1. بصمة SHA-256 (Hex)",
+      "calcChallengeLabel": "2. المخرج النهائي Code Challenge (Base64URL بدون =)",
+
+      "discTitle": "فاحص OIDC Discovery ومفاتيح التوقيع (JWKS)",
+      "discSub": "افحص وثيقة /.well-known/openid-configuration ومفاتيح التوقيع العامة للمزود الافتراضي المدمج أو لأي مزود خارجي.",
+      "discUseVirtualBtn": "فحص المزود الافتراضي المدمج",
+      "discFetchBtn": "فحص المزود",
+      "discEndpointsTitle": "نقاط النهاية المكتشفة",
+      "discS256Supported": "يدعم PKCE S256",
+      "discS256Missing": "تحذير: S256 غير معلن",
+      "discJwksKeysLabel": "مفاتيح التوقيع العامة (JWKS):",
+      "discRawConfigLabel": "وثيقة Discovery الخام",
+      "discRawJwksLabel": "وثيقة JWKS الخام",
+
+      "matrixTitle": "مصفوفة أمان العميل العام (Public OAuth 2.1 PKCE) وتخزين التوكنات",
+      "colPlatform": "المنصة / المعمارية",
+      "colClientType": "نوع العميل",
+      "colStorage": "مكان تخزين التوكن",
+      "colXss": "مخاطر XSS",
+      "colCsrf": "حماية CSRF",
+      "colPattern": "النمط القياسي المعتمد",
+
+      "saidSubSingle": "1. التحقق الفردي والتحليل الحسابي",
+      "saidSubBatch": "2. الفحص الجماعي وتصدير CSV",
+      "saidSubGen": "3. مولد الهويات الاختبارية",
+      "saidSubCode": "4. الخوارزمية وأكواد 15 لغة برمجة",
+      "saidRepoBtn": "مستودع GitHub الرسمي",
+
+      "saidSingleTitle": "فاحص الهوية الوطنية السعودية وهوية مقيم (10 خانات)",
+      "saidSingleSub": "يدعم الأرقام الإنجليزية والعربية (٠-٩) فوريّاً ويعرض تفكيك خوارزمية Luhn المعدّلة خانةً بخانة.",
+      "saidInputPlaceholder": "أدخل رقم الهوية أو الإقامة من 10 أرقام (يبدأ بـ 1 أو 2)...",
+      "saidTryCitizenBtn": "تجربة هوية مواطن (1)",
+      "saidTryResidentBtn": "تجربة هوية مقيم (2)",
+      "saidClearBtn": "مسح",
+      "saidValidCitizen": "هوية وطنية سعودية صالحة — مواطن (تبدأ بـ 1)",
+      "saidValidResident": "هوية مقيم (إقامة) صالحة — مقيم (تبدأ بـ 2)",
+      "saidInvalidTitle": "رقم هوية أو إقامة غير صالح",
+      "saidInvalidReason": "يجب أن يتكون من 10 أرقام، ويبدأ بـ 1 أو 2، ويكون باقي قسمة المجموع على 10 مساوياً لـ 0.",
+      "saidBreakdownTitle": "التفكيك المرئي لخوارزمية التدقيق (10 خانات)",
+      "saidPosLabel": "خانة",
+      "saidEvenBadge": "موقع زوجي ×2",
+      "saidOddBadge": "موقع فردي مباشر",
+      "saidDirectAdd": "إضافة مباشرة",
+      "saidTotalSum": "المجموع الكلي",
+      "saidModuloCheck": "باقي القسمة (Sum % 10)",
+      "saidPassBadge": "صالح (المجموع يقبل القسمة على 10)",
+      "saidFailBadge": "غير صالح (باقي القسمة لا يساوي 0)",
+
+      "saidBatchTitle": "الفحص الجماعي لقوائم الهويات والإقامات",
+      "saidBatchSub": "الصق قائمة أرقام (كل رقم في سطر أو مفصولة بفواصل/مسافات) لفحصها دفعة واحدة وتصدير التقرير بصيغة CSV.",
+      "saidBatchPlaceholder": "الصق الأرقام هنا (مثال:\n1000000008\n2000000006\n1234567890)...",
+      "saidBatchRunBtn": "فحص القائمة الآن",
+      "saidBatchExportBtn": "تصدير النتائج CSV",
+      "saidBatchStats": "الإجمالي: {total} · مواطن صالح: {citizen} · مقيم صالح: {resident} · غير صالح: {invalid}",
+      "saidBatchEmpty": "أدخل قائمة أرقام واضغط «فحص القائمة الآن» لعرض الإحصائيات والنتائج.",
+      "saidCitizenShort": "مواطن (1)",
+      "saidResidentShort": "مقيم (2)",
+      "saidInvalidShort": "غير صالح",
+
+      "saidGenTitle": "مولد أرقام الهويات والإقامات الاختبارية الصالحة حسابياً",
+      "saidGenSub": "يولّد أرقاماً عشوائية تجتاز خوارزمية Checksum لاستخدامها في اختبارات الأنظمة ونماذج التسجيل.",
+      "saidGenTypeLabel": "نوع الرقم",
+      "saidGenOptCitizen": "هوية وطنية — مواطن (تبدأ بـ 1)",
+      "saidGenOptResident": "هوية مقيم — إقامة (تبدأ بـ 2)",
+      "saidGenCountLabel": "العدد (1 – 50)",
+      "saidGenBtn": "توليد أرقام صالحة",
+      "saidCopyAllBtn": "نسخ الكل",
+      "saidUseInSingleBtn": "تحليل",
+
+      "saidRulesTitle": "قواعد خوارزمية التحقق من الهوية السعودية",
+      "saidLangsTitle": "تطبيقات جاهزة بـ 15 لغة برمجة (validateSAID)"
+    },
+    "en": {
+      "headerCode": "APP-04 // PUBLIC OIDC PKCE & IDENTITY STUDIO",
+      "heroTitle": "Public OIDC PKCE & Identity Studio",
+      "heroSub": "Pure Public Client Authorization Code + PKCE S256 workbench (zero client_secret) covering /authorize, /token, /userinfo, and Refresh Token rotation, paired with 14 SDK blueprints and the Saudi National ID & Iqama Validator.",
+      "b1": "Public Client · No Client Secret",
+      "b2": "RFC 7636 PKCE S256 + RS256",
+      "b3": "Live /userinfo & Refresh Token Steps",
+      "b4": "14 SDKs + Saudi ID Validator",
+      "openModuleLabel": "Open Workspace",
+      "backToCardsLabel": "Back to Workspaces",
+      "privTitle": "Pure Public OAuth 2.1 PKCE & Local WebCrypto Execution",
+      "privDesc": "The RS256 Virtual IdP, RFC 7636 PKCE calculator, and Saudi ID / Iqama suite execute 100% locally in your browser using native WebCrypto with zero client secrets.",
+
+      "providerBarTitle": "Identity Provider (Public PKCE Client — Zero Client Secret)",
+      "modeVirtual": "Built-in RS256 Virtual IdP (Instant)",
+      "modeExternal": "External OIDC Provider",
+      "virtualReady": "Public PKCE · RSA-2048 JWKS Active",
+      "virtualInit": "Generating RSA-2048 keypair...",
+      "publicAuthBadge": "Token Auth: none (Public PKCE)",
+      "issuerLabel": "Issuer URL",
+      "clientIdLabel": "Public Client ID",
+      "scopeLabel": "Scopes (includes offline_access for refresh)",
+      "redirectUriLabel": "Redirect URI",
+      "issuerPlaceholder": "https://your-tenant.auth0.com or http://localhost:8080/realms/master",
+      "discoverBtn": "Auto-Discover",
+      "discoverOk": "OIDC Discovery endpoints loaded",
+      "resetFlowBtn": "Reset Flow",
+
+      "activeEndpointsLabel": "Active OIDC Endpoints in This Flow",
+      "epAuthorize": "1. Authorize (GET /authorize)",
+      "epToken": "2. Token & Refresh (POST /token)",
+      "epUserInfo": "3. UserInfo (GET /userinfo)",
+      "epJwks": "4. Public Signing Keys (GET JWKS)",
+
+      "step1Badge": "STEP 01",
+      "step1Title": "Generate PKCE & Build /authorize URL",
+      "step1Sub": "The Public Client generates a high-entropy code_verifier in memory and sends only its SHA-256 Base64URL code_challenge.",
+      "regenPkceBtn": "Regenerate PKCE",
+      "verifierLabel": "Code Verifier (Kept Secret on Client)",
+      "challengeLabel": "Code Challenge (Sent Publicly — S256)",
+      "charsUnit": "chars",
+      "stateLabel": "State (CSRF Guard)",
+      "nonceLabel": "Nonce (Replay Guard)",
+      "authUrlLabel": "Constructed Authorization Request (GET /authorize)",
+      "copyBtn": "Copy",
+      "copiedToast": "Copied to clipboard",
+
+      "step2Badge": "STEP 02",
+      "step2Title": "Authenticate User & Issue Single-Use Code",
+      "step2SubVirtual": "Select a test persona and issue a single-use authorization code in one click.",
+      "step2SubExternal": "Open the external IdP login popup (redirects to callback.html) or paste a returned code.",
+      "personaLabel": "Select Test Persona",
+      "authorizeInstantBtn": "Authorize & Issue Code",
+      "openPopupBtn": "Open IdP Login Popup",
+      "openTabBtn": "Open in New Tab",
+      "codeStatusReady": "Code Ready",
+      "codeStatusWaiting": "Awaiting Code",
+      "authCodeInputLabel": "Single-Use Authorization Code",
+      "authCodePlaceholder": "Complete Step 02 to receive a code, or paste one here...",
+      "codeIssuedToast": "Authorization code issued — ready for Step 03 exchange",
+
+      "step3Badge": "STEP 03",
+      "step3Title": "Exchange Code for Tokens (POST /token · No Client Secret)",
+      "step3Sub": "Public client sends grant_type=authorization_code + client_id + code + code_verifier (zero client_secret) to receive access_token, id_token, and refresh_token.",
+      "exchangeBtn": "Exchange Code for Tokens",
+      "tamperBtn": "Test Tampered Verifier",
+      "exchangeSuccessToast": "PKCE S256 verified — access_token, id_token & refresh_token issued",
+      "errorBoxTitle": "OAuth 2.1 Protocol Rejection / Security Check",
+      "emptyTokensHint": "Complete Steps 01 & 02, then click \"Exchange Code for Tokens\" to mint your access_token, id_token, and refresh_token.",
+      "tokTabClaims": "Decoded ID Token & Claims",
+      "tokTabRaw": "Raw Token JSON (access / id / refresh)",
+      "jwtHeaderTitle": "JWT Signing Header",
+      "jwtPayloadTitle": "Decoded ID Token Claims",
+      "checkIss": "Issuer (iss)",
+      "checkAud": "Audience (aud)",
+      "checkNonce": "Nonce Binding",
+      "checkExp": "Expiry (exp)",
+      "matched": "Verified",
+      "valid": "Active",
+
+      "step4Badge": "STEP 04",
+      "step4Title": "Query UserInfo Endpoint (GET /userinfo)",
+      "step4Sub": "Calls GET /userinfo with Authorization: Bearer <access_token> to fetch live profile claims for the authenticated subject.",
+      "queryUserInfoBtn": "Call GET /userinfo Now",
+      "bearerTokenLabel": "Bearer Access Token Sent",
+      "userInfoResponseLabel": "GET /userinfo JSON Response",
+      "userInfoSuccessToast": "Fetched user profile claims from /userinfo",
+      "emptyUserInfoHint": "Complete Step 03 token exchange first to query GET /userinfo with a Bearer access_token.",
+
+      "step5Badge": "STEP 05",
+      "step5Title": "Refresh Token Rotation (POST /token · grant_type=refresh_token)",
+      "step5Sub": "Public client sends grant_type=refresh_token + client_id + refresh_token (zero client_secret) to mint fresh tokens and immediately invalidate the old refresh_token.",
+      "rotateRefreshBtn": "Rotate Refresh Token",
+      "replayOldRefreshBtn": "Test Replaying Old Refresh Token",
+      "activeRefreshTokenLabel": "Current Active Refresh Token",
+      "priorRefreshTokenLabel": "Prior Invalidated Refresh Token",
+      "rotationCountLabel": "Rotations:",
+      "refreshedPayloadLabel": "Latest Token Bundle",
+      "refreshSuccessToast": "Refresh token rotated — new access_token & refresh_token issued",
+      "emptyRefreshHint": "Complete Step 03 (with offline_access scope) to receive a refresh_token and test rotation here.",
+
+      "sdkFilterAll": "All (14)",
+      "sdkFilterMobile": "Mobile (4)",
+      "sdkFilterSpa": "Browser SPA (3)",
+      "sdkFilterBackend": "Backend in Public PKCE Mode (7)",
+      "sdkSyncedNotice": "All 14 blueprints are configured strictly as Public PKCE S256 clients (no client_secret) and pre-filled with your active Issuer & Client ID.",
+      "certifiedBadge": "OpenID Certified",
+      "specClientType": "Client Type",
+      "specPkce": "PKCE Method",
+      "specAuthMethod": "Token Endpoint Auth",
+      "specStorage": "Token Storage",
+      "codeTabSetup": "1. Install & Public PKCE Config",
+      "codeTabAuth": "2. Login & Code Exchange",
+      "codeTabUserInfo": "3. UserInfo (/userinfo)",
+      "codeTabRefresh": "4. Refresh Token",
+      "installLabel": "Install Package",
+      "docsLinkLabel": "Official Repository",
+
+      "calcTitle": "RFC 7636 PKCE S256 Live Calculator",
+      "calcSub": "Type any code_verifier or generate a random string to inspect ASCII → SHA-256 → Base64URL derivation in real time.",
+      "calcGenerateBtn": "Generate Random Verifier",
+      "calcInputLabel": "Code Verifier Input (RFC 7636: 43–128 chars)",
+      "calcValid": "RFC 7636 Compliant",
+      "calcInvalid": "Invalid (43–128 chars from A-Z a-z 0-9 - . _ ~)",
+      "calcShaHexLabel": "1. SHA-256 Digest (Hex)",
+      "calcChallengeLabel": "2. Derived Code Challenge (Base64URL, unpadded)",
+
+      "discTitle": "OIDC Discovery & JWKS Inspector",
+      "discSub": "Audit /.well-known/openid-configuration endpoints, PKCE S256 support, and public signing keys for the Virtual IdP or any external OIDC issuer.",
+      "discUseVirtualBtn": "Inspect Built-in Virtual IdP",
+      "discFetchBtn": "Inspect Issuer",
+      "discEndpointsTitle": "Discovered Endpoints",
+      "discS256Supported": "PKCE S256 Supported",
+      "discS256Missing": "Warning: S256 Not Advertised",
+      "discJwksKeysLabel": "Published Signing Keys (JWKS):",
+      "discRawConfigLabel": "Raw Discovery JSON",
+      "discRawJwksLabel": "Raw JWKS JSON",
+
+      "matrixTitle": "Public OAuth 2.1 PKCE Architecture & Token Storage Matrix",
+      "colPlatform": "Platform / Architecture",
+      "colClientType": "Client Type",
+      "colStorage": "Token Storage",
+      "colXss": "XSS Exposure",
+      "colCsrf": "CSRF Mitigation",
+      "colPattern": "Standard Public PKCE Pattern",
+
+      "saidSubSingle": "1. Single Validator & Breakdown",
+      "saidSubBatch": "2. Batch Validator & CSV",
+      "saidSubGen": "3. Test ID Generator",
+      "saidSubCode": "4. Algorithm & 15 Languages",
+      "saidRepoBtn": "Official GitHub Repo",
+
+      "saidSingleTitle": "Saudi National ID & Resident Iqama Validator (10 Digits)",
+      "saidSingleSub": "Accepts standard (0-9) and Arabic-Indic (٠-٩) digits in real time with a 10-digit modified-Luhn visual breakdown.",
+      "saidInputPlaceholder": "Enter 10-digit Saudi ID or Iqama (starts with 1 or 2)...",
+      "saidTryCitizenBtn": "Sample Citizen (1)",
+      "saidTryResidentBtn": "Sample Iqama (2)",
+      "saidClearBtn": "Clear",
+      "saidValidCitizen": "Valid Saudi National ID — Citizen (Starts with 1)",
+      "saidValidResident": "Valid Resident Iqama — Resident (Starts with 2)",
+      "saidInvalidTitle": "Invalid Saudi ID / Iqama",
+      "saidInvalidReason": "Must be exactly 10 digits, start with 1 (Citizen) or 2 (Resident), and pass Modulo 10 === 0.",
+      "saidBreakdownTitle": "10-Digit Modified-Luhn Visual Breakdown",
+      "saidPosLabel": "Pos",
+      "saidEvenBadge": "Even idx ×2",
+      "saidOddBadge": "Odd idx direct",
+      "saidDirectAdd": "Direct",
+      "saidTotalSum": "Total Sum",
+      "saidModuloCheck": "Modulo (Sum % 10)",
+      "saidPassBadge": "VALID (Sum % 10 === 0)",
+      "saidFailBadge": "INVALID (Sum % 10 !== 0)",
+
+      "saidBatchTitle": "Bulk Saudi ID & Iqama Validator",
+      "saidBatchSub": "Paste multiple IDs (newline, comma, or space separated) to validate in bulk and export results to CSV.",
+      "saidBatchPlaceholder": "Paste IDs here (e.g.\n1000000008\n2000000006\n1234567890)...",
+      "saidBatchRunBtn": "Validate Batch",
+      "saidBatchExportBtn": "Export CSV",
+      "saidBatchStats": "Total: {total} · Valid Citizen: {citizen} · Valid Iqama: {resident} · Invalid: {invalid}",
+      "saidBatchEmpty": "Paste a list of IDs and click \"Validate Batch\" to view breakdown statistics and export CSV.",
+      "saidCitizenShort": "Citizen (1)",
+      "saidResidentShort": "Resident (2)",
+      "saidInvalidShort": "Invalid",
+
+      "saidGenTitle": "Test Saudi National ID & Iqama Generator",
+      "saidGenSub": "Generate algorithmically valid 10-digit mock IDs for QA automation and registration form testing.",
+      "saidGenTypeLabel": "ID Type",
+      "saidGenOptCitizen": "Saudi Citizen — National ID (Starts with 1)",
+      "saidGenOptResident": "Resident — Iqama (Starts with 2)",
+      "saidGenCountLabel": "Quantity (1 – 50)",
+      "saidGenBtn": "Generate Valid IDs",
+      "saidCopyAllBtn": "Copy All",
+      "saidUseInSingleBtn": "Inspect",
+
+      "saidRulesTitle": "Modified-Luhn Checksum Rules",
+      "saidLangsTitle": "Reference Implementations in 15 Languages (validateSAID)"
+    }
+  }
+}
