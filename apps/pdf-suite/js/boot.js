@@ -47,9 +47,21 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      await SSKPlatform.init();
-      const pdfCfg = await SSKPlatform.fetchJson('./config.json');
+      const [, pdfCfg] = await Promise.all([
+        SSKPlatform.init(),
+        SSKPlatform.fetchJson('./config.json')
+      ]);
       window.PDF_CFG = pdfCfg;
+
+      // Paint hero <h1> immediately for instant LCP while heavy PDF engines load
+      const curLang = SSKPlatform.getLang();
+      const dict = pdfCfg.i18n && pdfCfg.i18n[curLang];
+      if (dict) {
+        document.querySelectorAll('[data-t]').forEach(el => {
+          const k = el.getAttribute('data-t');
+          if (dict[k] !== undefined) el.textContent = dict[k];
+        });
+      }
 
       loadStylesheet(SSKPlatform.requireValue(pdfCfg, 'signatureFontsCssUrl'));
 

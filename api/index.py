@@ -40,8 +40,8 @@ async def log_and_cache_control(request: Request, call_next):
         response = await call_next(request)
         if path.startswith("/assets/fonts/"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        elif path == "/" or path.endswith((".html", ".css", ".js", ".json")) or "." not in path.rsplit("/", 1)[-1]:
-            response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        elif path == "/" or path.endswith((".html", ".css", ".js", ".json", ".svg")) or "." not in path.rsplit("/", 1)[-1]:
+            response.headers["Cache-Control"] = "public, max-age=0, s-maxage=31536000, stale-while-revalidate=86400"
         return response
 
     t0 = time.perf_counter()

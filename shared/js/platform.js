@@ -46,12 +46,26 @@
   }
 
   async function fetchJson(url) {
-    const response = await fetch(url, { cache: 'no-cache' });
+    const response = await fetch(url);
     if (!response.ok) {
       throw new Error(`Failed to load configuration from "${url}" (HTTP ${response.status})`);
     }
     return response.json();
   }
+
+  let earlyBootPromise = null;
+  function startEarlyConfigFetch() {
+    if (earlyBootPromise) return earlyBootPromise;
+    const rootEl = document.querySelector('meta[name="ssk-root"]');
+    if (!rootEl || !rootEl.getAttribute('content')) return null;
+    const cleanRoot = rootEl.getAttribute('content').trim().replace(/\/+$/, '');
+    earlyBootPromise = Promise.all([
+      fetchJson(`${cleanRoot}/config/platform.json`),
+      fetchJson(`${cleanRoot}/config/apps.json`)
+    ]);
+    return earlyBootPromise;
+  }
+  startEarlyConfigFetch();
 
   const state = {
     initialized: false,
@@ -303,10 +317,10 @@
     state.rootPath = requireMeta('ssk-root');
     state.activeAppId = requireMeta('ssk-app');
 
-    const [platformCfg, appsCfg] = await Promise.all([
+    const [platformCfg, appsCfg] = await (earlyBootPromise || Promise.all([
       fetchJson(resolveFromRoot('config/platform.json')),
       fetchJson(resolveFromRoot('config/apps.json'))
-    ]);
+    ]));
 
     state.platformConfig = platformCfg;
     state.appsRegistry = requireValue(appsCfg, 'apps');

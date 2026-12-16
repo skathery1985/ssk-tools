@@ -17,8 +17,11 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      await SSKPlatform.init();
-      window.IT_CFG = await SSKPlatform.fetchJson('./config.json');
+      const [, itCfg] = await Promise.all([
+        SSKPlatform.init(),
+        SSKPlatform.fetchJson('./config.json')
+      ]);
+      window.IT_CFG = itCfg;
 
       const modules = [
         './js/registry.js',

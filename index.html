@@ -7,9 +7,11 @@
   <meta name="ssk-app" content="launchpad" />
   <title>SSK Labs</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="preload" href="./assets/fonts/Tajawal_700Bold.ttf" as="font" type="font/ttf" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" /></noscript>
   <link rel="stylesheet" href="./shared/styles/tokens.css" />
   <link rel="stylesheet" href="./shared/styles/blueprint.css?v=3" />
 </head>
@@ -18,8 +20,8 @@
   <main id="ssk-launchpad" class="ssk-main"></main>
   <div id="ssk-footer"></div>
 
-  <script src="./shared/js/logger.js"></script>
-  <script src="./shared/js/platform.js?v=4"></script>
-  <script src="./shared/js/launchpad.js"></script>
+  <script defer src="./shared/js/logger.js"></script>
+  <script defer src="./shared/js/platform.js?v=5"></script>
+  <script defer src="./shared/js/launchpad.js"></script>
 </body>
 </html>

@@ -1734,8 +1734,8 @@
      ======================================================================== */
   async function boot() {
     try {
-      await window.SSKPlatform.init();
-      const [cfg, catalog, saidCatalog] = await Promise.all([
+      const [, cfg, catalog, saidCatalog] = await Promise.all([
+        window.SSKPlatform.init(),
         window.SSKPlatform.fetchJson('./config.json'),
         window.SSKPlatform.fetchJson('./sdk-catalog.json'),
         window.SSKPlatform.fetchJson('./saudi-id-catalog.json')
@@ -1776,26 +1776,31 @@
         personas: req(cfg, 'personas')
       });
 
-      await Promise.all([
-        state.virtualOp.init(),
-        regeneratePkce()
-      ]);
-
-      await updateCalculator(state.verifier);
-      state.inspectorIssuerInput = state.virtualIssuer;
-      state.inspectorResult = {
-        configuration: state.virtualOp.getDiscovery(),
-        jwks: state.virtualOp.getJwks()
-      };
-
       const appMeta = window.SSKPlatform.getAppsRegistry().find((a) => a.id === 'oidc-studio');
       if (appMeta) {
         window.SSKPlatform.updateDocumentTitle(appMeta.name);
       }
+
+      // Paint hero <h1> and directory cards immediately for instant LCP
       applyStaticTranslations();
       attachEvents();
       renderCardsGrid();
+
+      await regeneratePkce();
+      await updateCalculator(state.verifier);
       syncRouteFromHash();
+
+      // Generate RSA-2048 keypair asynchronously without blocking first paint
+      state.virtualOp.init().then(() => {
+        state.inspectorIssuerInput = state.virtualIssuer;
+        state.inspectorResult = {
+          configuration: state.virtualOp.getDiscovery(),
+          jwks: state.virtualOp.getJwks()
+        };
+        if (state.activeMode === 'flow' || state.activeMode === 'tools') {
+          renderActiveWorkspace();
+        }
+      });
 
       window.SSKPlatform.onLangChange(() => {
         if (appMeta) {

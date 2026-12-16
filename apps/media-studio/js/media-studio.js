@@ -2330,8 +2330,11 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
-      await SSKPlatform.init();
-      cfg = await SSKPlatform.fetchJson('./config.json');
+      const [, loadedCfg] = await Promise.all([
+        SSKPlatform.init(),
+        SSKPlatform.fetchJson('./config.json')
+      ]);
+      cfg = loadedCfg;
       initStateFromConfig();
       rebuildTextWatermarkGraphic();
       syncMediaRouteFromHash();
