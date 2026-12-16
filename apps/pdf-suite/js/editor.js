@@ -21,10 +21,11 @@ const ED_TOOLS = [
 const DRAW_TOOLS = new Set(['pen', 'hl', 'rect', 'ellipse', 'line', 'arrow', 'white', 'redact']);
 const zz = () => ED.zoom;
 
-async function openEditor(file, {tool} = {}) {
+async function openEditor(file, {tool, mode} = {}) {
   busy(t('loading'));
   try {
     ED.file = file; ED.pdfjs = await loadPdfjsFile(file);
+    ED.mode = mode || (tool === 'sign' ? 'sign' : tool === 'redact' ? 'redact' : 'edit');
     ED.objs = []; ED.imgs = {}; ED.undo = []; ED.redo = []; ED.sel = null; ED.dirty = false; ED.editing = null;
     ED.pages = [];
     for (let i = 1; i <= ED.pdfjs.numPages; i++) {
@@ -40,8 +41,8 @@ async function openEditor(file, {tool} = {}) {
   const maxW = ED.pages[0].W;
   ED.zoom = Math.max(0.3, Math.min(1.6, (Math.min(sc.clientWidth || 9999, window.innerWidth) - 20) / maxW));
   layoutPages();
-  setTool(tool || 'select');
-  if (tool === 'sign') setTimeout(() => signatureDialog(), 300);
+  setTool(tool === 'sign' ? 'select' : (tool || 'select'));
+  if (tool === 'sign') setTimeout(() => signatureDialog(), 250);
 }
 function closeEditor() {
   $('#editor').classList.add('hidden'); document.body.style.overflow = '';
@@ -196,9 +197,9 @@ function rerender(o) {
   if (ED.sel === o.id) decorateSel(el, o);
   return el;
 }
-function decorateSel(el, o) {
+function decorateSel(el) {
   el.classList.add('sel'); el.style.pointerEvents = 'auto';
-  if (o.type !== 'redact' || true) el.append(h('div', {class: 'rh'}));
+  el.append(h('div', {class: 'rh'}));
 }
 function getObj(id) { return ED.objs.find(o => o.id === id); }
 function select(id) {
@@ -567,6 +568,14 @@ function renderProps() {
 /* ---- save ---- */
 async function edSave() {
   finishEditing();
+  if (ED.mode === 'redact' && !ED.objs.some(o => o.type === 'redact')) {
+    toast(L('ارسم مستطيل حجب واحد على الأقل فوق النص الحساس قبل الحفظ', 'Mark at least one sensitive area with the Redact tool before saving'));
+    return;
+  }
+  if (ED.mode === 'sign' && !ED.objs.length) {
+    toast(L('أدرج توقيعك على الصفحة أولاً قبل الحفظ', 'Place your signature on the page before saving'));
+    return;
+  }
   busy(t('working')); await raf();
   try {
     const doc = await loadPdfLib(ED.file);
@@ -623,9 +632,13 @@ async function edSave() {
     }
     ED.objs.forEach(o => { delete o.__f; delete o.__fk; });
     const bytes = await savePdf(doc);
+    const suffix = ED.mode === 'sign' ? 'signed' : ED.mode === 'redact' ? 'redacted' : 'edited';
+    const outFileName = outName(ED.file, suffix);
     unbusy();
     ED.dirty = false;
-    await saveFile(baseName(ED.file.name) + '_edited.pdf', bytes);
+    closeEditor();
+    if (CUR_TOOL) showResult([{ name: outFileName, data: bytes }]);
+    await saveFile(outFileName, bytes);
   } catch (e) { unbusy(); SSKLogger.error('PDFSuite', 'Failed to save edited PDF', e.message || String(e)); if (e.message !== 'cancel') toast(t('err', e.message)); }
 }
 async function edBack() {

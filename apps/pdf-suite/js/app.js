@@ -34,13 +34,12 @@ function renderHome() {
     },
       h('div', { class: 'ic', html: svg(d.icon) }),
       h('h3', null, tt(d.name)),
-      h('p', null, tt(d.desc)),
-      d.hot ? h('span', { class: 'new' }, L('عربي', 'AR')) : null
+      h('p', null, tt(d.desc))
     ));
   });
 
   if (!grid.children.length) {
-    grid.append(h('p', { style: 'color:var(--muted);grid-column:1/-1;text-align:center;padding:24px 0' }, L('لا توجد نتائج مطابقة', 'No matching utilities')));
+    grid.append(h('p', { style: 'color:var(--muted);grid-column:1/-1;text-align:center;padding:24px 0' }, t('noResults')));
   }
 }
 

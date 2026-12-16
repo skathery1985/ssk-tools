@@ -61,19 +61,32 @@ function b64ToBytes(b) {
   return u;
 }
 
+const SCRIPT_PROMISES = new Map();
 function loadScript(src) {
-  return new Promise((res, rej) => {
-    if ($$('script').some(s => s.src === src)) return res();
+  if (SCRIPT_PROMISES.has(src)) return SCRIPT_PROMISES.get(src);
+  const p = new Promise((res, rej) => {
     const s = document.createElement('script');
     s.src = src;
-    s.onload = res;
-    s.onerror = () => rej(new Error('Failed to load ' + src));
+    s.onload = () => res();
+    s.onerror = () => {
+      SCRIPT_PROMISES.delete(src);
+      s.remove();
+      rej(new Error('Failed to load ' + src));
+    };
     document.head.append(s);
   });
+  SCRIPT_PROMISES.set(src, p);
+  return p;
 }
 
 async function readFile(f) { return new Uint8Array(await f.arrayBuffer()); }
-function dataUrlToBytes(u) { return b64ToBytes(u.split(',')[1]); }
+function dataUrlToBytes(u) {
+  const idx = u.indexOf(',');
+  if (idx < 0) return new Uint8Array(0);
+  const meta = u.slice(0, idx), payload = u.slice(idx + 1);
+  if (/;base64/i.test(meta)) return b64ToBytes(payload.replace(/\s+/g, ''));
+  return new TextEncoder().encode(decodeURIComponent(payload));
+}
 function canvasToBlob(c, type = 'image/jpeg', q = 0.9) { return new Promise(r => c.toBlob(r, type, q)); }
 async function canvasBytes(c, type, q) { return new Uint8Array(await (await canvasToBlob(c, type, q)).arrayBuffer()); }
 function toArabicDigits(s) { return String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
@@ -232,6 +245,18 @@ function fontKeyFor(key, text) {
   return FONT_DEFS[key].std && NON_LATIN_RE.test(text) ? 'tajawal' : key;
 }
 
+function sanitizePdfText(text, keepNewlines = true) {
+  let s = String(text ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\t/g, '  ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\uFEFF\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+    .replace(/[\uF000-\uF0FF▪▫■□◦‣⁃]/g, '•')
+    .replace(/ک/g, 'ك')
+    .replace(/[یى]/g, m => (m === 'ی' ? 'ي' : m))
+    .replace(/ۀ/g, 'ه');
+  return keepNewlines ? s : s.replace(/\n+/g, ' ');
+}
+
 /* ---------- BiDi Text Layout & Drawing for pdf-lib ---------- */
 const BIDI = (function () {
   const bidi = bidi_js();
@@ -239,11 +264,12 @@ const BIDI = (function () {
 
   function baseDir(text, pref) {
     if (pref === 'rtl' || pref === 'ltr') return pref;
-    const m = text.match(/[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/);
+    const m = String(text ?? '').match(/[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]|[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/);
     return m && RTL_RE.test(m[0]) ? 'rtl' : (m ? 'ltr' : (LANG === 'ar' ? 'rtl' : 'ltr'));
   }
 
   function visualRuns(line, base, shaping) {
+    line = sanitizePdfText(line, false);
     if (!line) return [];
     const emb = bidi.getEmbeddingLevels(line, base);
     const lv = emb.levels;
@@ -283,10 +309,10 @@ const BIDI = (function () {
   const isShaping = font => !!(font && font.__shaping);
   function lineWidth(runs, font, size) { return runs.reduce((w, r) => w + font.widthOfTextAtSize(r.text, size), 0); }
   function measureLine(ln, font, size, dir) { return lineWidth(visualRuns(ln, baseDir(ln, dir), isShaping(font)), font, size); }
-  function measure(text, font, size, dir) { return Math.max(0, ...String(text).split('\n').map(ln => measureLine(ln, font, size, dir))); }
+  function measure(text, font, size, dir) { return Math.max(0, ...sanitizePdfText(text, true).split('\n').map(ln => measureLine(ln, font, size, dir))); }
 
   function draw(page, text, o) {
-    const lines = String(text).replace(/\r/g, '').split('\n');
+    const lines = sanitizePdfText(text, true).split('\n');
     const lh = (o.lineHeight || LINE_H) * o.size;
     const ang = (o.rotate || 0) * Math.PI / 180, cs = Math.cos(ang), sn = Math.sin(ang);
     const shaping = isShaping(o.font);
@@ -316,17 +342,18 @@ const BIDI = (function () {
 
   function wrap(text, font, size, maxW) {
     const out = [];
-    String(text).split('\n').forEach(par => {
+    const safeMaxW = Math.max(12, maxW);
+    sanitizePdfText(text, true).split('\n').forEach(par => {
       const words = par.split(/(\s+)/);
       let cur = '';
       for (const w of words) {
         const test = cur + w;
-        if (!cur || measureLine(test.trim(), font, size) <= maxW) { cur = test; continue; }
+        if (!cur || measureLine(test.trim(), font, size) <= safeMaxW) { cur = test; continue; }
         out.push(cur.trim());
         cur = w.trimStart();
-        while (cur && measureLine(cur, font, size) > maxW && cur.length > 1) {
+        while (cur && measureLine(cur, font, size) > safeMaxW && cur.length > 1) {
           let k = cur.length;
-          while (k > 1 && measureLine(cur.slice(0, k), font, size) > maxW) k--;
+          while (k > 1 && measureLine(cur.slice(0, k), font, size) > safeMaxW) k--;
           out.push(cur.slice(0, k));
           cur = cur.slice(k);
         }

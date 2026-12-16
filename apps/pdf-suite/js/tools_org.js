@@ -8,10 +8,18 @@ defTool({id: 'merge', cat: 'org', icon: 'merge', color: '#e8590c',
   open(body) {
     let files = [];
     const list = h('div', {class: 'files'});
+    const countLbl = h('b');
+    const syncCount = () => {
+      countLbl.textContent = L(`${files.length} ملفات — اسحب لإعادة الترتيب`, `${files.length} files — drag to reorder`);
+    };
     const draw = () => {
       list.innerHTML = '';
+      syncCount();
       files.forEach((f, i) => {
-        f.__rm = () => { files.splice(i, 1); draw(); };
+        f.__rm = () => {
+          files.splice(i, 1);
+          if (!files.length) show(); else draw();
+        };
         const c = h('canvas'); if (f.__pdfjs) thumbInto(f.__pdfjs, 1, c);
         list.append(fileRow(f, (f.__pages ? t('pages', f.__pages) + ' · ' : '') + fmtSize(f.size), c));
       });
@@ -27,7 +35,7 @@ defTool({id: 'merge', cat: 'org', icon: 'merge', color: '#e8590c',
       if (!files.length) return dropZone(body, {multiple: true}, add);
       draw();
       Sortable.create(list, {handle: '.handle', animation: 150, onEnd: e => { const [m] = files.splice(e.oldIndex, 1); files.splice(e.newIndex, 0, m); draw(); }});
-      body.append(h('div', {class: 'panel'}, h('div', {class: 'row', style: 'justify-content:space-between;margin-bottom:10px'}, h('b', null, L(`${files.length} ملفات — اسحب لإعادة الترتيب`, `${files.length} files — drag to reorder`)), h('button', {class: 'btn', onclick: async () => add(await toFileObjs(await pickFiles(ACCEPT.pdf, true), 'pdf')), html: svg('plus')}, h('span', null, t('addMore')))), list));
+      body.append(h('div', {class: 'panel'}, h('div', {class: 'row', style: 'justify-content:space-between;margin-bottom:10px'}, countLbl, h('button', {class: 'btn', type: 'button', onclick: async () => add(await toFileObjs(await pickFiles(ACCEPT.pdf, true), 'pdf')), html: svg('plus')}, h('span', null, t('addMore')))), list));
       body.append(actionBar(L('دمج الملفات', 'Merge PDF'), async () => {
         if (files.length < 2) { toast(L('أضف ملفين على الأقل', 'Add at least two files')); return; }
         const out = await PDFDocument.create();
@@ -154,7 +162,10 @@ defTool({id: 'organize', cat: 'org', icon: 'organize', color: '#e8590c',
       try { sources.push(await prepSource(file)); } catch (e) { unbusy(); if (e.message !== 'cancel') toast(t('err', e.message)); return; }
       unbusy(); body.innerHTML = '';
       const items = Array.from({length: sources[0].count}, (_, i) => ({src: 0, n: i + 1, rot: 0}));
-      const grid = makePageGrid(sources, items, {sortable: true, rotate: true, del: true, dup: true});
+      const countBadge = h('span', {class: 'kbd'});
+      const updCount = () => { countBadge.textContent = t('pages', items.length); };
+      updCount();
+      const grid = makePageGrid(sources, items, {sortable: true, rotate: true, del: true, dup: true, onChange: updCount});
       const addFile = async () => {
         const fs = await toFileObjs(await pickFiles(ACCEPT.pdf, true), 'pdf');
         busy(t('loading'));
@@ -162,13 +173,18 @@ defTool({id: 'organize', cat: 'org', icon: 'organize', color: '#e8590c',
         catch (e) { if (e.message !== 'cancel') toast(t('err', e.message)); }
         finally { unbusy(); }
         grid.refresh();
+        updCount();
       };
       body.append(h('div', {class: 'panel'},
-        h('div', {class: 'row', style: 'margin-bottom:12px'},
-          h('button', {class: 'btn', onclick: addFile, html: svg('plus')}, h('span', null, L('إضافة من ملف', 'Add PDF'))),
-          h('button', {class: 'btn', onclick: () => { items.push({blank: true, rot: 0}); grid.refresh(); }, html: svg('plus')}, h('span', null, L('صفحة فارغة', 'Blank page'))),
-          h('button', {class: 'btn', onclick: () => { items.reverse(); grid.refresh(); }, html: svg('reverse')}, h('span', null, L('عكس الترتيب', 'Reverse'))),
-          h('button', {class: 'btn', onclick: () => { items.forEach(i => i.rot = (i.rot || 0) + 90); grid.refresh(); }, html: svg('rotR')}, h('span', null, L('تدوير الكل', 'Rotate all')))),
+        h('div', {class: 'row', style: 'margin-bottom:12px;justify-content:space-between'},
+          h('div', {class: 'row'},
+            h('button', {class: 'btn', type: 'button', onclick: addFile, html: svg('plus')}, h('span', null, L('إضافة من ملف', 'Add PDF'))),
+            h('button', {class: 'btn', type: 'button', onclick: () => { items.push({blank: true, rot: 0}); grid.refresh(); updCount(); }, html: svg('plus')}, h('span', null, L('صفحة فارغة', 'Blank page'))),
+            h('button', {class: 'btn', type: 'button', onclick: () => { items.reverse(); grid.refresh(); }, html: svg('reverse')}, h('span', null, L('عكس الترتيب', 'Reverse'))),
+            h('button', {class: 'btn', type: 'button', onclick: () => { items.forEach(i => i.rot = (i.rot || 0) + 90); grid.refresh(); }, html: svg('rotR')}, h('span', null, L('تدوير الكل', 'Rotate all')))
+          ),
+          countBadge
+        ),
         h('p', {class: 'kbd', style: 'margin:0 0 10px'}, L('اسحب الصفحات لتغيير ترتيبها (على الجوال: اضغط مطولاً ثم اسحب).', 'Drag pages to reorder (on mobile: long-press then drag).')),
         grid));
       body.append(actionBar(L('حفظ الملف', 'Save PDF'), async () => {
@@ -202,10 +218,15 @@ defTool({id: 'rotate', cat: 'org', icon: 'rotate', color: '#e8590c',
       const grid = makePageGrid([src], items, {rotate: true});
       const all = d => { items.forEach(i => i.rot += d); grid.refresh(); };
       body.append(h('div', {class: 'panel'}, h('div', {class: 'row', style: 'margin-bottom:12px'},
-        h('button', {class: 'btn', onclick: () => all(-90), html: svg('rotL')}, h('span', null, L('تدوير الكل يساراً', 'All left'))),
-        h('button', {class: 'btn', onclick: () => all(90), html: svg('rotR')}, h('span', null, L('تدوير الكل يميناً', 'All right'))),
-        h('button', {class: 'btn', onclick: () => { items.forEach(i => i.rot = 0); grid.refresh(); }}, L('إعادة ضبط', 'Reset'))), grid));
-      body.append(actionBar(L('تدوير', 'Rotate PDF'), async () => {
+        h('button', {class: 'btn', type: 'button', onclick: () => all(-90), html: svg('rotL')}, h('span', null, L('تدوير الكل يساراً', 'All left 90°'))),
+        h('button', {class: 'btn', type: 'button', onclick: () => all(90), html: svg('rotR')}, h('span', null, L('تدوير الكل يميناً', 'All right 90°'))),
+        h('button', {class: 'btn', type: 'button', onclick: () => all(180), html: svg('rotR')}, h('span', null, L('قلب الكل 180°', 'All 180°'))),
+        h('button', {class: 'btn', type: 'button', onclick: () => { items.forEach(i => i.rot = 0); grid.refresh(); }}, L('إعادة ضبط', 'Reset'))), grid));
+      body.append(actionBar(L('تدوير وحفظ', 'Rotate PDF'), async () => {
+        if (items.every(it => !(it.rot % 360))) {
+          toast(L('دوّر صفحة واحدة على الأقل (أو اضغط تدوير الكل) قبل الحفظ', 'Rotate at least one page (or click All right / All left) first'));
+          return;
+        }
         const doc = await loadPdfLib(file);
         items.forEach(it => { if (it.rot % 360) { const p = doc.getPage(it.n - 1); p.setRotation(degrees((((p.getRotation().angle + it.rot) % 360) + 360) % 360)); } });
         showResult([{name: outName(file, 'rotated'), data: await savePdf(doc)}]);

@@ -79,13 +79,13 @@
       window.PDF_FONT_BYTES = fontBytesMap;
 
       const appModules = [
-        './js/core.js',
-        './js/shared.js',
-        './js/tools_org.js',
-        './js/tools_conv.js',
-        './js/tools_edit.js',
-        './js/editor.js',
-        './js/app.js'
+        './js/core.js?v=4',
+        './js/shared.js?v=4',
+        './js/tools_org.js?v=4',
+        './js/tools_conv.js?v=4',
+        './js/tools_edit.js?v=4',
+        './js/editor.js?v=4',
+        './js/app.js?v=4'
       ];
 
       await Promise.all(appModules.map(mod => loadScriptTag(mod, true)));
