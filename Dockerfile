@@ -2,22 +2,27 @@ FROM python:3.11-slim
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 1000 appuser
 
 WORKDIR /app
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY index.html ./
-COPY config ./config
-COPY assets ./assets
-COPY shared ./shared
-COPY apps ./apps
-COPY server ./server
+COPY --chown=1000:1000 index.html ./
+COPY --chown=1000:1000 config ./config
+COPY --chown=1000:1000 assets ./assets
+COPY --chown=1000:1000 shared ./shared
+COPY --chown=1000:1000 apps ./apps
+COPY --chown=1000:1000 server ./server
 
-ENV APP_HOST=0.0.0.0 \
-    APP_PORT=8000 \
+RUN mkdir -p /app/logs /tmp/ssk_media_workspace \
+    && chown -R 1000:1000 /app /tmp/ssk_media_workspace
+
+ENV HOME=/home/appuser \
+    APP_HOST=0.0.0.0 \
+    APP_PORT=7860 \
     CORS_ALLOWED_ORIGINS=* \
     LOG_DIR=/app/logs \
     LOG_FILENAME=ssk-labs.log \
@@ -33,6 +38,7 @@ ENV APP_HOST=0.0.0.0 \
     OUTPUT_FILE_PREFIX=SSK-MEDIA \
     OIDC_HTTP_TIMEOUT=15
 
-EXPOSE 8000
+USER 1000
+EXPOSE 7860
 
 CMD ["python", "-m", "server.main"]

@@ -61,6 +61,7 @@ def acquire_social_url(url: str, job_dir: Path, mode: str, quality: str) -> Dict
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
+        "cachedir": False,
         "socket_timeout": settings.YTDLP_SOCKET_TIMEOUT,
         "restrictfilenames": False,
     }

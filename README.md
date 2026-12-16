@@ -1,3 +1,12 @@
+---
+title: SSK Labs
+emoji: 🛠️
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 7860
+---
+
 # SSK Labs — مختبر SSK
 
 **AI-Orchestrated by Saleh Saaed Al-Katheri (صالح سعيد الكثيري)**
@@ -96,17 +105,18 @@ ssk-tools/
 2. Start the unified **SSK Labs** server:
    ```powershell
    python -m server.main
-   ```push the code to https://github.com/skathery1985/ssk-tools
+   ```
    Open `http://localhost:8000` (logs are written automatically to `logs/ssk-labs.log`).
 
 ---
 
-## Docker Deployment
+## Docker & Hugging Face Spaces Deployment
 
 ```bash
 docker build -t ssk-labs .
-docker run -d --name ssk-labs --env-file .env -p 8000:8000 ssk-labs
+docker run -d --name ssk-labs -p 7860:7860 ssk-labs
 ```
+*(Configured for non-root `UID 1000` and port `7860` out of the box for Hugging Face Spaces Docker `cpu-basic`, while honoring dynamic `PORT` on cloud hosts.)*
 
 ---
 
