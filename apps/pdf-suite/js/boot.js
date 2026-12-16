@@ -6,10 +6,13 @@
 (function () {
   'use strict';
 
-  function loadScriptTag(src) {
+  function loadScriptTag(src, preserveOrder) {
     return new Promise((resolve, reject) => {
       const el = document.createElement('script');
       el.src = src;
+      if (preserveOrder) {
+        el.async = false;
+      }
       el.onload = () => resolve();
       el.onerror = () => reject(new Error(`Failed to load script: "${src}"`));
       document.head.appendChild(el);
@@ -85,9 +88,7 @@
         './js/app.js'
       ];
 
-      for (const mod of appModules) {
-        await loadScriptTag(mod);
-      }
+      await Promise.all(appModules.map(mod => loadScriptTag(mod, true)));
 
       SSKLogger.info('PDFSuite', 'PDF Suite modules initialized');
     } catch (err) {

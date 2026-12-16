@@ -1,40 +1,23 @@
 /* ==========================================================================
    SSK Labs — IT & Developer Studio Bootstrapper
+   All tool modules load in parallel via <script defer> for instant LCP.
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  function loadScriptTag(src) {
-    return new Promise((resolve, reject) => {
-      const el = document.createElement('script');
-      el.src = src;
-      el.onload = () => resolve();
-      el.onerror = () => reject(new Error(`Failed to load module: "${src}"`));
-      document.head.appendChild(el);
-    });
-  }
+  const cfgPromise = fetch('./config.json').then(res => {
+    if (!res.ok) throw new Error(`Failed to load ./config.json (HTTP ${res.status})`);
+    return res.json();
+  });
 
   document.addEventListener('DOMContentLoaded', async () => {
     try {
       const [, itCfg] = await Promise.all([
         SSKPlatform.init(),
-        SSKPlatform.fetchJson('./config.json')
+        cfgPromise
       ]);
       window.IT_CFG = itCfg;
-
-      const modules = [
-        './js/registry.js',
-        './js/tool_qr.js',
-        './js/tools_crypto.js',
-        './js/tools_converters.js',
-        './js/tools_dev.js'
-      ];
-
-      for (const mod of modules) {
-        await loadScriptTag(mod);
-      }
-
       window.ITStudio.start();
       SSKLogger.info('ITStudio', 'IT & Developer Studio initialized (14 tools)');
     } catch (err) {
