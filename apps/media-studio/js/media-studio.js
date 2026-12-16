@@ -68,7 +68,7 @@
       bgMode: 'color', // 'color' | 'media'
       bgColor: null,
       bgBlur: 0,
-      bgAssetId: null,
+      bgBlob: null,
       bgAssetName: null,
       bgIsImage: true,
       bgPreviewUrl: null,
@@ -91,12 +91,14 @@
       previewDataUrl: null,
       textPngBlob: null,
       textDirty: true,
-      imageAssetId: null,
+      imageBlob: null,
       imageName: null,
       imagePreviewUrl: null
     },
     job: {
       running: false,
+      statusText: '',
+      progress: 0,
       command: '',
       logs: '',
       showLogs: false,
@@ -201,15 +203,27 @@
     state.watermark.position = wmDef.position;
   }
 
+  function revokeActiveResultUrl() {
+    if (state.job.result && state.job.result.previewUrl && state.job.result.previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(state.job.result.previewUrl);
+    }
+  }
+
+  function revokeActiveSourceUrl() {
+    if (state.source && state.source.streamUrl && state.source.streamUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(state.source.streamUrl);
+    }
+  }
+
   function resetCompositingAssets() {
     if (state.chroma.bgPreviewUrl) URL.revokeObjectURL(state.chroma.bgPreviewUrl);
-    state.chroma.bgAssetId = null;
+    state.chroma.bgBlob = null;
     state.chroma.bgAssetName = null;
     state.chroma.bgPreviewUrl = null;
     state.chroma.bgPreviewEl = null;
 
     if (state.watermark.imagePreviewUrl) URL.revokeObjectURL(state.watermark.imagePreviewUrl);
-    state.watermark.imageAssetId = null;
+    state.watermark.imageBlob = null;
     state.watermark.imageName = null;
     state.watermark.imagePreviewUrl = null;
     state.watermark.textDirty = true;
@@ -217,6 +231,8 @@
 
   function activateSource(sourceDescriptor) {
     stopChromaLoop();
+    revokeActiveSourceUrl();
+    revokeActiveResultUrl();
     resetCompositingAssets();
     state.source = sourceDescriptor;
     state.playback.currentTime = 0;
@@ -563,7 +579,18 @@
     a.remove();
   }
 
-  /* ---------- Source & Asset Handlers ---------- */
+  /* ---------- Source & Asset Handlers (100% Browser-Side FFmpeg + Stateless Social Stream) ---------- */
+  function updateAcquireProgressDom(frac, statusText) {
+    state.uploadProgress = frac;
+    if (statusText) state.acquireStatus = statusText;
+    const pctEl = document.getElementById('msAcquirePct');
+    const fillEl = document.getElementById('msAcquireFill');
+    const lblEl = document.getElementById('msAcquireStatusLbl');
+    if (lblEl && statusText) lblEl.textContent = statusText;
+    if (pctEl && frac !== null) pctEl.textContent = `${Math.round(frac * 100)}%`;
+    if (fillEl && frac !== null) fillEl.style.width = `${Math.round(frac * 100)}%`;
+  }
+
   async function handleAcquireSocialUrl(openInEditor) {
     const url = state.social.url.trim();
     if (!/^https?:\/\/.+/i.test(url)) {
@@ -573,47 +600,85 @@
 
     state.acquiring = true;
     state.acquireStatus = tr('fetchingStatus');
-    state.uploadProgress = null;
+    state.uploadProgress = 0.05;
     renderWorkspace();
 
     try {
-      const descriptor = await SSKMediaApi.acquireSocialUrl(cfg.endpoints, {
-        url,
-        mode: state.social.mode,
-        quality: state.social.quality
-      }, tr('errStaticServer'));
-
-      state.acquiring = false;
+      const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
+      const fetched = await SSKMediaApi.fetchSocialStream(
+        cfg.endpoints,
+        {
+          url,
+          mode: state.social.mode,
+          quality: state.social.quality
+        },
+        frac => updateAcquireProgressDom(frac),
+        tr('errStaticServer')
+      );
 
       if (openInEditor) {
-        activateSource(descriptor);
+        state.acquiring = false;
+        state.uploadProgress = null;
+        await handleLocalFileUpload(fetched.file, {
+          title: fetched.title,
+          platform: fetched.platform,
+          filename: fetched.filename
+        });
       } else {
+        let outBlob = fetched.file;
+        let outFilename = fetched.filename;
+
+        if (state.social.mode === 'audio' || state.social.mode === 'mute') {
+          const processed = await SSKBrowserFFmpeg.quickPostProcessSocial(
+            wasmCfg,
+            fetched.file,
+            fetched.filename,
+            state.social.mode,
+            prog => {
+              const lbl = prog.phase === 'engine' ? tr('loadingEngineStatus') : tr('processingMediaStatus');
+              updateAcquireProgressDom(prog.fraction, lbl);
+            }
+          );
+          outBlob = processed.blob;
+          outFilename = processed.filename;
+        }
+
+        state.acquiring = false;
+        state.uploadProgress = null;
         renderWorkspace();
-        triggerDownloadUrl(descriptor.downloadUrl, descriptor.filename);
+
+        const dlUrl = URL.createObjectURL(outBlob);
+        triggerDownloadUrl(dlUrl, outFilename);
+        setTimeout(() => URL.revokeObjectURL(dlUrl), 60000);
         SSKPlatform.toast(tr('directDlToast'), 'success');
       }
     } catch (err) {
       state.acquiring = false;
+      state.uploadProgress = null;
       renderWorkspace();
       SSKPlatform.toast(err.message, 'error');
     }
   }
 
-  async function handleLocalFileUpload(file) {
+  async function handleLocalFileUpload(file, metaOverrides) {
     if (!file) return;
     state.acquiring = true;
     state.acquireStatus = tr('uploadingStatus');
-    state.uploadProgress = 0;
+    state.uploadProgress = 0.15;
     renderWorkspace();
 
     try {
-      const descriptor = await SSKMediaApi.uploadLocalFile(cfg.endpoints, file, frac => {
-        state.uploadProgress = frac;
-        const pctEl = document.getElementById('msAcquirePct');
-        const fillEl = document.getElementById('msAcquireFill');
-        if (pctEl) pctEl.textContent = `${Math.round(frac * 100)}%`;
-        if (fillEl) fillEl.style.width = `${Math.round(frac * 100)}%`;
-      });
+      const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
+      const descriptor = await SSKBrowserFFmpeg.probeMediaFile(
+        file,
+        wasmCfg,
+        metaOverrides || null,
+        prog => {
+          if (prog.phase === 'engine') {
+            updateAcquireProgressDom(prog.fraction, tr('loadingEngineStatus'));
+          }
+        }
+      );
       state.acquiring = false;
       state.uploadProgress = null;
       activateSource(descriptor);
@@ -628,15 +693,16 @@
   async function handleBgAssetFile(file) {
     if (!file || !state.source) return;
     try {
-      const res = await SSKMediaApi.uploadJobAsset(cfg.endpoints, state.source.jobId, 'bg', file, file.name);
+      const isImage = /^image\//i.test(file.type || '') || /\.(png|jpe?g|webp|bmp|gif|svg)$/i.test(file.name || '');
+      const readyFile = isImage ? await rasterizeImageFileToPngIfSvg(file) : file;
       if (state.chroma.bgPreviewUrl) URL.revokeObjectURL(state.chroma.bgPreviewUrl);
-      const previewUrl = URL.createObjectURL(file);
-      state.chroma.bgAssetId = res.assetId;
+      const previewUrl = URL.createObjectURL(readyFile);
+      state.chroma.bgBlob = readyFile;
       state.chroma.bgAssetName = file.name;
-      state.chroma.bgIsImage = res.isImage;
+      state.chroma.bgIsImage = isImage;
       state.chroma.bgPreviewUrl = previewUrl;
 
-      if (res.isImage) {
+      if (isImage) {
         const img = new Image();
         img.onload = () => {
           state.chroma.bgPreviewEl = img;
@@ -662,7 +728,6 @@
     if (!rawFile || !state.source) return;
     try {
       const readyFile = await rasterizeImageFileToPngIfSvg(rawFile);
-      const res = await SSKMediaApi.uploadJobAsset(cfg.endpoints, state.source.jobId, 'watermark', readyFile, readyFile.name);
       if (state.watermark.imagePreviewUrl) URL.revokeObjectURL(state.watermark.imagePreviewUrl);
       const previewUrl = URL.createObjectURL(readyFile);
       const img = new Image();
@@ -674,7 +739,7 @@
       if (img.naturalWidth && img.naturalHeight) {
         state.watermark.aspectWH = img.naturalWidth / img.naturalHeight;
       }
-      state.watermark.imageAssetId = res.assetId;
+      state.watermark.imageBlob = readyFile;
       state.watermark.imageName = rawFile.name;
       state.watermark.imagePreviewUrl = previewUrl;
       if (state.watermark.position) {
@@ -740,6 +805,17 @@
     }, mime, quality);
   }
 
+  function updateJobProgressDom(frac, statusText) {
+    state.job.progress = frac;
+    if (statusText) state.job.statusText = statusText;
+    const lblEl = document.getElementById('msJobStatusLbl');
+    const pctEl = document.getElementById('msJobPct');
+    const fillEl = document.getElementById('msJobFill');
+    if (lblEl && statusText) lblEl.textContent = statusText;
+    if (pctEl) pctEl.textContent = `${Math.round(frac * 100)}%`;
+    if (fillEl) fillEl.style.width = `${Math.round(frac * 100)}%`;
+  }
+
   async function handleProcessExport() {
     if (!state.source || state.job.running) return;
     const minDur = SSKPlatform.requireValue(cfg, 'minTrimDurationSec');
@@ -749,25 +825,28 @@
     }
 
     const isVideoExport = state.edit.format !== 'mp3';
-    if (isVideoExport && state.chroma.enabled && state.chroma.bgMode === 'media' && !state.chroma.bgAssetId) {
+    if (isVideoExport && state.chroma.enabled && state.chroma.bgMode === 'media' && !state.chroma.bgBlob) {
       SSKPlatform.toast(tr('errMissingBgMedia'), 'error');
       return;
     }
-    if (isVideoExport && state.watermark.enabled && state.watermark.mode === 'image' && !state.watermark.imageAssetId) {
+    if (isVideoExport && state.watermark.enabled && state.watermark.mode === 'image' && !state.watermark.imageBlob) {
       SSKPlatform.toast(tr('errMissingWmImg'), 'error');
       return;
     }
 
+    revokeActiveResultUrl();
     state.job.running = true;
+    state.job.progress = 0.02;
+    state.job.statusText = tr('processingMediaStatus');
     state.job.result = null;
     renderWorkspace();
 
     try {
-      let watermarkAssetId = null;
+      let watermarkBlob = null;
       if (isVideoExport && state.watermark.enabled) {
         if (state.watermark.mode === 'text') {
           rebuildTextWatermarkGraphic();
-          const pngBlob = await new Promise(resolve => {
+          watermarkBlob = await new Promise(resolve => {
             const img = new Image();
             img.onload = () => {
               const c = document.createElement('canvas');
@@ -778,59 +857,62 @@
             };
             img.src = state.watermark.previewDataUrl;
           });
-          const uploadedWm = await SSKMediaApi.uploadJobAsset(
-            cfg.endpoints,
-            state.source.jobId,
-            'watermark',
-            pngBlob,
-            'watermark_text.png'
-          );
-          watermarkAssetId = uploadedWm.assetId;
         } else {
-          watermarkAssetId = state.watermark.imageAssetId;
+          watermarkBlob = state.watermark.imageBlob;
         }
       }
 
       const tierDef = cfg.qualityTiers.find(q => q.id === state.edit.qualityTierId);
       const crop = getCropPixelRect();
+      const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
+      const exportPrefix = SSKPlatform.requireValue(cfg, 'exportFilePrefix');
 
-      const res = await SSKMediaApi.processMedia(cfg.endpoints, {
-        job_id: state.source.jobId,
-        trim_start: Number(state.edit.trimStart.toFixed(3)),
-        trim_end: Number(state.edit.trimEnd.toFixed(3)),
-        crop_enabled: crop.enabled,
-        crop_x: crop.x,
-        crop_y: crop.y,
-        crop_w: crop.w,
-        crop_h: crop.h,
-        chroma_enabled: Boolean(isVideoExport && state.chroma.enabled),
-        chroma_key_color: state.chroma.keyColor,
-        chroma_similarity: Number(state.chroma.similarity),
-        chroma_blend: Number(state.chroma.blend),
-        chroma_despill: Boolean(state.chroma.despill),
-        chroma_bg_mode: state.chroma.bgMode,
-        chroma_bg_color: state.chroma.bgColor,
-        chroma_bg_blur: Number(state.chroma.bgBlur),
-        chroma_bg_asset_id: state.chroma.bgAssetId,
-        watermark_enabled: Boolean(isVideoExport && state.watermark.enabled),
-        watermark_asset_id: watermarkAssetId,
-        watermark_x_norm: Number(state.watermark.normX.toFixed(5)),
-        watermark_y_norm: Number(state.watermark.normY.toFixed(5)),
-        watermark_scale: Number(state.watermark.scale.toFixed(4)),
-        watermark_opacity: Number(state.watermark.opacity.toFixed(3)),
-        output_format: state.edit.format,
+      const res = await SSKBrowserFFmpeg.transcode(wasmCfg, {
+        sourceFile: state.source.sourceFile,
+        hasVideo: state.source.hasVideo,
+        hasAudio: state.source.hasAudio,
+        sourceWidth: state.source.width,
+        sourceHeight: state.source.height,
+        exportPrefix,
+        trimStart: Number(state.edit.trimStart.toFixed(3)),
+        trimEnd: Number(state.edit.trimEnd.toFixed(3)),
+        cropEnabled: crop.enabled,
+        cropX: crop.x,
+        cropY: crop.y,
+        cropW: crop.w,
+        cropH: crop.h,
+        chromaEnabled: Boolean(isVideoExport && state.chroma.enabled),
+        chromaKeyColor: state.chroma.keyColor,
+        chromaSimilarity: Number(state.chroma.similarity),
+        chromaBlend: Number(state.chroma.blend),
+        chromaDespill: Boolean(state.chroma.despill),
+        chromaBgMode: state.chroma.bgMode,
+        chromaBgColor: state.chroma.bgColor,
+        chromaBgBlur: Number(state.chroma.bgBlur),
+        chromaBgBlob: state.chroma.bgBlob,
+        chromaBgName: state.chroma.bgAssetName,
+        chromaBgIsImage: state.chroma.bgIsImage,
+        watermarkEnabled: Boolean(isVideoExport && state.watermark.enabled),
+        watermarkBlob,
+        watermarkXNorm: Number(state.watermark.normX.toFixed(5)),
+        watermarkYNorm: Number(state.watermark.normY.toFixed(5)),
+        watermarkScale: Number(state.watermark.scale.toFixed(4)),
+        watermarkOpacity: Number(state.watermark.opacity.toFixed(3)),
+        outputFormat: state.edit.format,
         resolution: state.edit.resolution,
         crf: Number(tierDef.crf),
-        preset: tierDef.preset,
         speed: Number(state.edit.speed),
-        gif_fps: Number(state.edit.gifFps),
-        gif_width: Number(state.edit.gifWidth),
+        gifFps: Number(state.edit.gifFps),
+        gifWidth: Number(state.edit.gifWidth),
         mute: Boolean(state.edit.mute),
         volume: Number(state.edit.volume),
-        fade_in: Number(state.edit.fadeIn),
-        fade_out: Number(state.edit.fadeOut),
-        mp3_bitrate: Number(state.edit.mp3Bitrate)
-      }, tr('errStaticServer'));
+        fadeIn: Number(state.edit.fadeIn),
+        fadeOut: Number(state.edit.fadeOut),
+        mp3Bitrate: Number(state.edit.mp3Bitrate)
+      }, prog => {
+        const lbl = prog.phase === 'engine' ? tr('loadingEngineStatus') : tr('processingMediaStatus');
+        updateJobProgressDom(prog.fraction, lbl);
+      });
 
       state.job.running = false;
       state.job.command = res.command || '';
@@ -1063,7 +1145,7 @@
         ${state.acquiring ? `
           <div class="ms-progress-box">
             <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
-              <span>${escapeHtml(state.acquireStatus)}</span>
+              <span id="msAcquireStatusLbl">${escapeHtml(state.acquireStatus)}</span>
               <span id="msAcquirePct" style="font-family:var(--font-mono)">${state.uploadProgress !== null ? Math.round(state.uploadProgress * 100) + '%' : '…'}</span>
             </div>
             ${state.uploadProgress !== null ? `
@@ -1566,6 +1648,16 @@
               <span>${state.job.running ? tr('processingMediaStatus') : tr('btnProcessExport')}</span>
             </button>
 
+            ${state.job.running ? `
+              <div class="ms-progress-box" id="msJobProgBox">
+                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
+                  <span id="msJobStatusLbl">${escapeHtml(state.job.statusText || tr('processingMediaStatus'))}</span>
+                  <span id="msJobPct" style="font-family:var(--font-mono)">${Math.round((state.job.progress || 0) * 100)}%</span>
+                </div>
+                <div class="ms-progress-bar"><div id="msJobFill" style="width:${Math.round((state.job.progress || 0) * 100)}%"></div></div>
+              </div>
+            ` : ''}
+
             ${(state.job.command || state.job.logs) ? `
               <div style="margin-top:10px">
                 <button type="button" id="msToggleLogsBtn" class="ssk-btn ssk-btn-sm">${tr('lblShowLogs')}</button>
@@ -1744,6 +1836,8 @@
   function closeToDirectory(updateHash) {
     if (state.acquiring || state.job.running) return;
     stopChromaLoop();
+    revokeActiveSourceUrl();
+    revokeActiveResultUrl();
     resetCompositingAssets();
     state.source = null;
     state.job.result = null;
@@ -1826,6 +1920,8 @@
 
     document.getElementById('msChangeSourceBtn').addEventListener('click', () => {
       stopChromaLoop();
+      revokeActiveSourceUrl();
+      revokeActiveResultUrl();
       resetCompositingAssets();
       state.source = null;
       state.job.result = null;

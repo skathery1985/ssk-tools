@@ -73,8 +73,8 @@
         "en": "Download videos from YouTube, X, and Instagram or drop local files to trim, crop social aspect ratios, adjust audio/speed, and export MP4, MP3, GIF, or frame snapshots."
       },
       "metrics": {
-        "ar": "يوتيوب / X / إنستغرام · معالجة FFmpeg فورية",
-        "en": "YT / X / IG Download · Native FFmpeg Engine"
+        "ar": "يوتيوب / X / إنستغرام · FFmpeg داخل المتصفح",
+        "en": "Social & Local Video · In-Browser FFmpeg"
       },
       "highlights": {
         "ar": ["تنزيل روابط التواصل والملفات", "عزل الكروما وعلامة مائية", "قص زمني واقتصاص 9:16 و 1:1", "تصدير MP4 و MP3 و GIF"],

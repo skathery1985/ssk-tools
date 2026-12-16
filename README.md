@@ -1,17 +1,8 @@
----
-title: SSK Labs
-emoji: 🛠️
-colorFrom: yellow
-colorTo: gray
-sdk: docker
-app_port: 7860
----
-
 # SSK Labs — مختبر SSK
 
 **AI-Orchestrated by Saleh Saaed Al-Katheri (صالح سعيد الكثيري)**
 
-A unified, modular web utilities platform built on a reusable **Blueprint Mono** design system (**Arabic RTL / English LTR** + **Light / Dark** themes). Client-side suites (**IT & Developer Studio**, **PDF Suite**) execute **100% locally in the browser** (`0%` server load), while heavy media pipelines (**Media & Video Studio**) run through the unified **FastAPI + `yt-dlp` + Native `FFmpeg`** server on the same origin.
+A unified, modular web utilities platform built on a reusable **Blueprint Mono** design system (**Arabic RTL / English LTR** + **Light / Dark** themes) and deployed 100% on **Vercel** (`$0` external backend required). Client-side suites (**IT & Developer Studio**, **PDF Suite**, and **Media Studio's `ffmpeg.wasm` video/audio editor**) execute **100% locally inside the browser**, paired with stateless FastAPI serverless helpers for **OIDC PKCE** and **Social URL streaming**.
 
 ---
 
@@ -78,13 +69,13 @@ ssk-tools/
 ### 2. PDF Suite (`apps/pdf-suite/`) — *100% Client-Side*
 - **25 Specialized Utilities**: Merge, Split, Remove/Extract/Organize/Rotate Pages, Compress, Repair, PDF ↔ Word / Excel / Images / PowerPoint / Text, Page Numbers, Watermark, Crop, AES-256 Password Protection, Unlock, Redaction, Metadata Editor, and a full **Arabic BiDi WYSIWYG PDF & Signature Editor**.
 
-### 3. Media & Video Studio (`apps/media-studio/` + `server/`) — *Powered by `yt-dlp` & Native `FFmpeg`*
-- **Paste & Go Social Downloading**: Paste any **YouTube, X (Twitter), Instagram, TikTok, Reddit, or Vimeo** URL to either download immediately (`MP4` / `MP3 320k` / `Muted Video` up to `4K`) or load straight into the Studio Editor — or upload any local video/audio file.
+### 3. Media & Video Studio (`apps/media-studio/`) — *In-Browser `ffmpeg.wasm` + Stateless Social Streaming*
+- **Paste & Go Social Streaming + Local Files**: Stream social links (**X / Twitter, Instagram, TikTok, Reddit, Vimeo, YouTube**) or drop any local video/audio file (`MP4`, `MOV`, `WEBM`, `MKV`, `MP3`, `WAV`, `M4A`) directly into browser memory (`0` file upload to external servers).
 - **Interactive Social Aspect-Ratio Cropper**: Draggable & corner-resizable visual crop frame with rule-of-thirds guides (`9:16` Shorts/Reels, `1:1` Square, `16:9` Widescreen, `4:5` Portrait, and `Freeform`).
 - **Green Screen / Chroma Key Replacer**: Real-time `<canvas>` chroma preview, 1-click **Video Frame Eyedropper** color sampler, similarity & edge-feathering sliders, green spill suppression (`despill`), and replacement with either a solid color or a cover-fitted custom image/video background with optional bokeh blur.
 - **Watermark Studio (Text or Image)**: Stamp Arabic/English text badges (native shaping in `Tajawal`, `Almarai`, or `JetBrains Mono` with optional pill badge) or custom `PNG`/`SVG`/`JPG` logos with opacity, scaling, 9-point quick-snap grid, and free drag-and-drop positioning over the video frame.
-- **Precision Timeline Trimmer & Frame Snapshots**: Byte-range video scrubbing, loop-trim playback preview, playhead `[` / `]` markers, `±0.5s` nudge controls, and instant full-resolution `PNG` / `JPG` frame snapshots (including active Chroma Key & Watermark layers).
-- **Fast Native `FFmpeg` Encoding**: Export to **MP4** (`H.264/AAC`, `Original`–`360p`, `CRF 18/23/28`), **MP3** (`128/192/320 kbps`), or palette-optimized **Animated GIF**, with playback speed (`0.5x`–`2.0x`), audio mute, volume gain (`25%`–`200%`), and audio fade-in / fade-out (`0s`–`5s`).
+- **Precision Timeline Trimmer & Frame Snapshots**: Instant local video scrubbing, loop-trim playback preview, playhead `[` / `]` markers, `±0.5s` nudge controls, and full-resolution `PNG` / `JPG` frame snapshots (including active Chroma Key & Watermark layers).
+- **100% Client-Side `ffmpeg.wasm` Web Worker Encoding**: Export directly in the browser to **MP4** (`H.264/AAC`, `Original`–`360p`, `CRF 18/23/28`), **MP3** (`128/192/320 kbps`), or palette-optimized **Animated GIF**, with playback speed (`0.5x`–`2.0x`), audio mute, volume gain (`25%`–`200%`), and audio fade-in / fade-out (`0s`–`5s`).
 
 ### 4. Public OIDC PKCE & Identity Studio (`apps/oidc-studio/` + `server/routers/oidc.py`)
 - **5-Step Public PKCE Flow Runner (`No Client Secret`)**: Strictly focused on the **Public Client Authorization Code + `PKCE S256`** flow (`token_endpoint_auth_method: none`, zero `client_secret`) with an active endpoints strip and 5 explicit steps: **01. Generate PKCE & `/authorize` URL**, **02. Authenticate & Issue Single-Use `code`**, **03. `POST /token` Code Exchange & Claims Check**, **04. `GET /userinfo` Bearer Query**, and **05. `POST /token` Refresh Token Rotation & Replay Detection** — supporting both the built-in **RSA-2048 (`RS256`) Virtual IdP** and live external providers.
@@ -110,13 +101,14 @@ ssk-tools/
 
 ---
 
-## Docker & Hugging Face Spaces Deployment
+## Vercel & Docker Deployment
 
-```bash
-docker build -t ssk-labs .
-docker run -d --name ssk-labs -p 7860:7860 ssk-labs
-```
-*(Configured for non-root `UID 1000` and port `7860` out of the box for Hugging Face Spaces Docker `cpu-basic`, while honoring dynamic `PORT` on cloud hosts.)*
+- **Vercel (100% Free — Zero External Backend Needed)**: Push to `main` and deploy directly on Vercel (`vercel.json` + `api/index.py`). All 4 studios run directly on Vercel.
+- **Local Docker**:
+  ```bash
+  docker build -t ssk-labs .
+  docker run -d --name ssk-labs -p 8000:8000 ssk-labs
+  ```
 
 ---
 

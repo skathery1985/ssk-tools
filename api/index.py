@@ -1,8 +1,10 @@
-"""Vercel Python ASGI Serverless entrypoint for SSK Labs (Frontend + /api/health & /api/oidc/*)."""
+"""Vercel Python ASGI Serverless entrypoint for SSK Labs (Frontend + /api/health, /api/oidc/* & stateless /api/media/fetch-social)."""
 
+import asyncio
 import sys
 import time
 from pathlib import Path
+from typing import Literal
 
 _ROOT = Path(__file__).resolve().parent.parent
 if str(_ROOT) not in sys.path:
@@ -10,12 +12,14 @@ if str(_ROOT) not in sys.path:
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, HttpUrl
 
 from server.config import settings
 from server.logger import logger
 from server.routers.oidc import router as oidc_router
+from server.services.ytdlp_service import open_stateless_social_stream
 
 app = FastAPI(
     title="SSK Labs",
@@ -30,6 +34,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition", "Content-Length", "X-Media-Title", "X-Media-Platform", "X-Media-Filename"],
 )
 
 
@@ -69,19 +74,25 @@ async def health_check() -> dict:
 app.include_router(oidc_router)
 
 
-@app.api_route("/api/media/{media_path:path}", methods=["GET", "POST"])
-async def media_requires_railway_backend(media_path: str):
-    logger.warning(
-        "Media Studio endpoint called on Vercel serverless without Railway apiBaseUrl",
-        extra={"context": {"media_path": media_path}},
-    )
-    raise HTTPException(
-        status_code=503,
-        detail=(
-            "Media Studio requires the native FFmpeg + yt-dlp Railway container backend. "
-            "Deploy this repo to Railway and set \"apiBaseUrl\" in config/platform.json to your Railway URL."
-        ),
-    )
+class FetchSocialRequest(BaseModel):
+    url: HttpUrl
+    mode: Literal["auto", "audio", "mute"]
+    quality: Literal["max", "2160", "1440", "1080", "720", "480", "360"]
+
+
+@app.post("/api/media/fetch-social")
+async def vercel_fetch_social(req: FetchSocialRequest) -> StreamingResponse:
+    try:
+        chunk_iter, headers, media_type = await asyncio.to_thread(
+            open_stateless_social_stream,
+            str(req.url),
+            req.mode,
+            req.quality,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return StreamingResponse(chunk_iter, media_type=media_type, headers=headers)
 
 
 # Mount Scoped Static Frontend Directories (never exposes server/ or .env)

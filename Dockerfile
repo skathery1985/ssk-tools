@@ -22,7 +22,7 @@ RUN mkdir -p /app/logs /tmp/ssk_media_workspace \
 
 ENV HOME=/home/appuser \
     APP_HOST=0.0.0.0 \
-    APP_PORT=7860 \
+    APP_PORT=8000 \
     CORS_ALLOWED_ORIGINS=* \
     LOG_DIR=/app/logs \
     LOG_FILENAME=ssk-labs.log \
@@ -39,6 +39,6 @@ ENV HOME=/home/appuser \
     OIDC_HTTP_TIMEOUT=15
 
 USER 1000
-EXPOSE 7860
+EXPOSE 8000
 
 CMD ["python", "-m", "server.main"]

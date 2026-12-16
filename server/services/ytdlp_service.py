@@ -3,8 +3,10 @@
 import re
 import shutil
 import time
+import urllib.request
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Iterator, Tuple
+from urllib.parse import quote
 
 import yt_dlp
 
@@ -143,3 +145,97 @@ def acquire_social_url(url: str, job_dir: Path, mode: str, quality: str) -> Dict
         "size": file_size,
         **probed,
     }
+
+
+def _build_single_stream_selector(mode: str, quality: str) -> str:
+    if mode == "audio":
+        return "bestaudio[ext=m4a]/bestaudio[ext=mp3]/bestaudio[ext=webm]/bestaudio/best"
+    if quality == "max":
+        return "best[ext=mp4][vcodec!=none][acodec!=none]/best[ext=mp4]/best"
+    height = int(quality)
+    return (
+        f"best[height<={height}][ext=mp4][vcodec!=none][acodec!=none]/"
+        f"best[height<={height}][ext=mp4]/best[height<={height}]/best[ext=mp4]/best"
+    )
+
+
+def open_stateless_social_stream(url: str, mode: str, quality: str) -> Tuple[Iterator[bytes], Dict[str, str], str]:
+    """Resolves a single muxed stream via yt-dlp without ffmpeg/disk and yields chunks for StreamingResponse."""
+    ydl_opts: Dict[str, Any] = {
+        "format": _build_single_stream_selector(mode, quality),
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "cachedir": False,
+        "socket_timeout": settings.YTDLP_SOCKET_TIMEOUT,
+    }
+
+    logger.info(
+        "Resolving stateless social stream via yt-dlp",
+        extra={"context": {"url": url, "mode": mode, "quality": quality}},
+    )
+
+    try:
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            if info and "entries" in info and info["entries"]:
+                info = next((e for e in info["entries"] if e), info)
+    except yt_dlp.utils.DownloadError as exc:
+        msg = re.sub(r"\x1b\[[0-9;]*m", "", str(exc)).strip()
+        logger.error("yt-dlp stateless extraction error", extra={"context": {"url": url, "error": msg}})
+        if "not a bot" in msg.lower() or "sign in to confirm" in msg.lower():
+            raise RuntimeError(
+                "YouTube blocked this cloud datacenter IP (bot check). "
+                "X, Instagram, TikTok, Reddit, Vimeo, and Local Device File work directly on Vercel."
+            ) from exc
+        raise RuntimeError(msg) from exc
+
+    if not info:
+        raise RuntimeError("Unable to resolve media metadata from the provided URL.")
+
+    direct_url = info.get("url")
+    req_headers: Dict[str, str] = dict(info.get("http_headers") or {})
+    ext = (info.get("ext") or ("m4a" if mode == "audio" else "mp4")).lstrip(".").lower()
+
+    if not direct_url and info.get("requested_formats"):
+        chosen = info["requested_formats"][0]
+        direct_url = chosen.get("url")
+        req_headers.update(chosen.get("http_headers") or {})
+        ext = (chosen.get("ext") or ext).lstrip(".").lower()
+
+    if not direct_url:
+        raise RuntimeError("No direct progressive media stream could be extracted for this URL.")
+
+    title = info.get("title") or "social_media"
+    platform = info.get("extractor_key") or "Web"
+    safe_stem = _sanitize_title(title, settings.OUTPUT_FILE_PREFIX)
+    filename = f"{safe_stem}.{ext}"
+
+    upstream_req = urllib.request.Request(direct_url, headers=req_headers)
+    upstream_resp = urllib.request.urlopen(upstream_req, timeout=settings.YTDLP_SOCKET_TIMEOUT)
+    content_type = upstream_resp.headers.get("Content-Type") or ("audio/mp4" if mode == "audio" else "video/mp4")
+    content_len = upstream_resp.headers.get("Content-Length")
+
+    resp_headers: Dict[str, str] = {
+        "X-Media-Title": quote(title),
+        "X-Media-Platform": quote(platform),
+        "X-Media-Filename": quote(filename),
+        "Cache-Control": "no-store",
+    }
+    if content_len and content_len.isdigit():
+        resp_headers["Content-Length"] = content_len
+
+    def _chunk_iter() -> Iterator[bytes]:
+        try:
+            while True:
+                chunk = upstream_resp.read(65536)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            try:
+                upstream_resp.close()
+            except Exception:
+                pass
+
+    return _chunk_iter(), resp_headers, content_type

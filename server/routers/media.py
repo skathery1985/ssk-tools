@@ -8,14 +8,14 @@ from typing import Literal, Optional
 from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, HttpUrl
 
 from server.config import settings
 from server.logger import logger
 from server.services.ffmpeg_service import TranscodeParams, probe_media, process_media
 from server.services.storage_service import create_job_dir, read_job_meta, resolve_job_dir, write_job_meta
-from server.services.ytdlp_service import acquire_social_url
+from server.services.ytdlp_service import acquire_social_url, open_stateless_social_stream
 
 router = APIRouter(prefix="/api/media", tags=["media"])
 
@@ -87,6 +87,22 @@ def _content_disposition(filename: str) -> str:
     ascii_safe = filename.encode("ascii", "ignore").decode("ascii") or "media"
     encoded = quote(filename)
     return f"attachment; filename=\"{ascii_safe}\"; filename*=UTF-8''{encoded}"
+
+
+@router.post("/fetch-social")
+async def fetch_social_stateless(req: AcquireUrlRequest) -> StreamingResponse:
+    """Stateless social media stream proxy compatible with browser-side ffmpeg.wasm & Vercel."""
+    try:
+        chunk_iter, headers, media_type = await asyncio.to_thread(
+            open_stateless_social_stream,
+            str(req.url),
+            req.mode,
+            req.quality,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return StreamingResponse(chunk_iter, media_type=media_type, headers=headers)
 
 
 @router.post("/acquire-url")
