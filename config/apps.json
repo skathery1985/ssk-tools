@@ -7,11 +7,11 @@
       "icon": "it",
       "status": "active",
       "name": {
-        "ar": "أدوات المطورين و QR",
+        "ar": "أدوات المطورين",
         "en": "IT & Dev Tools"
       },
       "navLabel": {
-        "ar": "أدوات IT",
+        "ar": "أدوات المطورين",
         "en": "IT Tools"
       },
       "summary": {
