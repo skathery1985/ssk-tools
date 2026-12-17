@@ -344,6 +344,11 @@
       "discoverBtn": "جلب إعدادات Discovery",
       "discoverOk": "تم اكتشاف نقاط النهاية",
       "resetFlowBtn": "إعادة ضبط التدفق",
+      "saveExternalBtn": "حفظ ومتابعة",
+      "editExternalBtn": "تعديل",
+      "cancelExternalBtn": "إلغاء",
+      "externalIssuerRequiredToast": "أدخل رابط المزود الخارجي (Issuer URL) أولاً",
+      "externalClientRequiredToast": "أدخل معرّف العميل العام (Public Client ID) أولاً",
 
       "activeEndpointsLabel": "نقاط نهاية OIDC النشطة في هذا التدفق",
       "epAuthorize": "1. نقطة التفويض (GET /authorize)",
@@ -536,6 +541,11 @@
       "discoverBtn": "Auto-Discover",
       "discoverOk": "OIDC Discovery endpoints loaded",
       "resetFlowBtn": "Reset Flow",
+      "saveExternalBtn": "Save & Continue",
+      "editExternalBtn": "Edit",
+      "cancelExternalBtn": "Cancel",
+      "externalIssuerRequiredToast": "Enter a valid External Issuer URL first",
+      "externalClientRequiredToast": "Enter a Public Client ID first",
 
       "activeEndpointsLabel": "Active OIDC Endpoints in This Flow",
       "epAuthorize": "1. Authorize (GET /authorize)",

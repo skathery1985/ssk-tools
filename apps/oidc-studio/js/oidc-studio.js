@@ -45,8 +45,13 @@
     // Workspace 1: Public PKCE Flow State (NO client_secret)
     providerMode: null, // 'virtual' | 'external'
     virtualIssuer: '',
+    virtualClientId: '',
+    virtualScope: '',
+    virtualRedirectUri: '',
     externalIssuer: '',
     externalDiscovery: null,
+    externalConfigured: false,
+    externalEditing: true,
     clientId: '',
     scope: '',
     redirectUri: '',
@@ -215,6 +220,18 @@
     return state.externalIssuer.trim() || state.virtualIssuer;
   }
 
+  function getActiveClientId() {
+    return state.providerMode === 'virtual' ? state.virtualClientId : state.clientId;
+  }
+
+  function getActiveScope() {
+    return state.providerMode === 'virtual' ? state.virtualScope : state.scope;
+  }
+
+  function getActiveRedirectUri() {
+    return state.providerMode === 'virtual' ? state.virtualRedirectUri : state.redirectUri;
+  }
+
   function getAuthorizationEndpoint() {
     if (state.providerMode === 'virtual') {
       return `${state.virtualIssuer}/authorize`;
@@ -264,9 +281,9 @@
     if (!endpoint || endpoint === '—') return '';
     const params = new URLSearchParams({
       response_type: 'code',
-      client_id: state.clientId,
-      redirect_uri: state.redirectUri,
-      scope: state.scope,
+      client_id: getActiveClientId(),
+      redirect_uri: getActiveRedirectUri(),
+      scope: getActiveScope(),
       code_challenge: state.challenge,
       code_challenge_method: 'S256',
       state: state.oauthState,
@@ -397,14 +414,15 @@
     const personas = req(state.cfg, 'personas');
     const authUrl = buildAuthUrl();
     const isVirtual = state.providerMode === 'virtual';
+    const isEditingExternal = !isVirtual && (!state.externalConfigured || state.externalEditing);
     const hasTokens = Boolean(state.tokenResponse);
     const activeAccessToken = hasTokens ? (state.tokenResponse.access_token || '') : '';
     const activeRefreshToken = hasTokens ? (state.tokenResponse.refresh_token || '') : '';
 
-    host.innerHTML = `
+    const providerCardHtml = `
       <!-- PROVIDER SWITCHER BAR -->
-      <section class="oidc-card">
-        <div class="oidc-card-head" style="${isVirtual ? 'margin-bottom:0; padding-bottom:0; border-bottom:0;' : ''}">
+      <section class="oidc-card" style="${isEditingExternal ? 'margin-bottom:0;' : ''}">
+        <div class="oidc-card-head" style="${!isEditingExternal ? 'margin-bottom:0; padding-bottom:0; border-bottom:0;' : ''}">
           <div class="oidc-card-title">
             <h2>${esc(t('providerBarTitle'))}</h2>
             <div class="oidc-seg" role="tablist">
@@ -414,13 +432,16 @@
           </div>
           ${!isVirtual ? `
             <div class="oidc-row-actions">
-              ${state.externalDiscovery ? `<span class="oidc-status-pill ok">${esc(t('discoverOk'))}</span>` : ''}
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="reset-flow">${esc(t('resetFlowBtn'))}</button>
+              ${!isEditingExternal ? `
+                <span class="ssk-code-pill" dir="ltr">${esc(state.externalIssuer)}</span>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-act="edit-external-config">${esc(t('editExternalBtn'))}</button>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-act="reset-flow">${esc(t('resetFlowBtn'))}</button>
+              ` : (state.externalDiscovery ? `<span class="oidc-status-pill ok">${esc(t('discoverOk'))}</span>` : '')}
             </div>
           ` : ''}
         </div>
 
-        ${!isVirtual ? `
+        ${isEditingExternal ? `
           <div class="oidc-grid-2" style="margin-bottom:12px;">
             <div class="oidc-field">
               <label class="oidc-label">${esc(t('issuerLabel'))}</label>
@@ -445,31 +466,52 @@
             </div>
           </div>
 
-          ${state.externalDiscovery ? `
-            <div class="oidc-endpoints-strip">
-              <div class="oidc-label" style="margin-bottom:8px;">${esc(t('activeEndpointsLabel'))}</div>
-              <div class="oidc-grid-4">
-                <div class="oidc-ep-box">
-                  <span>${esc(t('epAuthorize'))}</span>
-                  <code dir="ltr">${esc(getAuthorizationEndpoint())}</code>
-                </div>
-                <div class="oidc-ep-box">
-                  <span>${esc(t('epToken'))}</span>
-                  <code dir="ltr">${esc(getTokenEndpoint() || '—')}</code>
-                </div>
-                <div class="oidc-ep-box">
-                  <span>${esc(t('epUserInfo'))}</span>
-                  <code dir="ltr">${esc(getUserInfoEndpoint() || '—')}</code>
-                </div>
-                <div class="oidc-ep-box">
-                  <span>${esc(t('epJwks'))}</span>
-                  <code dir="ltr">${esc(getJwksEndpoint())}</code>
-                </div>
+          <div class="oidc-endpoints-strip">
+            <div class="oidc-label" style="margin-bottom:8px;">${esc(t('activeEndpointsLabel'))}</div>
+            <div class="oidc-grid-4">
+              <div class="oidc-ep-box">
+                <span>${esc(t('epAuthorize'))}</span>
+                <code id="oidcEpAuth" dir="ltr">${esc(getAuthorizationEndpoint())}</code>
+              </div>
+              <div class="oidc-ep-box">
+                <span>${esc(t('epToken'))}</span>
+                <code id="oidcEpToken" dir="ltr">${esc(getTokenEndpoint() || '—')}</code>
+              </div>
+              <div class="oidc-ep-box">
+                <span>${esc(t('epUserInfo'))}</span>
+                <code id="oidcEpUserInfo" dir="ltr">${esc(getUserInfoEndpoint() || '—')}</code>
+              </div>
+              <div class="oidc-ep-box">
+                <span>${esc(t('epJwks'))}</span>
+                <code id="oidcEpJwks" dir="ltr">${esc(getJwksEndpoint())}</code>
               </div>
             </div>
+          </div>
+
+          ${state.lastProtocolError ? `
+            <div class="oidc-error-box">
+              <h4>${esc(t('errorBoxTitle'))}</h4>
+              <code dir="ltr">${esc(state.lastProtocolError)}</code>
+            </div>
           ` : ''}
+
+          <div class="oidc-row-actions" style="margin-top:14px; justify-content:flex-end;">
+            ${state.externalConfigured ? `
+              <button type="button" class="ssk-btn" data-act="cancel-external-edit">${esc(t('cancelExternalBtn'))}</button>
+            ` : ''}
+            <button type="button" class="ssk-btn ssk-btn-pri" data-act="save-external-config">${esc(t('saveExternalBtn'))}</button>
+          </div>
         ` : ''}
       </section>
+    `;
+
+    if (isEditingExternal) {
+      host.innerHTML = providerCardHtml;
+      return;
+    }
+
+    host.innerHTML = `
+      ${providerCardHtml}
 
       <div class="oidc-grid-2">
         <!-- STEP 01: PKCE & AUTHORIZE URL -->
@@ -689,7 +731,7 @@
             <pre class="oidc-pre" style="max-height:190px;" dir="ltr"><code>${esc(JSON.stringify({
               endpoint: getTokenEndpoint(),
               grant_type: 'refresh_token',
-              client_id: state.clientId,
+              client_id: getActiveClientId(),
               refresh_token: activeRefreshToken,
               expires_in: state.tokenResponse.expires_in
             }, null, 2))}</code></pre>
@@ -770,9 +812,9 @@
   function interpolateSnippet(template) {
     return String(template)
       .replace(/\{\{ISSUER\}\}/g, getActiveIssuer())
-      .replace(/\{\{CLIENT_ID\}\}/g, state.clientId)
-      .replace(/\{\{REDIRECT_URI\}\}/g, state.redirectUri)
-      .replace(/\{\{SCOPE\}\}/g, state.scope);
+      .replace(/\{\{CLIENT_ID\}\}/g, getActiveClientId())
+      .replace(/\{\{REDIRECT_URI\}\}/g, getActiveRedirectUri())
+      .replace(/\{\{SCOPE\}\}/g, getActiveScope());
   }
 
   function renderSdksWorkspace(host) {
@@ -1363,9 +1405,9 @@
     state.lastProtocolError = '';
     try {
       state.authCode = state.virtualOp.issueAuthorizationCode({
-        clientId: state.clientId,
-        redirectUri: state.redirectUri,
-        scope: state.scope,
+        clientId: getActiveClientId(),
+        redirectUri: getActiveRedirectUri(),
+        scope: getActiveScope(),
         codeChallenge: state.challenge,
         codeChallengeMethod: 'S256',
         nonce: state.nonce,
@@ -1391,8 +1433,8 @@
       if (state.providerMode === 'virtual') {
         tokenData = await state.virtualOp.exchangeAuthorizationCode({
           code: state.authCode.trim(),
-          redirectUri: state.redirectUri,
-          clientId: state.clientId,
+          redirectUri: getActiveRedirectUri(),
+          clientId: getActiveClientId(),
           codeVerifier: sentVerifier
         });
         state.userInfo = state.virtualOp.getUserInfo(tokenData.access_token);
@@ -1404,8 +1446,8 @@
         // Pure Public PKCE Client: grant_type + client_id + redirect_uri + code + code_verifier (NO client_secret)
         const params = {
           grant_type: 'authorization_code',
-          client_id: state.clientId,
-          redirect_uri: state.redirectUri,
+          client_id: getActiveClientId(),
+          redirect_uri: getActiveRedirectUri(),
           code: state.authCode.trim(),
           code_verifier: sentVerifier
         };
@@ -1478,14 +1520,14 @@
       if (state.providerMode === 'virtual') {
         rotatedData = await state.virtualOp.rotateRefreshToken({
           refreshToken: targetRt,
-          clientId: state.clientId
+          clientId: getActiveClientId()
         });
       } else {
         const tokenEndpoint = getTokenEndpoint();
         // Pure Public PKCE Client Refresh: grant_type + client_id + refresh_token (NO client_secret)
         const params = {
           grant_type: 'refresh_token',
-          client_id: state.clientId,
+          client_id: getActiveClientId(),
           refresh_token: targetRt
         };
         const res = await fetch(window.SSKPlatform.resolveApiUrl(req(state.cfg, 'api.token')), {
@@ -1593,6 +1635,17 @@
       const bindKey = target.getAttribute('data-bind');
       if (!bindKey) return;
       state[bindKey] = target.value;
+      if (bindKey === 'externalIssuer') {
+        state.externalDiscovery = null;
+        const epAuth = document.getElementById('oidcEpAuth');
+        const epToken = document.getElementById('oidcEpToken');
+        const epUi = document.getElementById('oidcEpUserInfo');
+        const epJwks = document.getElementById('oidcEpJwks');
+        if (epAuth) epAuth.textContent = getAuthorizationEndpoint();
+        if (epToken) epToken.textContent = getTokenEndpoint() || '—';
+        if (epUi) epUi.textContent = getUserInfoEndpoint() || '—';
+        if (epJwks) epJwks.textContent = getJwksEndpoint();
+      }
       if (['clientId', 'scope', 'redirectUri', 'externalIssuer'].includes(bindKey)) {
         const preview = document.getElementById('oidcAuthUrlPreview');
         if (preview) preview.textContent = buildAuthUrl();
@@ -1615,16 +1668,40 @@
 
       if (act === 'set-provider') {
         state.providerMode = btn.getAttribute('data-provider');
-        if (state.providerMode === 'virtual') {
-          const defaults = req(state.cfg, 'defaults');
-          state.clientId = req(defaults, 'defaultClientId');
-          state.scope = req(defaults, 'defaultScope');
-          state.redirectUri = new URL(
-            window.SSKPlatform.resolveFromRoot(req(defaults, 'callbackRelPath')),
-            window.location.href
-          ).href;
+        if (state.providerMode === 'external' && !state.externalConfigured) {
+          state.externalEditing = true;
         }
         state.lastProtocolError = '';
+        renderActiveWorkspace();
+      } else if (act === 'edit-external-config') {
+        state.externalEditing = true;
+        state.lastProtocolError = '';
+        renderActiveWorkspace();
+      } else if (act === 'cancel-external-edit') {
+        state.externalEditing = false;
+        state.lastProtocolError = '';
+        renderActiveWorkspace();
+      } else if (act === 'save-external-config') {
+        const iss = state.externalIssuer.trim();
+        if (!/^https?:\/\/.+/i.test(iss)) {
+          window.SSKPlatform.toast(t('externalIssuerRequiredToast'), 'error');
+          return;
+        }
+        if (!state.clientId.trim()) {
+          window.SSKPlatform.toast(t('externalClientRequiredToast'), 'error');
+          return;
+        }
+        state.lastProtocolError = '';
+        if (!state.externalDiscovery) {
+          try {
+            const disc = await fetchExternalDiscovery(iss);
+            if (disc) {
+              state.externalDiscovery = disc.configuration;
+            }
+          } catch (_) {}
+        }
+        state.externalConfigured = true;
+        state.externalEditing = false;
         renderActiveWorkspace();
       } else if (act === 'reset-flow') {
         await resetFullFlow();
@@ -1815,12 +1892,18 @@
       state.activeMode = null;
       state.providerMode = req(defaults, 'providerMode');
       state.virtualIssuer = `${window.location.origin}${req(defaults, 'virtualIssuerPath')}`;
-      state.clientId = req(defaults, 'defaultClientId');
-      state.scope = req(defaults, 'defaultScope');
-      state.redirectUri = new URL(
+      const defaultCid = req(defaults, 'defaultClientId');
+      const defaultScp = req(defaults, 'defaultScope');
+      const defaultRedir = new URL(
         window.SSKPlatform.resolveFromRoot(req(defaults, 'callbackRelPath')),
         window.location.href
       ).href;
+      state.virtualClientId = defaultCid;
+      state.virtualScope = defaultScp;
+      state.virtualRedirectUri = defaultRedir;
+      state.clientId = defaultCid;
+      state.scope = defaultScp;
+      state.redirectUri = defaultRedir;
       state.selectedPersonaSub = req(defaults, 'defaultPersonaId');
       state.sdkCategory = req(defaults, 'defaultSdkCategory');
       state.selectedSdkId = null;
