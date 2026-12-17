@@ -7,7 +7,6 @@
     "defaultScope": "openid profile email offline_access",
     "defaultPersonaId": "usr_saleh_admin",
     "defaultSdkCategory": "all",
-    "defaultSdkId": "mobile-flutter-appauth",
     "defaultCodeTab": "setup",
     "verifierByteLength": 48,
     "stateByteLength": 20,
@@ -88,6 +87,76 @@
       "meta": {
         "ar": "فحص · توليد · 15 لغة",
         "en": "Validate · Generate · 15 Langs"
+      }
+    }
+  ],
+  "saidCards": [
+    {
+      "id": "single",
+      "code": "SAID-01",
+      "icon": "saidSingle",
+      "title": {
+        "ar": "التحقق الفردي والتحليل",
+        "en": "Single Validator & Breakdown"
+      },
+      "desc": {
+        "ar": "فحص فوري لرقم الهوية أو الإقامة مع تفكيك الخانات العشر.",
+        "en": "Validate a 10-digit ID or Iqama with a visual checksum breakdown."
+      },
+      "meta": {
+        "ar": "10 خانات · ٠-٩",
+        "en": "10 Digits · Live Check"
+      }
+    },
+    {
+      "id": "batch",
+      "code": "SAID-02",
+      "icon": "saidBatch",
+      "title": {
+        "ar": "الفحص الجماعي وتصدير CSV",
+        "en": "Batch Validator & CSV"
+      },
+      "desc": {
+        "ar": "فحص قوائم الأرقام دفعة واحدة وتصدير النتائج إلى CSV.",
+        "en": "Validate multiple IDs in bulk and export results to CSV."
+      },
+      "meta": {
+        "ar": "دفعات · CSV",
+        "en": "Bulk · CSV Export"
+      }
+    },
+    {
+      "id": "gen",
+      "code": "SAID-03",
+      "icon": "saidGen",
+      "title": {
+        "ar": "مولد الهويات الاختبارية",
+        "en": "Test ID Generator"
+      },
+      "desc": {
+        "ar": "توليد أرقام هوية وطنية وإقامة اختبارية صالحة حسابياً.",
+        "en": "Generate valid mock Citizen and Resident IDs for QA testing."
+      },
+      "meta": {
+        "ar": "1 – 50 رقماً",
+        "en": "1 – 50 Mock IDs"
+      }
+    },
+    {
+      "id": "code",
+      "code": "SAID-04",
+      "icon": "saidCode",
+      "title": {
+        "ar": "الخوارزمية وأكواد 15 لغة",
+        "en": "Algorithm & 15 Languages"
+      },
+      "desc": {
+        "ar": "قواعد خوارزمية التدقيق مع أكواد جاهزة بـ 15 لغة برمجة.",
+        "en": "Modified-Luhn rules and copy-ready code in 15 languages."
+      },
+      "meta": {
+        "ar": "15 لغة برمجة",
+        "en": "15 Languages"
       }
     }
   ],
@@ -355,6 +424,8 @@
       "sdkFilterBackend": "الخوادم بنمط Public PKCE (7)",
       "sdkSyncedNotice": "جميع القوالب مضبوطة كعميل عام (Public PKCE بدون سر عميل) ومعبأة تلقائياً بإعدادات المزود الحالية.",
       "certifiedBadge": "معتمد من OpenID",
+      "publicPkceShort": "Public PKCE",
+      "backToSdksLabel": "كل قوالب SDK",
       "specClientType": "نوع العميل",
       "specPkce": "آلية PKCE",
       "specAuthMethod": "مصادقة نقطة /token",
@@ -398,7 +469,7 @@
       "saidSubBatch": "2. الفحص الجماعي وتصدير CSV",
       "saidSubGen": "3. مولد الهويات الاختبارية",
       "saidSubCode": "4. الخوارزمية وأكواد 15 لغة برمجة",
-      "saidRepoBtn": "مستودع GitHub الرسمي",
+      "backToSaidCardsLabel": "كل أدوات الهوية",
 
       "saidSingleTitle": "فاحص الهوية الوطنية السعودية وهوية مقيم (10 خانات)",
       "saidSingleSub": "يدعم الأرقام الإنجليزية والعربية (٠-٩) فوريّاً ويعرض تفكيك خوارزمية Luhn المعدّلة خانةً بخانة.",
@@ -545,6 +616,8 @@
       "sdkFilterBackend": "Backend in Public PKCE Mode (7)",
       "sdkSyncedNotice": "All 14 blueprints are configured strictly as Public PKCE S256 clients (no client_secret) and pre-filled with your active Issuer & Client ID.",
       "certifiedBadge": "OpenID Certified",
+      "publicPkceShort": "Public PKCE",
+      "backToSdksLabel": "All SDK Blueprints",
       "specClientType": "Client Type",
       "specPkce": "PKCE Method",
       "specAuthMethod": "Token Endpoint Auth",
@@ -588,7 +661,7 @@
       "saidSubBatch": "2. Batch Validator & CSV",
       "saidSubGen": "3. Test ID Generator",
       "saidSubCode": "4. Algorithm & 15 Languages",
-      "saidRepoBtn": "Official GitHub Repo",
+      "backToSaidCardsLabel": "All Saudi ID Tools",
 
       "saidSingleTitle": "Saudi National ID & Resident Iqama Validator (10 Digits)",
       "saidSingleSub": "Accepts standard (0-9) and Arabic-Indic (٠-٩) digits in real time with a 10-digit modified-Luhn visual breakdown.",

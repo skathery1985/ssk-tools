@@ -1,7 +1,5 @@
 {
-  "repoUrl": "https://github.com/skathery1985/Saudi-ID-Validator-Demo",
   "defaults": {
-    "activeSubTab": "single",
     "defaultGenType": "1",
     "defaultGenCount": 5,
     "defaultLangId": "js"

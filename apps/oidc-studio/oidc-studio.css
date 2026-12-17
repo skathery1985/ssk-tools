@@ -480,80 +480,53 @@
   margin: 14px 0 12px;
 }
 
-/* ---------- SDK Blueprints Master-Detail Layout ---------- */
-.oidc-sdk-layout {
+/* ---------- SDK Blueprints Card Grid & Sub-Navigation ---------- */
+.oidc-sdk-cards-grid {
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
-@media (max-width: 900px) {
-  .oidc-sdk-layout {
+@media (max-width: 960px) {
+  .oidc-sdk-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .oidc-sdk-cards-grid {
     grid-template-columns: 1fr;
   }
 }
 
-.oidc-sdk-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.oidc-sdk-card-lib {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  flex: 1;
+  word-break: break-word;
 }
 
-@media (max-width: 900px) {
-  .oidc-sdk-list {
-    display: flex;
-    flex-direction: row;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 6px;
-    gap: 8px;
-  }
-  .oidc-sdk-item {
-    min-width: 175px;
-    flex-shrink: 0;
-  }
-}
-
-.oidc-sdk-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: var(--r);
-  border: var(--bw) solid var(--line);
-  background: var(--card);
-  text-align: start;
-  transition: all 0.1s ease;
-}
-
-.oidc-sdk-item:hover {
-  background: var(--sub);
-  border-color: var(--border);
-}
-
-.oidc-sdk-item.active {
-  background: var(--pri-soft);
-  border-color: var(--border);
-  box-shadow: 2px 2px 0px var(--border);
-}
-
-.oidc-sdk-item-top {
+.oidc-sub-backbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.oidc-back-inline {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
 
-.oidc-sdk-item strong {
-  font-size: 13.5px;
-  font-weight: 800;
-}
-
-.oidc-sdk-item small {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
+.oidc-back-inline svg {
+  width: 15px;
+  height: 15px;
 }
 
 .oidc-spec-box {

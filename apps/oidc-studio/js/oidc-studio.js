@@ -25,7 +25,14 @@
     flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
     sdks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
     tools: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
-    saudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>'
+    saudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>',
+    sdk_mobile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+    sdk_spa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="9" y1="6.5" x2="9.01" y2="6.5"/></svg>',
+    sdk_backend: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="1.5"/><rect x="2" y="14" width="20" height="7" rx="1.5"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/></svg>',
+    saidSingle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><rect x="3" y="4" width="18" height="16" rx="2"/></svg>',
+    saidBatch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
+    saidGen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
+    saidCode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>'
   };
 
   const state = {
@@ -336,7 +343,7 @@
     `).join('');
   }
 
-  function openModuleView(modId, updateHash) {
+  function openModuleView(modId, updateHash, preserveSub) {
     const modules = req(state.cfg, 'modules');
     const mod = modules.find((m) => m.id === modId);
     if (!mod) {
@@ -344,6 +351,10 @@
       return;
     }
     state.activeMode = mod.id;
+    if (!preserveSub) {
+      if (mod.id === 'sdks') state.selectedSdkId = null;
+      if (mod.id === 'saudi-id') state.saidSubTab = null;
+    }
     if (updateHash && window.location.hash !== `#${mod.id}`) {
       history.pushState(null, '', `#${mod.id}`);
     }
@@ -355,7 +366,9 @@
     document.getElementById('oidcTvDesc').textContent = loc(mod.desc);
 
     renderActiveWorkspace();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!preserveSub) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   function closeModuleView(updateHash) {
@@ -786,93 +799,113 @@
       ? state.sdks
       : state.sdks.filter((item) => item.category === state.sdkCategory);
 
-    let activeSdk = filtered.find((s) => s.id === state.selectedSdkId);
+    const activeSdk = state.selectedSdkId
+      ? state.sdks.find((s) => s.id === state.selectedSdkId)
+      : null;
+
     if (!activeSdk) {
-      activeSdk = filtered[0];
-      state.selectedSdkId = activeSdk.id;
+      state.selectedSdkId = null;
+      const arrowIcon = window.SSKPlatform.getIcon('arrow');
+
+      host.innerHTML = `
+        <section class="oidc-card">
+          <div class="oidc-card-head" style="margin-bottom:0; padding-bottom:0; border-bottom:0;">
+            <div class="oidc-row-actions">
+              <button type="button" class="chip ${state.sdkCategory === 'all' ? 'on' : ''}" data-act="filter-sdk" data-cat="all">${esc(t('sdkFilterAll'))}</button>
+              <button type="button" class="chip ${state.sdkCategory === 'mobile' ? 'on' : ''}" data-act="filter-sdk" data-cat="mobile">${esc(t('sdkFilterMobile'))}</button>
+              <button type="button" class="chip ${state.sdkCategory === 'spa' ? 'on' : ''}" data-act="filter-sdk" data-cat="spa">${esc(t('sdkFilterSpa'))}</button>
+              <button type="button" class="chip ${state.sdkCategory === 'backend' ? 'on' : ''}" data-act="filter-sdk" data-cat="backend">${esc(t('sdkFilterBackend'))}</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="oidc-sdk-cards-grid">
+          ${filtered.map((sdk) => {
+            const catIconKey = `sdk_${sdk.category}`;
+            const catIcon = MODULE_ICONS[catIconKey] || MODULE_ICONS.sdks;
+            return `
+              <button type="button" class="oidc-mod-card" data-act="select-sdk" data-id="${esc(sdk.id)}">
+                <div class="oidc-mod-top">
+                  <div class="ic">${catIcon}</div>
+                  <span class="ssk-tag" dir="ltr">${esc(sdk.language)}</span>
+                </div>
+                <h3>${esc(sdk.shortName)}</h3>
+                <p class="oidc-sdk-card-lib" dir="ltr">${esc(sdk.libName)}</p>
+                <div class="oidc-mod-foot">
+                  <span class="ssk-code-pill">${esc(sdk.certified ? t('certifiedBadge') : t('publicPkceShort'))}</span>
+                  <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      return;
     }
 
     const activeCode = interpolateSnippet(req(activeSdk, `code.${state.selectedCodeTab}`));
 
     host.innerHTML = `
-      <section class="oidc-card">
-        <div class="oidc-card-head" style="margin-bottom:0; padding-bottom:0; border-bottom:0;">
-          <div class="oidc-row-actions">
-            <button type="button" class="chip ${state.sdkCategory === 'all' ? 'on' : ''}" data-act="filter-sdk" data-cat="all">${esc(t('sdkFilterAll'))}</button>
-            <button type="button" class="chip ${state.sdkCategory === 'mobile' ? 'on' : ''}" data-act="filter-sdk" data-cat="mobile">${esc(t('sdkFilterMobile'))}</button>
-            <button type="button" class="chip ${state.sdkCategory === 'spa' ? 'on' : ''}" data-act="filter-sdk" data-cat="spa">${esc(t('sdkFilterSpa'))}</button>
-            <button type="button" class="chip ${state.sdkCategory === 'backend' ? 'on' : ''}" data-act="filter-sdk" data-cat="backend">${esc(t('sdkFilterBackend'))}</button>
-          </div>
-          <span class="oidc-muted">${esc(t('sdkSyncedNotice'))}</span>
-        </div>
-      </section>
-
-      <div class="oidc-sdk-layout">
-        <aside class="oidc-sdk-list">
-          ${filtered.map((sdk) => `
-            <button type="button" class="oidc-sdk-item ${sdk.id === activeSdk.id ? 'active' : ''}" data-act="select-sdk" data-id="${esc(sdk.id)}">
-              <div class="oidc-sdk-item-top">
-                <strong>${esc(sdk.shortName)}</strong>
-                <span class="ssk-code-pill">${esc(sdk.language)}</span>
-              </div>
-              <small dir="ltr">${esc(sdk.libName)}</small>
-            </button>
-          `).join('')}
-        </aside>
-
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <div class="oidc-card-title">
-                <h2>${esc(activeSdk.shortName)} — <span dir="ltr">${esc(activeSdk.libName)}</span></h2>
-                ${activeSdk.certified ? `<span class="oidc-status-pill ok">${esc(t('certifiedBadge'))}</span>` : ''}
-              </div>
-              <p class="oidc-sub">${esc(loc(activeSdk.summary))}</p>
-            </div>
-            <a class="ssk-btn ssk-btn-sm" href="${esc(activeSdk.repoUrl)}" target="_blank" rel="noopener">
-              ${esc(t('docsLinkLabel'))} ↗
-            </a>
-          </div>
-
-          <div class="oidc-grid-4" style="margin-bottom:14px;">
-            <div class="oidc-spec-box">
-              <span>${esc(t('specClientType'))}</span>
-              <strong dir="ltr">${esc(activeSdk.specs.clientType)}</strong>
-            </div>
-            <div class="oidc-spec-box">
-              <span>${esc(t('specPkce'))}</span>
-              <strong dir="ltr">${esc(activeSdk.specs.pkce)}</strong>
-            </div>
-            <div class="oidc-spec-box">
-              <span>${esc(t('specAuthMethod'))}</span>
-              <strong dir="ltr">${esc(activeSdk.specs.authMethod)}</strong>
-            </div>
-            <div class="oidc-spec-box">
-              <span>${esc(t('specStorage'))}</span>
-              <strong dir="ltr">${esc(activeSdk.specs.storage)}</strong>
-            </div>
-          </div>
-
-          <div class="oidc-kv-box" style="margin-bottom:12px;">
-            <div class="oidc-kv-head">
-              <span>${esc(t('installLabel'))}</span>
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-sdk-install">${esc(t('copyBtn'))}</button>
-            </div>
-            <div class="oidc-mono-val" dir="ltr">${esc(activeSdk.installCmd)}</div>
-          </div>
-
-          <div class="oidc-code-bar">
-            <div class="oidc-row-actions">
-              <button type="button" class="chip ${state.selectedCodeTab === 'setup' ? 'on' : ''}" data-act="set-code-tab" data-tab="setup">${esc(t('codeTabSetup'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'auth' ? 'on' : ''}" data-act="set-code-tab" data-tab="auth">${esc(t('codeTabAuth'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'userinfo' ? 'on' : ''}" data-act="set-code-tab" data-tab="userinfo">${esc(t('codeTabUserInfo'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'refresh' ? 'on' : ''}" data-act="set-code-tab" data-tab="refresh">${esc(t('codeTabRefresh'))}</button>
-            </div>
-            <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="copy-sdk-code">${esc(t('copyBtn'))}</button>
-          </div>
-          <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeCode)}</code></pre>
-        </section>
+      <div class="oidc-sub-backbar">
+        <button type="button" class="ssk-btn ssk-btn-sm oidc-back-inline" data-act="back-to-sdks">
+          <svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>${esc(t('backToSdksLabel'))}</span>
+        </button>
+        <span class="ssk-tag" dir="ltr">${esc(activeSdk.language)}</span>
       </div>
+
+      <section class="oidc-card" style="margin-bottom:0;">
+        <div class="oidc-card-head">
+          <div>
+            <div class="oidc-card-title">
+              <h2>${esc(activeSdk.shortName)} — <span dir="ltr">${esc(activeSdk.libName)}</span></h2>
+              ${activeSdk.certified ? `<span class="oidc-status-pill ok">${esc(t('certifiedBadge'))}</span>` : ''}
+            </div>
+            <p class="oidc-sub">${esc(loc(activeSdk.summary))}</p>
+          </div>
+          <a class="ssk-btn ssk-btn-sm" href="${esc(activeSdk.repoUrl)}" target="_blank" rel="noopener">
+            ${esc(t('docsLinkLabel'))} ↗
+          </a>
+        </div>
+
+        <div class="oidc-grid-4" style="margin-bottom:14px;">
+          <div class="oidc-spec-box">
+            <span>${esc(t('specClientType'))}</span>
+            <strong dir="ltr">${esc(activeSdk.specs.clientType)}</strong>
+          </div>
+          <div class="oidc-spec-box">
+            <span>${esc(t('specPkce'))}</span>
+            <strong dir="ltr">${esc(activeSdk.specs.pkce)}</strong>
+          </div>
+          <div class="oidc-spec-box">
+            <span>${esc(t('specAuthMethod'))}</span>
+            <strong dir="ltr">${esc(activeSdk.specs.authMethod)}</strong>
+          </div>
+          <div class="oidc-spec-box">
+            <span>${esc(t('specStorage'))}</span>
+            <strong dir="ltr">${esc(activeSdk.specs.storage)}</strong>
+          </div>
+        </div>
+
+        <div class="oidc-kv-box" style="margin-bottom:12px;">
+          <div class="oidc-kv-head">
+            <span>${esc(t('installLabel'))}</span>
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-sdk-install">${esc(t('copyBtn'))}</button>
+          </div>
+          <div class="oidc-mono-val" dir="ltr">${esc(activeSdk.installCmd)}</div>
+        </div>
+
+        <div class="oidc-code-bar">
+          <div class="oidc-row-actions">
+            <button type="button" class="chip ${state.selectedCodeTab === 'setup' ? 'on' : ''}" data-act="set-code-tab" data-tab="setup">${esc(t('codeTabSetup'))}</button>
+            <button type="button" class="chip ${state.selectedCodeTab === 'auth' ? 'on' : ''}" data-act="set-code-tab" data-tab="auth">${esc(t('codeTabAuth'))}</button>
+            <button type="button" class="chip ${state.selectedCodeTab === 'userinfo' ? 'on' : ''}" data-act="set-code-tab" data-tab="userinfo">${esc(t('codeTabUserInfo'))}</button>
+            <button type="button" class="chip ${state.selectedCodeTab === 'refresh' ? 'on' : ''}" data-act="set-code-tab" data-tab="refresh">${esc(t('codeTabRefresh'))}</button>
+          </div>
+          <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="copy-sdk-code">${esc(t('copyBtn'))}</button>
+        </div>
+        <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeCode)}</code></pre>
+      </section>
     `;
   }
 
@@ -1245,32 +1278,54 @@
   }
 
   function renderSaudiIdWorkspace(host) {
-    const repoUrl = req(state.saidCatalog, 'repoUrl');
+    const saidCards = req(state.cfg, 'saidCards');
+    const activeCard = state.saidSubTab
+      ? saidCards.find((c) => c.id === state.saidSubTab)
+      : null;
+
+    if (!activeCard) {
+      state.saidSubTab = null;
+      const arrowIcon = window.SSKPlatform.getIcon('arrow');
+      host.innerHTML = `
+        <div class="oidc-cards-grid">
+          ${saidCards.map((card) => `
+            <button type="button" class="oidc-mod-card" data-act="said-subtab" data-sub="${esc(card.id)}">
+              <div class="oidc-mod-top">
+                <div class="ic">${req(MODULE_ICONS, card.icon)}</div>
+                <span class="ssk-tag" dir="ltr">${esc(card.code)}</span>
+              </div>
+              <h3>${esc(loc(card.title))}</h3>
+              <p>${esc(loc(card.desc))}</p>
+              <div class="oidc-mod-foot">
+                <span class="ssk-code-pill">${esc(loc(card.meta))}</span>
+                <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      return;
+    }
+
     let subHtml = '';
-    if (state.saidSubTab === 'batch') {
+    if (activeCard.id === 'batch') {
       subHtml = renderSaudiIdBatchView();
-    } else if (state.saidSubTab === 'gen') {
+    } else if (activeCard.id === 'gen') {
       subHtml = renderSaudiIdGeneratorView();
-    } else if (state.saidSubTab === 'code') {
+    } else if (activeCard.id === 'code') {
       subHtml = renderSaudiIdCodeView();
     } else {
       subHtml = renderSaudiIdSingleView();
     }
 
     host.innerHTML = `
-      <section class="oidc-card">
-        <div class="oidc-card-head" style="margin-bottom:0; padding-bottom:0; border-bottom:0;">
-          <div class="oidc-row-actions">
-            <button type="button" class="chip ${state.saidSubTab === 'single' ? 'on' : ''}" data-act="said-subtab" data-sub="single">${esc(t('saidSubSingle'))}</button>
-            <button type="button" class="chip ${state.saidSubTab === 'batch' ? 'on' : ''}" data-act="said-subtab" data-sub="batch">${esc(t('saidSubBatch'))}</button>
-            <button type="button" class="chip ${state.saidSubTab === 'gen' ? 'on' : ''}" data-act="said-subtab" data-sub="gen">${esc(t('saidSubGen'))}</button>
-            <button type="button" class="chip ${state.saidSubTab === 'code' ? 'on' : ''}" data-act="said-subtab" data-sub="code">${esc(t('saidSubCode'))}</button>
-          </div>
-          <a class="ssk-btn ssk-btn-sm" href="${esc(repoUrl)}" target="_blank" rel="noopener">
-            ${esc(t('saidRepoBtn'))} ↗
-          </a>
-        </div>
-      </section>
+      <div class="oidc-sub-backbar">
+        <button type="button" class="ssk-btn ssk-btn-sm oidc-back-inline" data-act="back-to-said-cards">
+          <svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>${esc(t('backToSaidCardsLabel'))}</span>
+        </button>
+        <span class="ssk-tag" dir="ltr">${esc(activeCard.code)}</span>
+      </div>
       ${subHtml}
     `;
 
@@ -1533,6 +1588,18 @@
     });
 
     document.getElementById('oidcBackBtn').addEventListener('click', () => {
+      if (state.activeMode === 'sdks' && state.selectedSdkId) {
+        state.selectedSdkId = null;
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (state.activeMode === 'saudi-id' && state.saidSubTab) {
+        state.saidSubTab = null;
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       closeModuleView(true);
     });
 
@@ -1623,9 +1690,14 @@
         await copyText(JSON.stringify(state.tokenResponse, null, 2));
       } else if (act === 'filter-sdk') {
         state.sdkCategory = btn.getAttribute('data-cat');
+        state.selectedSdkId = null;
         renderActiveWorkspace();
       } else if (act === 'select-sdk') {
         state.selectedSdkId = btn.getAttribute('data-id');
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (act === 'back-to-sdks') {
+        state.selectedSdkId = null;
         renderActiveWorkspace();
       } else if (act === 'set-code-tab') {
         state.selectedCodeTab = btn.getAttribute('data-tab');
@@ -1670,6 +1742,10 @@
         renderActiveWorkspace();
       } else if (act === 'said-subtab') {
         state.saidSubTab = btn.getAttribute('data-sub');
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (act === 'back-to-said-cards') {
+        state.saidSubTab = null;
         renderActiveWorkspace();
       } else if (act === 'said-sample') {
         state.saidSingleInput = generateValidSaudiId(btn.getAttribute('data-type'));
@@ -1757,11 +1833,11 @@
       ).href;
       state.selectedPersonaSub = req(defaults, 'defaultPersonaId');
       state.sdkCategory = req(defaults, 'defaultSdkCategory');
-      state.selectedSdkId = req(defaults, 'defaultSdkId');
+      state.selectedSdkId = null;
       state.selectedCodeTab = req(defaults, 'defaultCodeTab');
 
       const saidDefaults = req(saidCatalog, 'defaults');
-      state.saidSubTab = req(saidDefaults, 'activeSubTab');
+      state.saidSubTab = null;
       state.saidGenType = req(saidDefaults, 'defaultGenType');
       state.saidGenCount = req(saidDefaults, 'defaultGenCount');
       state.saidSelectedLangId = req(saidDefaults, 'defaultLangId');
@@ -1809,7 +1885,7 @@
         applyStaticTranslations();
         renderCardsGrid();
         if (state.activeMode) {
-          openModuleView(state.activeMode, false);
+          openModuleView(state.activeMode, false, true);
         }
       });
 
