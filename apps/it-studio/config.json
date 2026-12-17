@@ -13,99 +13,99 @@
       "cat": "web",
       "icon": "qr",
       "badge": "SVG/PNG",
-      "name": { "ar": "استوديو رموز QR", "en": "QR Code Studio" },
-      "desc": { "ar": "إنشاء وتخصيص رموز QR بأشكال وتدرجات وشعارات مدمجة وتصدير طباعي SVG و PNG.", "en": "Generate and customize QR codes with custom geometry, gradients, embedded logos, and SVG/PNG export." }
+      "name": { "ar": "صانع رموز QR", "en": "QR Code Studio" },
+      "desc": { "ar": "إنشاء وتخصيص رموز QR مع الشعارات وتصدير SVG و PNG.", "en": "Create custom QR codes with logos, colors, and SVG/PNG export." }
     },
     {
       "id": "hash-text",
       "cat": "crypto",
       "icon": "hash",
-      "name": { "ar": "تجزئة النصوص (Hash Text)", "en": "Hash Text" },
-      "desc": { "ar": "حساب بصمات MD5 و SHA1 و SHA256 و SHA224 و SHA512 و SHA384 و SHA3 و RIPEMD160 بترميزات متعددة.", "en": "Digest text with MD5, SHA1, SHA256, SHA224, SHA512, SHA384, SHA3, and RIPEMD160 in Hex, Base64, or Binary." }
+      "name": { "ar": "تجزئة النصوص (Hash)", "en": "Hash Text" },
+      "desc": { "ar": "حساب MD5 و SHA1 و SHA256 و SHA512 و SHA3 و RIPEMD160.", "en": "Compute MD5, SHA1, SHA256, SHA512, SHA3, and RIPEMD160 digests." }
     },
     {
       "id": "uuid-generator",
       "cat": "crypto",
       "icon": "uuid",
-      "name": { "ar": "مولد معرّفات UUID", "en": "UUIDs Generator" },
-      "desc": { "ar": "توليد معرّفات فريدة بإصدارات NIL و v1 و v3 و v4 و v5 و v7 بكميات وتنسيقات مخصصة.", "en": "Generate bulk UUIDs across NIL, v1, v3 (MD5), v4 (Random), v5 (SHA-1), and v7 (Sortable Epoch) versions." }
+      "name": { "ar": "مولد UUID", "en": "UUID Generator" },
+      "desc": { "ar": "توليد معرّفات UUID بإصدارات v1 و v3 و v4 و v5 و v7.", "en": "Generate bulk UUIDs across NIL, v1, v3, v4, v5, and v7." }
     },
     {
       "id": "encryption",
       "cat": "crypto",
       "icon": "lock",
-      "name": { "ar": "تشفير وفك تشفير النصوص", "en": "Encrypt / Decrypt Text" },
-      "desc": { "ar": "تشفير وفك تشفير النصوص بمفتاح سري باستخدام خوارزميات AES و TripleDES و Rabbit و RC4.", "en": "Encrypt and decrypt text strings using symmetric ciphers: AES, TripleDES, Rabbit, and RC4." }
+      "name": { "ar": "تشفير وفك تشفير نص", "en": "Encrypt / Decrypt" },
+      "desc": { "ar": "تشفير وفك تشفير النصوص عبر AES و TripleDES و Rabbit و RC4.", "en": "Encrypt and decrypt text with AES, TripleDES, Rabbit, or RC4." }
     },
     {
       "id": "hmac-generator",
       "cat": "crypto",
       "icon": "key",
-      "name": { "ar": "مولد تواقيع HMAC", "en": "HMAC Generator" },
-      "desc": { "ar": "إنشاء رمز مصادقة الرسائل المشفر (HMAC) بمفتاح سري ودوال تجزئة وترميزات متعددة.", "en": "Compute keyed-hash message authentication codes (HMAC) with MD5, SHA1, SHA2, SHA3, or RIPEMD160." }
+      "name": { "ar": "مولد HMAC", "en": "HMAC Generator" },
+      "desc": { "ar": "إنشاء توقيع HMAC بمفتاح سري ودوال تجزئة متعددة.", "en": "Generate keyed HMAC signatures with MD5, SHA, or RIPEMD160." }
     },
     {
       "id": "date-converter",
       "cat": "converters",
       "icon": "clock",
-      "name": { "ar": "محول التاريخ والوقت", "en": "Date-Time Converter" },
-      "desc": { "ar": "تحويل فوري للتواريخ والطوابع الزمنية بين ISO 8601 و Unix و RFC و UTC و Mongo ObjectID و Excel.", "en": "Convert dates and timestamps across ISO 8601, ISO 9075, RFC 3339/7231, Unix, UTC, Mongo ObjectID, and Excel." }
+      "name": { "ar": "محول التاريخ والوقت", "en": "Date Converter" },
+      "desc": { "ar": "تحويل فوري بين ISO و Unix و UTC والهجري و ObjectID.", "en": "Convert between ISO, Unix, UTC, RFC, Hijri, and ObjectID." }
     },
     {
       "id": "base64-converter",
       "cat": "converters",
       "icon": "base64",
-      "name": { "ar": "محول Base64 (نصوص وملفات)", "en": "Base64 String & File Converter" },
-      "desc": { "ar": "ترميز وفك ترميز النصوص والملفات والصور بصيغة Base64 و Data URI في صفحة موحدة.", "en": "Encode and decode both UTF-8 strings and binary files/images to and from Base64 & Data URIs in one page." }
+      "name": { "ar": "محول Base64", "en": "Base64 Converter" },
+      "desc": { "ar": "ترميز وفك ترميز النصوص والملفات بصيغة Base64.", "en": "Encode and decode strings or files to and from Base64." }
     },
     {
       "id": "text-to-unicode",
       "cat": "converters",
       "icon": "unicode",
-      "name": { "ar": "محول النص و Unicode", "en": "Text to Unicode" },
-      "desc": { "ar": "تحويل النصوص العربية والإنجليزية والرموز إلى كيانات Unicode ورموز U+XXXX والعكس.", "en": "Parse text into Unicode HTML entities, \\uXXXX escapes, and U+XXXX code points—and decode Unicode back to text." }
+      "name": { "ar": "النص و Unicode", "en": "Text ↔ Unicode" },
+      "desc": { "ar": "تحويل النص إلى رموز Unicode والعكس.", "en": "Convert text to Unicode escapes/code points and back." }
     },
     {
       "id": "url-encoder",
       "cat": "web",
       "icon": "link",
-      "name": { "ar": "ترميز وفك روابط URL", "en": "URL Encoder / Decoder" },
-      "desc": { "ar": "ترميز وفك ترميز النصوص بصيغة URL مع محلل تفصيلي لمكونات ومعاملات الرابط.", "en": "Encode or decode URL-formatted strings (component or full URI) and inspect parsed query parameters." }
+      "name": { "ar": "ترميز روابط URL", "en": "URL Encoder / Decoder" },
+      "desc": { "ar": "ترميز وفك روابط URL مع تحليل معاملات الرابط.", "en": "Encode/decode URLs and inspect query parameters." }
     },
     {
       "id": "html-entities",
       "cat": "web",
       "icon": "code",
-      "name": { "ar": "ترميز كيانات HTML", "en": "Escape HTML Entities" },
-      "desc": { "ar": "تحويل المحارف الخاصة إلى كيانات HTML آمنة (&lt; &gt; &amp; &quot;) وفك ترميزها فوراً.", "en": "Escape special characters into HTML entities or unescape encoded HTML entities back to raw characters." }
+      "name": { "ar": "كيانات HTML", "en": "HTML Entities" },
+      "desc": { "ar": "تحويل المحارف الخاصة إلى كيانات HTML وفكها.", "en": "Escape and unescape HTML special character entities." }
     },
     {
       "id": "device-info",
       "cat": "web",
       "icon": "device",
-      "name": { "ar": "معلومات الجهاز ومحلل User-Agent", "en": "Device Info & User-Agent Parser" },
-      "desc": { "ar": "تفاصيل الشاشة، المعالج، الذاكرة، كرت الشاشة، الشبكة، ومحلل تفاعلي لسلاسل User-Agent في صفحة واحدة.", "en": "Live screen, viewport, GPU, CPU, memory, network diagnostics, plus an interactive User-Agent string parser." }
+      "name": { "ar": "معلومات الجهاز و User-Agent", "en": "Device & User-Agent" },
+      "desc": { "ar": "تفاصيل الشاشة والمعالج والشبكة ومحلل User-Agent.", "en": "Screen, hardware, network details, and User-Agent parser." }
     },
     {
       "id": "jwt-parser",
       "cat": "crypto",
       "icon": "jwt",
-      "name": { "ar": "محلل وفاحص رموز JWT", "en": "JWT Parser & Verifier" },
-      "desc": { "ar": "فك وعرض ترويسة وحمولة وتوقيع رموز JWT مع حالة الصلاحية والتحقق من التوقيع السري.", "en": "Decode JWT header, payload claims, timestamps, expiration status, and verify HMAC signatures locally." }
+      "name": { "ar": "فاحص رموز JWT", "en": "JWT Parser" },
+      "desc": { "ar": "فك ترويسة وحمولة JWT والتحقق من الصلاحية والتوقيع.", "en": "Decode JWT claims, check expiry, and verify HMAC signatures." }
     },
     {
       "id": "diff-checker",
       "cat": "dev",
       "icon": "diff",
-      "name": { "ar": "مقارنة الفروقات بين النصوص", "en": "String Diff Checker" },
-      "desc": { "ar": "مقارنة نصين جنباً إلى جنب أو مدمجين مع إبراز الإضافات والحذف على مستوى السطر والكلمة والحرف.", "en": "Compare two texts side-by-side or inline with line, word, and character-level addition/removal highlighting." }
+      "name": { "ar": "مقارنة النصوص", "en": "Text Diff Checker" },
+      "desc": { "ar": "مقارنة نصين وإبراز الفروقات على مستوى الحرف والكلمة.", "en": "Compare two texts with character, word, or line highlights." }
     },
     {
       "id": "json-studio",
       "cat": "dev",
       "icon": "json",
-      "name": { "ar": "تنسيق وضغط JSON", "en": "JSON Prettify & Minify" },
-      "desc": { "ar": "تنسيق وترتيب مفاتيح JSON، ضغط الحجم في سطر واحد (Minify)، وفحص الأخطاء النحوية بدقة.", "en": "Prettify, format, sort keys, validate syntax with exact line/column pinpointing, and minify JSON in one page." }
+      "name": { "ar": "تنسيق وضغط JSON", "en": "JSON Formatter" },
+      "desc": { "ar": "تنسيق وترتيب وضغط وفحص أخطاء JSON.", "en": "Prettify, minify, sort keys, and validate JSON." }
     }
   ],
   "cryptoOptions": {
@@ -261,9 +261,8 @@
     ],
     "i18n": {
       "ar": {
-        "sec1Title": "01. نوع المحتوى والبيانات",
-        "sec1Desc": "حدد نوع البيانات المراد تشفيرها داخل الرمز",
-        "lblUrl": "الرابط الموجه (URL)",
+        "sec1Title": "01. المحتوى",
+        "lblUrl": "الرابط (URL)",
         "lblText": "النص المراد عرضه عند المسح",
         "lblWifiSsid": "اسم الشبكة (SSID)",
         "lblWifiPass": "كلمة المرور",
@@ -276,11 +275,9 @@
         "lblCardOrg": "الجهة / الشركة",
         "lblCardPhone": "رقم التواصل",
         "lblCardUrl": "الموقع الإلكتروني",
-        "sec2Title": "02. قوالب الهوية والألوان الجاهزة",
-        "sec2Desc": "اختر قالباً جاهزاً لتطبيق التنسيق اللوني والهندسي فوراً",
-        "sec3Title": "03. هندسة النقاط والزوايا والألوان",
-        "sec3Desc": "تحكم دقيق بشكل النقاط الداخلية، إطارات العيون، الخلفية، وتصحيح الأخطاء",
-        "subBodyDots": "النقاط الداخلية والتلوين",
+        "sec2Title": "02. القوالب الجاهزة",
+        "sec3Title": "03. الشكل والألوان",
+        "subBodyDots": "النقاط والتلوين",
         "lblDotStyle": "شكل النقاط الداخلية",
         "lblColorMode": "نمط التلوين",
         "lblPrimaryColor": "اللون الأساسي",
@@ -295,20 +292,17 @@
         "lblMargin": "الهامش الخارجي الواقي",
         "lblErrorLevel": "مستوى تصحيح الأخطاء",
         "unitPx": "بكسل",
-        "sec4Title": "04. دمج الشعار والأيقونات في المنتصف",
-        "sec4Desc": "ارفع شعاراً خاصاً أو اختر أيقونة جاهزة مع تفريغ تلقائي للنقاط خلفها",
-        "lblUploadLogo": "رفع شعار مخصص (PNG / JPG / SVG)",
-        "dropLogoTitle": "اسحب ملف الشعار هنا أو انقر للاختيار",
-        "dropLogoSub": "يتم تفريغ النقاط خلف الشعار تلقائياً لضمان دقة المسح",
-        "btnRemoveLogo": "إزالة الشعار",
-        "lblSocialLogos": "أو اختر أيقونة منصة جاهزة",
-        "lblLogoSize": "حجم الشعار النسبي",
-        "lblLogoMargin": "المسافة الآمنة حول الشعار",
-        "previewBadge": "معاينة حية مباشرة",
-        "printTip": "نصيحة للطباعة: استخدم صيغة SVG المتجهة للمطبوعات الكبيرة واللوحات لضمان حدة لا نهائية بدون فقدان للجودة.",
-        "lblExportRes": "دقة التصدير (PNG)",
-        "btnDownloadPng": "تنزيل صورة PNG عالية الدقة",
-        "btnDownloadSvg": "تنزيل ملف متجهي SVG للطباعة",
+        "sec4Title": "04. الشعار والأيقونة",
+        "lblUploadLogo": "رفع شعار (PNG / JPG / SVG)",
+        "dropLogoTitle": "اسحب الشعار أو انقر للاختيار",
+        "btnRemoveLogo": "إزالة",
+        "lblSocialLogos": "أيقونات جاهزة",
+        "lblLogoSize": "حجم الشعار",
+        "lblLogoMargin": "هامش الشعار",
+        "previewBadge": "معاينة مباشرة",
+        "lblExportRes": "الدقة (PNG)",
+        "btnDownloadPng": "تنزيل PNG",
+        "btnDownloadSvg": "تنزيل SVG",
         "toastPreset": "تم تطبيق قالب التنسيق بنجاح",
         "toastLogoUp": "تم تضمين الشعار المخصص بنجاح",
         "toastLogoRm": "تمت إزالة الشعار",
@@ -316,9 +310,8 @@
         "toastExport": "جارٍ استخراج وتنزيل رمز QR..."
       },
       "en": {
-        "sec1Title": "01. Payload Type & Content",
-        "sec1Desc": "Choose the payload schema and enter the data to encode",
-        "lblUrl": "Destination URL",
+        "sec1Title": "01. Content",
+        "lblUrl": "URL",
         "lblText": "Plain Text Content",
         "lblWifiSsid": "Network Name (SSID)",
         "lblWifiPass": "Password",
@@ -331,11 +324,9 @@
         "lblCardOrg": "Organization",
         "lblCardPhone": "Phone Number",
         "lblCardUrl": "Website URL",
-        "sec2Title": "02. Curated Style Presets",
-        "sec2Desc": "Apply a ready-made geometric and color preset in one click",
-        "sec3Title": "03. Geometry, Corners & Colors",
-        "sec3Desc": "Fine-tune body dot shapes, finder eye corners, quiet zone, and error resilience",
-        "subBodyDots": "Body Dots & Color Mode",
+        "sec2Title": "02. Presets",
+        "sec3Title": "03. Style & Colors",
+        "subBodyDots": "Dots & Fill",
         "lblDotStyle": "Body Dot Pattern",
         "lblColorMode": "Fill Mode",
         "lblPrimaryColor": "Primary Color",
@@ -350,20 +341,17 @@
         "lblMargin": "Outer Quiet Zone",
         "lblErrorLevel": "Error Correction Level",
         "unitPx": "px",
-        "sec4Title": "04. Center Logo & Brand Icons",
-        "sec4Desc": "Upload a custom brand mark or pick a vector icon with automatic dot clearing",
-        "lblUploadLogo": "Upload Custom Logo (PNG / JPG / SVG)",
-        "dropLogoTitle": "Drop logo file here or click to browse",
-        "dropLogoSub": "Center modules clear automatically for reliable scanning",
-        "btnRemoveLogo": "Remove Logo",
-        "lblSocialLogos": "Or Select a Vector Platform Icon",
-        "lblLogoSize": "Relative Logo Scale",
-        "lblLogoMargin": "Safe Clearance Margin",
-        "previewBadge": "LIVE VECTOR PREVIEW",
-        "printTip": "Print Tip: Export as vector SVG for signage, business cards, and print press workflows for infinite sharpness.",
-        "lblExportRes": "Raster Export Resolution (PNG)",
-        "btnDownloadPng": "Download High-Res PNG",
-        "btnDownloadSvg": "Download Print Vector SVG",
+        "sec4Title": "04. Logo & Icon",
+        "lblUploadLogo": "Upload Logo (PNG / JPG / SVG)",
+        "dropLogoTitle": "Drop logo or click to browse",
+        "btnRemoveLogo": "Remove",
+        "lblSocialLogos": "Platform Icons",
+        "lblLogoSize": "Logo Size",
+        "lblLogoMargin": "Logo Margin",
+        "previewBadge": "LIVE PREVIEW",
+        "lblExportRes": "Resolution (PNG)",
+        "btnDownloadPng": "Download PNG",
+        "btnDownloadSvg": "Download SVG",
         "toastPreset": "Style preset applied",
         "toastLogoUp": "Custom logo embedded",
         "toastLogoRm": "Center logo removed",
@@ -374,52 +362,40 @@
   },
   "i18n": {
     "ar": {
-      "pageTitle": "استوديو تقنية المعلومات والمطورين",
-      "headerCode": "APP-01 // IT & DEV STUDIO",
-      "heroTitle": "أدوات المطورين وتقنية المعلومات في مختبر واحد",
-      "heroSub": "14 أداة هندسية تعمل بالكامل داخل متصفحك بسرعة فائقة وخصوصية تامة — تشمل استوديو QR، التشفير، التحويلات، الشبكة، ومقارنة وتنسيق الأكواد.",
-      "b1": "✓ 14 أداة متخصصة",
-      "b2": "✓ معالجة محلية 100%",
-      "b3": "✓ خصوصية مطلقة",
-      "b4": "✓ بدون إرسال للخادم",
-      "search": "ابحث في 14 أداة تقنية…",
+      "pageTitle": "أدوات المطورين و QR",
+      "headerCode": "APP-01 // IT TOOLS",
+      "heroTitle": "أدوات المطورين و QR",
+      "heroSub": "14 أداة سريعة للتشفير والتحويلات ومقارنة النصوص و JSON.",
+      "search": "ابحث في الأدوات…",
       "all": "الكل",
-      "cat_crypto": "التشفير والأمان",
-      "cat_converters": "التحويلات والترميز",
-      "cat_web": "الويب والشبكة و QR",
-      "cat_dev": "النصوص و JSON",
-      "noResults": "لا توجد أدوات مطابقة لبحثك",
+      "cat_crypto": "تشفير",
+      "cat_converters": "تحويلات",
+      "cat_web": "ويب و QR",
+      "cat_dev": "نصوص و JSON",
+      "noResults": "لا توجد نتائج",
       "copy": "نسخ",
-      "copied": "تم النسخ إلى الحافظة!",
+      "copied": "تم النسخ!",
       "clear": "مسح",
       "download": "تنزيل",
-      "refresh": "توليد جديد",
-      "privT": "معالجة محلية آمنة 100% للبيانات والمفاتيح",
-      "privP": "جميع عمليات التجزئة والتشفير وفك رموز JWT وتحويل الملفات تتم داخل متصفحك مباشرة ولا يتم إرسال أي نص أو مفتاح سري إلى أي خادم."
+      "refresh": "تحديث"
     },
     "en": {
-      "pageTitle": "IT & Developer Studio",
-      "headerCode": "APP-01 // IT & DEV STUDIO",
-      "heroTitle": "Essential IT & Developer Utilities in One Lab",
-      "heroSub": "14 precision browser-native utilities for QR design, cryptography, tokens, encoding, device inspection, text diffing, and JSON formatting.",
-      "b1": "✓ 14 Engineering Tools",
-      "b2": "✓ 100% Client-Side",
-      "b3": "✓ Zero Server Calls",
-      "b4": "✓ Instant Execution",
-      "search": "Search 14 IT & developer tools…",
+      "pageTitle": "IT & Dev Tools",
+      "headerCode": "APP-01 // IT TOOLS",
+      "heroTitle": "IT & Dev Tools",
+      "heroSub": "14 fast tools for QR, crypto, converters, text diff, and JSON.",
+      "search": "Search tools…",
       "all": "All",
-      "cat_crypto": "Crypto & Tokens",
+      "cat_crypto": "Crypto",
       "cat_converters": "Converters",
-      "cat_web": "Web, Device & QR",
+      "cat_web": "Web & QR",
       "cat_dev": "Diff & JSON",
-      "noResults": "No matching utilities found",
+      "noResults": "No matching tools",
       "copy": "Copy",
-      "copied": "Copied to clipboard!",
+      "copied": "Copied!",
       "clear": "Clear",
       "download": "Download",
-      "refresh": "Regenerate",
-      "privT": "100% Local Cryptographic & Token Privacy",
-      "privP": "Every hash, secret key, cipher, JWT token, and Base64 file executes strictly inside your browser memory — zero network requests, zero telemetry."
+      "refresh": "Refresh"
     }
   }
 }

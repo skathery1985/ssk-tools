@@ -218,11 +218,7 @@ defTool({
       body.append(h('div', { class: 'panel' },
         h('div', { class: 'row', style: 'margin-bottom:12px' }, h('b', null, file.name), h('span', { class: 'kbd' }, fmtSize(file.size))),
         h('div', { class: 'lbl', style: 'margin-bottom:6px' }, L('وضع الإصلاح', 'Recovery mode')),
-        mode,
-        h('p', { class: 'kbd', style: 'margin:10px 0 0' }, L(
-          'الوضع التلقائي يعيد بناء فهرس الكائنات مع الحفاظ على النص، وينتقل تلقائياً للصور إذا تعذّر إصلاح البنية.',
-          'Smart Rebuild reconstructs PDF object tables while preserving text, automatically falling back to page rendering if severely damaged.'
-        ))
+        mode
       ));
       body.append(actionBar(L('إصلاح الملف', 'Repair PDF'), async () => {
         let data, usedRaster = false;
@@ -431,11 +427,7 @@ defTool({
       body.append(h('div', { class: 'panel' },
         h('div', { class: 'row', style: 'margin-bottom:12px' }, h('b', null, file.name), h('span', { class: 'kbd' }, t('pages', pdfjs.numPages))),
         h('div', { class: 'lbl', style: 'margin-bottom:6px' }, L('طريقة التحويل', 'Conversion mode')),
-        mode,
-        h('p', { class: 'kbd', style: 'margin:10px 0 0' }, L(
-          '«نص قابل للتعديل» يستخرج النص والفقرات (وإذا كان الملف ممسوحاً ضوئياً يتحول تلقائياً لوضع الصور حتى لا ينتج ملف فارغ).',
-          '"Editable text" extracts paragraphs (automatically falling back to page images on scanned PDFs so you never get a blank file).'
-        ))
+        mode
       ));
       body.append(actionBar(L('تحويل إلى Word', 'Convert to Word'), async () => {
         const N = pdfjs.numPages;

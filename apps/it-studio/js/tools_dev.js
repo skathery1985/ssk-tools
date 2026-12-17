@@ -48,14 +48,14 @@
       <!-- Part A: Interactive User-Agent Parser -->
       <section class="ssk-card" style="margin-bottom:16px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-          <h3 style="margin:0;font-size:17px;font-weight:800">${L('محلل سلسلة User-Agent التفاعلي', 'Interactive User-Agent String Parser')}</h3>
+          <h3 style="margin:0;font-size:17px;font-weight:800">${L('محلل User-Agent', 'User-Agent Parser')}</h3>
           <div style="display:flex;gap:8px">
-            <button type="button" id="uaResetBtn" class="ssk-btn ssk-btn-sm">${svg('refresh')}<span>${L('متصفحي الحالي', 'My Browser UA')}</span></button>
-            <button type="button" id="uaCopyReportBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">${svg('copy')}<span>${L('نسخ التقرير كـ JSON', 'Copy JSON Report')}</span></button>
+            <button type="button" id="uaResetBtn" class="ssk-btn ssk-btn-sm">${svg('refresh')}<span>${L('متصفحي', 'My UA')}</span></button>
+            <button type="button" id="uaCopyReportBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">${svg('copy')}<span>${L('نسخ JSON', 'Copy JSON')}</span></button>
           </div>
         </div>
         <div class="it-field">
-          <label for="uaInput">${L('سلسلة User-Agent (يمكنك تعديلها أو لصق أي سلسلة لفحصها)', 'User-Agent string (editable — paste any UA to inspect)')}</label>
+          <label for="uaInput">${L('سلسلة User-Agent', 'User-Agent string')}</label>
           <textarea id="uaInput" class="it-mono" rows="2">${escapeHtml(devState.uaString)}</textarea>
         </div>
         <div id="uaParsedGrid" class="it-stat-grid"></div>
@@ -64,19 +64,19 @@
       <!-- Part B: Screen & Viewport -->
       <div class="it-two-col" style="margin-bottom:16px">
         <section class="ssk-card">
-          <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('الشاشة، الأبعاد، والعرض (Screen & Viewport)', 'Screen & Live Viewport')}</h3>
+          <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('الشاشة والعرض', 'Screen & Viewport')}</h3>
           <div id="devScreenGrid" class="it-stat-grid"></div>
         </section>
 
         <section class="ssk-card">
-          <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('المعالج، كرت الشاشة، والقدرات (Hardware & GPU)', 'Hardware, GPU & Capabilities')}</h3>
+          <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('العتاد والمعالج', 'Hardware & GPU')}</h3>
           <div id="devHwGrid" class="it-stat-grid"></div>
         </section>
       </div>
 
       <!-- Part C: Network, Locale & Storage -->
       <section class="ssk-card">
-        <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('الشبكة، اللغة، والتوقيت (Network, Locale & Storage)', 'Network, Locale & Storage')}</h3>
+        <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('الشبكة والنظام', 'Network & Locale')}</h3>
         <div id="devNetGrid" class="it-stat-grid"></div>
       </section>
     `;
@@ -341,13 +341,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <select id="dfViewSel" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
-              <option value="split" ${diffState.viewMode === 'split' ? 'selected' : ''}>${L('عرض متجاور (Side-by-Side)', 'Split (Side-by-Side)')}</option>
-              <option value="unified" ${diffState.viewMode === 'unified' ? 'selected' : ''}>${L('عرض مدمج (Unified)', 'Unified (Single Column)')}</option>
+              <option value="split" ${diffState.viewMode === 'split' ? 'selected' : ''}>${L('جنباً إلى جنب', 'Side-by-Side')}</option>
+              <option value="unified" ${diffState.viewMode === 'unified' ? 'selected' : ''}>${L('عمود واحد', 'Unified')}</option>
             </select>
             <select id="dfGranSel" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
-              <option value="chars" ${diffState.granularity === 'chars' ? 'selected' : ''}>${L('دقة الأحرف (Characters)', 'Characters')}</option>
-              <option value="words" ${diffState.granularity === 'words' ? 'selected' : ''}>${L('دقة الكلمات (Words)', 'Words')}</option>
-              <option value="lines" ${diffState.granularity === 'lines' ? 'selected' : ''}>${L('الأسطر فقط (Full Lines)', 'Lines Only')}</option>
+              <option value="chars" ${diffState.granularity === 'chars' ? 'selected' : ''}>${L('أحرف', 'Characters')}</option>
+              <option value="words" ${diffState.granularity === 'words' ? 'selected' : ''}>${L('كلمات', 'Words')}</option>
+              <option value="lines" ${diffState.granularity === 'lines' ? 'selected' : ''}>${L('أسطر', 'Lines')}</option>
             </select>
             <label class="check" style="margin:0;font-size:12.5px">
               <input type="checkbox" id="dfWsChk" ${diffState.ignoreWhitespace ? 'checked' : ''} />
@@ -366,11 +366,11 @@
 
         <div class="it-two-col">
           <div class="it-field" style="margin-bottom:0">
-            <label for="dfLeftIn">${L('النص الأصلي (Original Text)', 'Original Text')}</label>
+            <label for="dfLeftIn">${L('النص الأصلي', 'Original Text')}</label>
             <textarea id="dfLeftIn" class="it-mono" rows="7">${escapeHtml(diffState.left)}</textarea>
           </div>
           <div class="it-field" style="margin-bottom:0">
-            <label for="dfRightIn">${L('النص المعدّل (Modified Text)', 'Modified Text')}</label>
+            <label for="dfRightIn">${L('النص المعدّل', 'Modified Text')}</label>
             <textarea id="dfRightIn" class="it-mono" rows="7">${escapeHtml(diffState.right)}</textarea>
           </div>
         </div>
@@ -623,16 +623,16 @@
       <section class="ssk-card" style="margin-bottom:16px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="chip ${jsonState.mode === 'prettify' ? 'on' : ''}" data-js-mode="prettify">${L('تنسيق وترتيب (Prettify)', 'Prettify / Format')}</button>
-            <button type="button" class="chip ${jsonState.mode === 'minify' ? 'on' : ''}" data-js-mode="minify">${L('ضغط الحجم (Minify)', 'Minify (1-Line)')}</button>
+            <button type="button" class="chip ${jsonState.mode === 'prettify' ? 'on' : ''}" data-js-mode="prettify">${L('تنسيق', 'Prettify')}</button>
+            <button type="button" class="chip ${jsonState.mode === 'minify' ? 'on' : ''}" data-js-mode="minify">${L('ضغط', 'Minify')}</button>
             <select id="jsIndentSel" class="${jsonState.mode === 'minify' ? 'hidden' : ''}" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
-              <option value="2" ${jsonState.indent === '2' ? 'selected' : ''}>${L('مسافتين (2 Spaces)', '2 Spaces')}</option>
-              <option value="4" ${jsonState.indent === '4' ? 'selected' : ''}>${L('4 مسافات (4 Spaces)', '4 Spaces')}</option>
+              <option value="2" ${jsonState.indent === '2' ? 'selected' : ''}>${L('مسافتين', '2 Spaces')}</option>
+              <option value="4" ${jsonState.indent === '4' ? 'selected' : ''}>${L('4 مسافات', '4 Spaces')}</option>
               <option value="tab" ${jsonState.indent === 'tab' ? 'selected' : ''}>Tab</option>
             </select>
             <label class="check" style="margin:0;font-size:12.5px">
               <input type="checkbox" id="jsSortChk" ${jsonState.sortKeys ? 'checked' : ''} />
-              <span>${L('ترتيب المفاتيح أبجدياً (Sort Keys)', 'Sort Keys A→Z')}</span>
+              <span>${L('ترتيب المفاتيح', 'Sort Keys')}</span>
             </label>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -647,7 +647,7 @@
       <div class="it-two-col">
         <section class="ssk-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong>${L('مدخل JSON الخام (Raw JSON)', 'Your Raw JSON')}</strong>
+            <strong>${L('المدخل', 'Input JSON')}</strong>
             <span id="jsInStat" class="ssk-code-pill"></span>
           </div>
           <textarea id="jsInput" class="it-mono" rows="16">${escapeHtml(jsonState.input)}</textarea>
@@ -656,7 +656,7 @@
 
         <section class="ssk-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <strong>${L('مخرج JSON المنسّق / المضغوط', 'Formatted / Minified Output')}</strong>
+            <strong>${L('المخرج', 'Output JSON')}</strong>
             <span id="jsOutStat" class="ssk-tag"></span>
           </div>
           <textarea id="jsOutput" class="it-mono" rows="16" readonly></textarea>

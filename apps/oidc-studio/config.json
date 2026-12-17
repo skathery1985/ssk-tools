@@ -27,16 +27,16 @@
       "code": "MOD-01",
       "icon": "flow",
       "title": {
-        "ar": "مختبر تدفق PKCE المباشر",
+        "ar": "تدفق PKCE المباشر",
         "en": "Live PKCE Flow"
       },
       "desc": {
-        "ar": "تشغيل تدفق العميل العام Authorization Code + PKCE S256 (بدون سر عميل) عبر 5 خطوات مرئية تشمل /authorize و /token و /userinfo وتدوير Refresh Token.",
-        "en": "Interactive 5-step Public Client Authorization Code + PKCE S256 sandbox (no client_secret) covering /authorize, /token, /userinfo, and Refresh Token rotation."
+        "ar": "اختبار خطوات /authorize و /token و /userinfo وتدوير Refresh Token.",
+        "en": "Test /authorize, /token, /userinfo, and Refresh Token rotation step by step."
       },
       "meta": {
-        "ar": "مزود RS256 مدمج · أو مزود خارجي",
-        "en": "Built-in RS256 IdP · External IdPs"
+        "ar": "مزود مدمج أو خارجي",
+        "en": "Built-in or External IdP"
       }
     },
     {
@@ -48,12 +48,12 @@
         "en": "SDK Blueprints (14)"
       },
       "desc": {
-        "ar": "قوالب تكامل جاهزة بنمط Public PKCE (بدون client_secret) لـ 14 إطار عمل للموبايل و SPA والخوادم مع تبويبات مستقلة لـ /userinfo وتدوير التوكن.",
-        "en": "Copy-ready Public PKCE S256 blueprints (zero client_secret) across 14 Mobile, Browser SPA, and Server frameworks with dedicated /userinfo and Refresh Token tabs."
+        "ar": "أكواد Public PKCE جاهزة للنسخ للموبايل والمتصفح والخوادم.",
+        "en": "Copy-ready Public PKCE snippets for Mobile, SPA, and Backend."
       },
       "meta": {
-        "ar": "Flutter · iOS · Android · React · Backend",
-        "en": "4 Mobile · 3 SPA · 7 Server Frameworks"
+        "ar": "Flutter · iOS · Android · Web",
+        "en": "4 Mobile · 3 SPA · 7 Server"
       }
     },
     {
@@ -61,16 +61,16 @@
       "code": "MOD-03",
       "icon": "tools",
       "title": {
-        "ar": "حاسبة PKCE وفاحص Discovery",
+        "ar": "أدوات PKCE و Discovery",
         "en": "PKCE & Discovery Tools"
       },
       "desc": {
-        "ar": "حاسبة ومُدقّق RFC 7636 S256 في الوقت الفعلي، وفاحص نقاط نهاية OIDC Discovery ومفاتيح التوقيع العامة JWKS، ومصفوفة تخزين التوكنات.",
-        "en": "Real-time RFC 7636 S256 verifier/challenge calculator, live /.well-known/openid-configuration & JWKS inspector, and OAuth 2.1 token storage matrix."
+        "ar": "حاسبة PKCE S256 وفاحص إعدادات المزود ومفاتيح JWKS.",
+        "en": "PKCE S256 calculator, Discovery & JWKS inspector, and storage matrix."
       },
       "meta": {
-        "ar": "RFC 7636 S256 · Discovery & JWKS",
-        "en": "RFC 7636 S256 · Discovery & JWKS"
+        "ar": "S256 · Discovery · JWKS",
+        "en": "S256 · Discovery · JWKS"
       }
     },
     {
@@ -78,16 +78,16 @@
       "code": "MOD-04",
       "icon": "saudi",
       "title": {
-        "ar": "فاحص ومولد الهوية السعودية",
+        "ar": "فاحص الهوية السعودية",
         "en": "Saudi ID & Iqama Validator"
       },
       "desc": {
-        "ar": "التحقق الفردي والجماعي (CSV) من الهوية الوطنية (1) والإقامة (2) مع تفكيك مرئي لخوارزمية Luhn من 10 خانات، ومولد أرقام اختبارية، وأكواد 15 لغة.",
-        "en": "Single & bulk CSV validator for Saudi National IDs (1) and Resident Iqamas (2) with 10-digit Luhn visual breakdown, test ID generator, and 15 language snippets."
+        "ar": "فحص وتوليد أرقام الهوية الوطنية والإقامة مع الفحص الجماعي وأكواد 15 لغة.",
+        "en": "Validate and generate Saudi IDs & Iqamas with bulk CSV and 15 languages."
       },
       "meta": {
-        "ar": "تفكيك 10 خانات · دفعات CSV · 15 لغة",
-        "en": "10-Digit Math · Batch CSV · 15 Languages"
+        "ar": "فحص · توليد · 15 لغة",
+        "en": "Validate · Generate · 15 Langs"
       }
     }
   ],
@@ -255,17 +255,11 @@
   },
   "i18n": {
     "ar": {
-      "headerCode": "APP-04 // PUBLIC OIDC PKCE & IDENTITY STUDIO",
-      "heroTitle": "استوديو OIDC العام (Public PKCE) والتحقق من الهوية",
-      "heroSub": "مختبر متكامل لتدفق العميل العام Authorization Code + PKCE S256 (بدون client_secret) يشمل نقاط /authorize و /token و /userinfo وتدوير Refresh Token، مع قوالب 14 إطار عمل وفاحص الهوية السعودية.",
-      "b1": "Public Client · بدون Client Secret",
-      "b2": "RFC 7636 PKCE S256 + RS256",
-      "b3": "نقاط /userinfo وتدوير Refresh Token",
-      "b4": "14 قالب SDK + فاحص الهوية السعودية",
-      "openModuleLabel": "فتح الأداة",
-      "backToCardsLabel": "العودة إلى البطاقات",
-      "privTitle": "عميل عام قياسي (Public OAuth 2.1 PKCE) وتشفير محلي في المتصفح",
-      "privDesc": "يعمل المزود الافتراضي RS256 وحاسبة PKCE وفاحص الهوية السعودية محلياً بالكامل داخل متصفحك عبر WebCrypto بدون إرسال أي بيانات حساسة.",
+      "headerCode": "APP-04 // OIDC & IDENTITY",
+      "heroTitle": "استوديو OIDC والهوية",
+      "heroSub": "تدفق Public PKCE، قوالب 14 SDK، وفاحص الهوية السعودية.",
+      "openModuleLabel": "فتح",
+      "backToCardsLabel": "رجوع",
 
       "providerBarTitle": "مزود الهوية (Public PKCE Client — بدون سر عميل)",
       "modeVirtual": "مزود RS256 افتراضي مدمج (فوري)",
@@ -288,9 +282,9 @@
       "epUserInfo": "3. نقطة بيانات المستخدم (GET /userinfo)",
       "epJwks": "4. مفاتيح التوقيع العامة (GET JWKS)",
 
-      "step1Badge": "الخطوة 01",
-      "step1Title": "توليد PKCE وبناء رابط التفويض (/authorize)",
-      "step1Sub": "يُولّد العميل العام code_verifier عشوائياً في الذاكرة ويرسل تجزئة SHA-256 (code_challenge) فقط.",
+      "step1Badge": "01",
+      "step1Title": "توليد PKCE ورابط التفويض",
+      "step1Sub": "توليد code_verifier وبناء رابط /authorize.",
       "regenPkceBtn": "توليد PKCE جديد",
       "verifierLabel": "Code Verifier (يبقى لدى العميل)",
       "challengeLabel": "Code Challenge (يُرسل علناً — S256)",
@@ -301,10 +295,10 @@
       "copyBtn": "نسخ",
       "copiedToast": "تم النسخ إلى الحافظة",
 
-      "step2Badge": "الخطوة 02",
-      "step2Title": "مصادقة المستخدم وإصدار رمز التفويض (Code)",
-      "step2SubVirtual": "اختر هوية اختبارية لإصدار رمز تفويض أحادي الاستخدام فوراً.",
-      "step2SubExternal": "افتح نافذة تسجيل الدخول لدى المزود الخارجي أو الصق الرمز العائد.",
+      "step2Badge": "02",
+      "step2Title": "إصدار رمز التفويض (Code)",
+      "step2SubVirtual": "اختر مستخدماً لإصدار الرمز فوراً.",
+      "step2SubExternal": "سجّل الدخول لدى المزود أو الصق الرمز.",
       "personaLabel": "اختر حساب المستخدم الاختباري",
       "authorizeInstantBtn": "تفويض فوري وإصدار الرمز (Code)",
       "openPopupBtn": "فتح نافذة تسجيل الدخول",
@@ -315,9 +309,9 @@
       "authCodePlaceholder": "نفّذ الخطوة 02 لاستلام الرمز أو الصقه هنا...",
       "codeIssuedToast": "تم إصدار رمز التفويض — جاهز للاستبدال في الخطوة 03",
 
-      "step3Badge": "الخطوة 03",
-      "step3Title": "استبدال الرمز بالتوكنات (POST /token · بدون Client Secret)",
-      "step3Sub": "يرسل العميل العام grant_type=authorization_code مع client_id و code و code_verifier فقط (بدون أي client_secret) لاستلام access_token و id_token و refresh_token.",
+      "step3Badge": "03",
+      "step3Title": "استبدال الرمز بالتوكنات (POST /token)",
+      "step3Sub": "إرسال code و code_verifier بدون client_secret.",
       "exchangeBtn": "استبدال الرمز بالتوكنات",
       "tamperBtn": "اختبار Verifier مزوّر",
       "exchangeSuccessToast": "نجح التحقق من PKCE S256 وتم إصدار access_token و id_token و refresh_token",
@@ -334,18 +328,18 @@
       "matched": "متطابق",
       "valid": "نشط",
 
-      "step4Badge": "الخطوة 04",
-      "step4Title": "استعلام نقطة بيانات المستخدم (GET /userinfo)",
-      "step4Sub": "يُرسل العميل طلب GET إلى نقطة /userinfo مرفقاً بترويسة Authorization: Bearer <access_token> لجلب ملف المستخدم.",
+      "step4Badge": "04",
+      "step4Title": "بيانات المستخدم (GET /userinfo)",
+      "step4Sub": "جلب ملف المستخدم عبر Bearer Token.",
       "queryUserInfoBtn": "استدعاء GET /userinfo الآن",
       "bearerTokenLabel": "ترويسة Bearer Access Token المرسلة",
       "userInfoResponseLabel": "استجابة نقطة /userinfo (JSON)",
       "userInfoSuccessToast": "تم جلب بيانات المستخدم من نقطة /userinfo بنجاح",
       "emptyUserInfoHint": "أكمل استبدال التوكن في الخطوة 03 لتفعيل استعلام نقطة GET /userinfo.",
 
-      "step5Badge": "الخطوة 05",
-      "step5Title": "تدوير التوكن عبر Refresh Token (POST /token · grant_type=refresh_token)",
-      "step5Sub": "يجدّد العميل العام الجلسة بإرسال grant_type=refresh_token و client_id و refresh_token فقط (بدون سر عميل)، مع إبطال الـ Refresh Token القديم فوراً.",
+      "step5Badge": "05",
+      "step5Title": "تدوير Refresh Token",
+      "step5Sub": "إصدار توكنات جديدة وإبطال القديم فوراً.",
       "rotateRefreshBtn": "تدوير Refresh Token وإصدار توكنات جديدة",
       "replayOldRefreshBtn": "اختبار هجوم إعادة استخدام Refresh قديم",
       "activeRefreshTokenLabel": "قيمة Refresh Token الحالية",
@@ -451,17 +445,11 @@
       "saidLangsTitle": "تطبيقات جاهزة بـ 15 لغة برمجة (validateSAID)"
     },
     "en": {
-      "headerCode": "APP-04 // PUBLIC OIDC PKCE & IDENTITY STUDIO",
-      "heroTitle": "Public OIDC PKCE & Identity Studio",
-      "heroSub": "Pure Public Client Authorization Code + PKCE S256 workbench (zero client_secret) covering /authorize, /token, /userinfo, and Refresh Token rotation, paired with 14 SDK blueprints and the Saudi National ID & Iqama Validator.",
-      "b1": "Public Client · No Client Secret",
-      "b2": "RFC 7636 PKCE S256 + RS256",
-      "b3": "Live /userinfo & Refresh Token Steps",
-      "b4": "14 SDKs + Saudi ID Validator",
-      "openModuleLabel": "Open Workspace",
-      "backToCardsLabel": "Back to Workspaces",
-      "privTitle": "Pure Public OAuth 2.1 PKCE & Local WebCrypto Execution",
-      "privDesc": "The RS256 Virtual IdP, RFC 7636 PKCE calculator, and Saudi ID / Iqama suite execute 100% locally in your browser using native WebCrypto with zero client secrets.",
+      "headerCode": "APP-04 // OIDC & IDENTITY",
+      "heroTitle": "OIDC & Identity",
+      "heroSub": "Public PKCE flow, 14 SDK templates, and Saudi ID validator.",
+      "openModuleLabel": "Open",
+      "backToCardsLabel": "Back",
 
       "providerBarTitle": "Identity Provider (Public PKCE Client — Zero Client Secret)",
       "modeVirtual": "Built-in RS256 Virtual IdP (Instant)",
@@ -484,9 +472,9 @@
       "epUserInfo": "3. UserInfo (GET /userinfo)",
       "epJwks": "4. Public Signing Keys (GET JWKS)",
 
-      "step1Badge": "STEP 01",
-      "step1Title": "Generate PKCE & Build /authorize URL",
-      "step1Sub": "The Public Client generates a high-entropy code_verifier in memory and sends only its SHA-256 Base64URL code_challenge.",
+      "step1Badge": "01",
+      "step1Title": "Generate PKCE & /authorize URL",
+      "step1Sub": "Create code_verifier and build the /authorize request.",
       "regenPkceBtn": "Regenerate PKCE",
       "verifierLabel": "Code Verifier (Kept Secret on Client)",
       "challengeLabel": "Code Challenge (Sent Publicly — S256)",
@@ -497,10 +485,10 @@
       "copyBtn": "Copy",
       "copiedToast": "Copied to clipboard",
 
-      "step2Badge": "STEP 02",
-      "step2Title": "Authenticate User & Issue Single-Use Code",
-      "step2SubVirtual": "Select a test persona and issue a single-use authorization code in one click.",
-      "step2SubExternal": "Open the external IdP login popup (redirects to callback.html) or paste a returned code.",
+      "step2Badge": "02",
+      "step2Title": "Issue Authorization Code",
+      "step2SubVirtual": "Pick a test user to issue a code.",
+      "step2SubExternal": "Sign in at the IdP or paste a code.",
       "personaLabel": "Select Test Persona",
       "authorizeInstantBtn": "Authorize & Issue Code",
       "openPopupBtn": "Open IdP Login Popup",
@@ -511,9 +499,9 @@
       "authCodePlaceholder": "Complete Step 02 to receive a code, or paste one here...",
       "codeIssuedToast": "Authorization code issued — ready for Step 03 exchange",
 
-      "step3Badge": "STEP 03",
-      "step3Title": "Exchange Code for Tokens (POST /token · No Client Secret)",
-      "step3Sub": "Public client sends grant_type=authorization_code + client_id + code + code_verifier (zero client_secret) to receive access_token, id_token, and refresh_token.",
+      "step3Badge": "03",
+      "step3Title": "Exchange Code for Tokens (POST /token)",
+      "step3Sub": "Send code + code_verifier with no client_secret.",
       "exchangeBtn": "Exchange Code for Tokens",
       "tamperBtn": "Test Tampered Verifier",
       "exchangeSuccessToast": "PKCE S256 verified — access_token, id_token & refresh_token issued",
@@ -530,18 +518,18 @@
       "matched": "Verified",
       "valid": "Active",
 
-      "step4Badge": "STEP 04",
-      "step4Title": "Query UserInfo Endpoint (GET /userinfo)",
-      "step4Sub": "Calls GET /userinfo with Authorization: Bearer <access_token> to fetch live profile claims for the authenticated subject.",
+      "step4Badge": "04",
+      "step4Title": "Query UserInfo (GET /userinfo)",
+      "step4Sub": "Fetch user claims using the Bearer access_token.",
       "queryUserInfoBtn": "Call GET /userinfo Now",
       "bearerTokenLabel": "Bearer Access Token Sent",
       "userInfoResponseLabel": "GET /userinfo JSON Response",
       "userInfoSuccessToast": "Fetched user profile claims from /userinfo",
       "emptyUserInfoHint": "Complete Step 03 token exchange first to query GET /userinfo with a Bearer access_token.",
 
-      "step5Badge": "STEP 05",
-      "step5Title": "Refresh Token Rotation (POST /token · grant_type=refresh_token)",
-      "step5Sub": "Public client sends grant_type=refresh_token + client_id + refresh_token (zero client_secret) to mint fresh tokens and immediately invalidate the old refresh_token.",
+      "step5Badge": "05",
+      "step5Title": "Rotate Refresh Token",
+      "step5Sub": "Mint fresh tokens and revoke the previous refresh_token.",
       "rotateRefreshBtn": "Rotate Refresh Token",
       "replayOldRefreshBtn": "Test Replaying Old Refresh Token",
       "activeRefreshTokenLabel": "Current Active Refresh Token",

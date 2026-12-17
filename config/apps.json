@@ -7,24 +7,24 @@
       "icon": "it",
       "status": "active",
       "name": {
-        "ar": "استوديو تقنية المعلومات والمطورين",
-        "en": "IT & Developer Studio"
+        "ar": "أدوات المطورين و QR",
+        "en": "IT & Dev Tools"
       },
       "navLabel": {
-        "ar": "استوديو IT",
-        "en": "IT Studio"
+        "ar": "أدوات IT",
+        "en": "IT Tools"
       },
       "summary": {
-        "ar": "حزمة متكاملة تضم 14 أداة تقنية وهندسية تشمل استوديو رموز QR، التشفير والتجزئة (Hash/HMAC/AES)، مولد UUID، محلل JWT، محول التاريخ و Base64، مقارنة النصوص، وتنسيق JSON.",
-        "en": "Comprehensive 14-tool engineering suite featuring QR Code Studio, Cryptography (Hash, HMAC, AES/3DES/RC4, UUID, JWT), Base64 String & File, Date/Unicode/URL/HTML converters, Device & UA Inspector, Diff Checker, and JSON Studio."
+        "ar": "رموز QR، التجزئة والتشفير، التحويلات، JWT، مقارنة النصوص وتنسيق JSON.",
+        "en": "QR generator, hashing, ciphers, Base64, JWT, text diff, and JSON formatter."
       },
       "metrics": {
-        "ar": "14 أداة تقنية · معالجة محلية 100%",
-        "en": "14 Developer Utilities · 100% Local"
+        "ar": "14 أداة",
+        "en": "14 Tools"
       },
       "highlights": {
-        "ar": ["استوديو رموز QR المتقدم", "تشفير و Hash و HMAC و JWT", "Base64 نصوص وملفات وتاريخ", "مقارنة النصوص وتنسيق JSON"],
-        "en": ["QR Code Studio (SVG/PNG)", "Hash, HMAC, Ciphers & JWT", "Base64 String/File & Dates", "Diff Checker & JSON Studio"]
+        "ar": ["QR", "تشفير و JWT", "Base64 وتاريخ", "Diff و JSON"],
+        "en": ["QR Studio", "Crypto & JWT", "Base64 & Dates", "Diff & JSON"]
       }
     },
     {
@@ -34,24 +34,24 @@
       "icon": "pdf",
       "status": "active",
       "name": {
-        "ar": "حزمة أدوات PDF",
+        "ar": "أدوات PDF",
         "en": "PDF Suite"
       },
       "navLabel": {
-        "ar": "حزمة PDF",
+        "ar": "PDF",
         "en": "PDF Suite"
       },
       "summary": {
-        "ar": "مجموعة متكاملة تضم 25 أداة لدمج وتقسيم وضغط وتحويل وتعديل وتوقيع وحماية ملفات PDF محلياً مع محرر مرئي يدعم العربية بالكامل.",
-        "en": "Complete 25-tool workstation to merge, split, compress, convert, edit, sign, and secure PDF documents locally with full Arabic WYSIWYG editing."
+        "ar": "دمج، تقسيم، ضغط، تحويل Word و Excel والصور، تعديل وتوقيع ملفات PDF.",
+        "en": "Merge, split, compress, convert Word/Excel/Images, edit, sign, and protect PDFs."
       },
       "metrics": {
-        "ar": "25 أداة متخصصة · دعم كامل للعربية",
-        "en": "25 Specialized Tools · Full Arabic Shaping"
+        "ar": "25 أداة",
+        "en": "25 Tools"
       },
       "highlights": {
-        "ar": ["محرر PDF وتوقيع إلكتروني", "دمج وتقسيم وضغط الملفات", "تحويل Word و Excel والصور", "حماية وإزالة كلمات المرور"],
-        "en": ["WYSIWYG Editor & e-Sign", "Merge, Split & Compress", "Word, Excel & Image Convert", "Protect, Unlock & Redact"]
+        "ar": ["تعديل وتوقيع", "دمج وتقسيم", "Word و Excel", "حماية وضغط"],
+        "en": ["Edit & Sign", "Merge & Split", "Word & Excel", "Compress & Lock"]
       }
     },
     {
@@ -61,24 +61,24 @@
       "icon": "media",
       "status": "active",
       "name": {
-        "ar": "استوديو الوسائط والفيديو",
-        "en": "Media & Video Studio"
-      },
-      "navLabel": {
-        "ar": "استوديو الوسائط",
+        "ar": "استوديو الفيديو والصوت",
         "en": "Media Studio"
       },
+      "navLabel": {
+        "ar": "الوسائط",
+        "en": "Media"
+      },
       "summary": {
-        "ar": "تنزيل مقاطع الفيديو من يوتيوب وإكس وإنستغرام أو رفع ملفاتك، مع قص زمني واقتصاص أبعاد الشبكات الاجتماعية وتحويل فائق السرعة إلى MP4 و MP3 و GIF.",
-        "en": "Download videos from YouTube, X, and Instagram or drop local files to trim, crop social aspect ratios, adjust audio/speed, and export MP4, MP3, GIF, or frame snapshots."
+        "ar": "تنزيل وقص الفيديو، اقتصاص الأبعاد، عزل الكروما، العلامة المائية وتحويل MP4 / MP3 / GIF.",
+        "en": "Social & local video trimmer, aspect cropper, green screen, watermark, and MP4/MP3/GIF."
       },
       "metrics": {
-        "ar": "يوتيوب / X / إنستغرام · FFmpeg داخل المتصفح",
-        "en": "Social & Local Video · In-Browser FFmpeg"
+        "ar": "فيديو وصوت",
+        "en": "Video & Audio"
       },
       "highlights": {
-        "ar": ["تنزيل روابط التواصل والملفات", "عزل الكروما وعلامة مائية", "قص زمني واقتصاص 9:16 و 1:1", "تصدير MP4 و MP3 و GIF"],
-        "en": ["Social URL & Local File Input", "Chroma Key & Text/Logo Watermark", "Timeline Trim & 9:16 / 1:1 Crop", "MP4, MP3, GIF & Snapshots"]
+        "ar": ["روابط وملفات", "قص واقتصاص", "كروما وشعار", "MP4 / MP3 / GIF"],
+        "en": ["Links & Files", "Trim & Crop", "Green Screen", "MP4 / MP3 / GIF"]
       }
     },
     {
@@ -88,24 +88,24 @@
       "icon": "oidc",
       "status": "active",
       "name": {
-        "ar": "استوديو OIDC و OAuth 2.1",
-        "en": "OIDC & OAuth 2.1 Studio"
+        "ar": "استوديو OIDC والهوية",
+        "en": "OIDC & Identity"
       },
       "navLabel": {
-        "ar": "استوديو OIDC",
-        "en": "OIDC Studio"
+        "ar": "OIDC",
+        "en": "OIDC"
       },
       "summary": {
-        "ar": "مختبر تفاعلي لتدفق العميل العام Authorization Code + PKCE S256 (بدون سر عميل) يشمل /authorize و /token و /userinfo وتدوير Refresh Token، مع 14 قالب SDK وفاحص ومولد الهوية السعودية بـ 15 لغة.",
-        "en": "Pure Public Client Authorization Code + PKCE S256 sandbox (zero client_secret) with live /authorize, /token, /userinfo, and Refresh Token steps, 14 SDK blueprints, and the Saudi National ID & Iqama Validator in 15 languages."
+        "ar": "اختبار تدفق Public PKCE، قوالب جاهزة لـ 14 إطار عمل، وفاحص الهوية السعودية.",
+        "en": "Live Public PKCE flow tester, 14 SDK code templates, and Saudi ID validator."
       },
       "metrics": {
-        "ar": "Public PKCE S256 · 14 قالب SDK · الهوية السعودية",
-        "en": "Public PKCE S256 · 14 SDKs · Saudi ID Suite"
+        "ar": "4 أدوات",
+        "en": "4 Modules"
       },
       "highlights": {
-        "ar": ["عميل عام PKCE S256 بدون سر عميل", "نقاط /userinfo وتدوير Refresh Token", "14 قالب للموبايل و SPA والخوادم", "فاحص ومولد الهوية السعودية (15 لغة)"],
-        "en": ["Pure Public PKCE (No Client Secret)", "Live /userinfo & Refresh Rotation", "14 Mobile, SPA & Server Blueprints", "Saudi ID & Iqama Validator (15 Langs)"]
+        "ar": ["تدفق PKCE", "14 قالب SDK", "فاحص Discovery", "الهوية السعودية"],
+        "en": ["PKCE Flow", "14 SDKs", "Discovery", "Saudi ID"]
       }
     }
   ]

@@ -291,7 +291,6 @@
           <section class="ssk-card">
             <div class="qr-sec-head">
               <h2>${tr('sec1Title')}</h2>
-              <p>${tr('sec1Desc')}</p>
             </div>
             <div class="qr-type-grid">${typeButtonsHtml}</div>
             <div id="qrPayloadFields">${renderPayloadInputs()}</div>
@@ -300,7 +299,6 @@
           <section class="ssk-card">
             <div class="qr-sec-head">
               <h2>${tr('sec2Title')}</h2>
-              <p>${tr('sec2Desc')}</p>
             </div>
             <div class="qr-grid-4">${presetsHtml}</div>
           </section>
@@ -308,7 +306,6 @@
           <section class="ssk-card">
             <div class="qr-sec-head">
               <h2>${tr('sec3Title')}</h2>
-              <p>${tr('sec3Desc')}</p>
             </div>
 
             <div class="qr-sub-title">${tr('subBodyDots')}</div>
@@ -370,7 +367,6 @@
           <section class="ssk-card">
             <div class="qr-sec-head">
               <h2>${tr('sec4Title')}</h2>
-              <p>${tr('sec4Desc')}</p>
             </div>
             <div class="qr-grid-2">
               <div>
@@ -379,7 +375,6 @@
                   <div class="qr-logo-drop" id="qrLogoDrop" tabindex="0">
                     ${TYPE_ICONS.upload}
                     <div style="font-size:12.5px;font-weight:800">${tr('dropLogoTitle')}</div>
-                    <div style="font-size:11.5px;color:var(--muted)">${tr('dropLogoSub')}</div>
                     <input type="file" id="qrLogoInput" accept="image/*" class="hidden" />
                   </div>
                 </div>
@@ -416,7 +411,6 @@
           <section class="ssk-card qr-preview-card">
             <div><span class="ssk-tag">${tr('previewBadge')}</span></div>
             <div class="qr-stage-frame"><div id="qrCanvasContainer"></div></div>
-            <div class="qr-tip-box">${tr('printTip')}</div>
             <div class="qr-field">
               <label>${tr('lblExportRes')}</label>
               <div class="qr-size-grid">${sizesHtml}</div>

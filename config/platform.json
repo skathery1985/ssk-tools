@@ -64,70 +64,30 @@
   "i18n": {
     "ar": {
       "brand": "مختبر SSK",
-      "tagline": "أدوات ويب هندسية سريعة وخاصة داخل المتصفح",
+      "tagline": "أدوات ويب سريعة ومباشرة",
       "bylinePrefix": "بواسطة",
-      "navLaunchpad": "المنصة",
-      "themeToggleLight": "التبديل إلى الوضع الفاتح",
-      "themeToggleDark": "التبديل إلى الوضع الداكن",
-      "langToggleTitle": "تغيير اللغة",
-      "heroTag": "معالجة محلية 100% · خصوصية تامة · بدون خوادم",
-      "heroTitle": "أدوات رقمية متقنة في مختبر واحد.",
-      "heroSubtitle": "منصة موحدة لتطبيقات الويب الإنتاجية تعمل بالكامل داخل متصفحك بسرعة فائقة وخصوصية مطلقة دون رفع أي ملفات.",
-      "launchpadSectionTag": "SYS // التطبيقات المتاحة",
-      "launchpadSectionTitle": "اختر تطبيقاً للبدء",
-      "launchAction": "فتح مساحة العمل",
-      "pillars": [
-        {
-          "code": "LOC-01",
-          "title": "معالجة محلية 100%",
-          "desc": "تتم جميع العمليات داخل ذاكرة متصفحك مباشرة؛ لا تغادر ملفاتك أو بياناتك جهازك أبداً."
-        },
-        {
-          "code": "RTL-02",
-          "title": "دعم أصيل للعربية والإنجليزية",
-          "desc": "تشكيل خطوط عربية مدمجة وتوجيه ثنائي الاتجاه مع تبديل فوري للواجهة."
-        },
-        {
-          "code": "MOD-03",
-          "title": "بنية معيارية قابلة للتوسع",
-          "desc": "نظام تصميم وسجل مركزي موحد يتيح إضافة أدوات مستقبلية بسلاسة تامة."
-        }
-      ],
-      "footerNote": "جميع الأدوات تعمل محلياً داخل متصفحك بدون تسجيل وبدون حدود.",
+      "navLaunchpad": "الرئيسية",
+      "themeToggleLight": "الوضع الفاتح",
+      "themeToggleDark": "الوضع الداكن",
+      "langToggleTitle": "English",
+      "heroTag": "SSK LABS",
+      "heroTitle": "أدوات رقمية عملية في مكان واحد.",
+      "heroSubtitle": "اختر الأداة وابدأ فوراً — بدون تسجيل وبدون تعقيد.",
+      "launchAction": "فتح",
       "footerCrafted": "بواسطة"
     },
     "en": {
       "brand": "SSK Labs",
-      "tagline": "Fast, Private Browser-Native Engineering Utilities",
+      "tagline": "Fast Browser Utilities",
       "bylinePrefix": "AI-Orchestrated by",
-      "navLaunchpad": "Launchpad",
-      "themeToggleLight": "Switch to Light Mode",
-      "themeToggleDark": "Switch to Dark Mode",
-      "langToggleTitle": "Switch Language",
-      "heroTag": "100% CLIENT-SIDE · ZERO UPLOADS · PRIVACY FIRST",
-      "heroTitle": "Crafted Web Utilities, One Unified Lab.",
-      "heroSubtitle": "A modular workspace of high-precision browser tools that run entirely on your device — instant, unlimited, and private.",
-      "launchpadSectionTag": "SYS // AVAILABLE WORKSPACES",
-      "launchpadSectionTitle": "Select an Application",
-      "launchAction": "Open Workspace",
-      "pillars": [
-        {
-          "code": "LOC-01",
-          "title": "100% On-Device Execution",
-          "desc": "Every operation runs directly in your browser memory. Your files and data never touch a server."
-        },
-        {
-          "code": "RTL-02",
-          "title": "Native Arabic & English",
-          "desc": "Embedded Arabic font shaping, BiDi layout engine, and instant RTL/LTR switching."
-        },
-        {
-          "code": "MOD-03",
-          "title": "Extensible Lab Registry",
-          "desc": "Unified Blueprint Mono design system built to scale effortlessly with future utilities."
-        }
-      ],
-      "footerNote": "All utilities execute locally in your browser — free, unlimited, no sign-up.",
+      "navLaunchpad": "Home",
+      "themeToggleLight": "Light Mode",
+      "themeToggleDark": "Dark Mode",
+      "langToggleTitle": "العربية",
+      "heroTag": "SSK LABS",
+      "heroTitle": "Practical Web Tools in One Place.",
+      "heroSubtitle": "Pick a tool and start right away — fast, private, no sign-up.",
+      "launchAction": "Open",
       "footerCrafted": "AI-Orchestrated by"
     }
   }

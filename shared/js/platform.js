@@ -213,7 +213,6 @@
         <div class="ssk-footer-inner">
           <div class="ssk-footer-meta">
             <div class="ssk-footer-maker">${brandName} — ${translateShell('footerCrafted')} <strong>${makerName}</strong></div>
-            <div>${translateShell('footerNote')}</div>
           </div>
           <div class="ssk-socials">
             ${socialsHtml}

@@ -69,11 +69,11 @@
       <section class="ssk-card" style="margin-bottom:16px">
         <div class="it-two-col">
           <div class="it-field">
-            <label for="htInput">${L('النص المراد تجزئته (Your text to hash)', 'Your text to hash')}</label>
+            <label for="htInput">${L('النص', 'Text to hash')}</label>
             <textarea id="htInput" rows="3" dir="auto">${escapeHtml(hashState.text)}</textarea>
           </div>
           <div class="it-field">
-            <label for="htEnc">${L('ترميز المخرج (Digest encoding)', 'Digest encoding')}</label>
+            <label for="htEnc">${L('الترميز', 'Encoding')}</label>
             <select id="htEnc">${encOptsHtml}</select>
           </div>
         </div>
