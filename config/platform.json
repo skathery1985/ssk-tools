@@ -42,22 +42,10 @@
     },
     "socials": [
       {
-        "id": "github",
-        "label": "GitHub",
-        "url": "https://github.com/saleh-alkatheri",
-        "icon": "github"
-      },
-      {
         "id": "linkedin",
         "label": "LinkedIn",
-        "url": "https://www.linkedin.com",
+        "url": "https://www.linkedin.com/in/salehsaeed/",
         "icon": "linkedin"
-      },
-      {
-        "id": "x",
-        "label": "X",
-        "url": "https://x.com",
-        "icon": "x"
       }
     ]
   },
