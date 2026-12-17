@@ -402,9 +402,9 @@
     const activeRefreshToken = hasTokens ? (state.tokenResponse.refresh_token || '') : '';
 
     host.innerHTML = `
-      <!-- PROVIDER & ACTIVE ENDPOINTS BAR (PUBLIC CLIENT — NO SECRET) -->
+      <!-- PROVIDER SWITCHER BAR -->
       <section class="oidc-card">
-        <div class="oidc-card-head">
+        <div class="oidc-card-head" style="${isVirtual ? 'margin-bottom:0; padding-bottom:0; border-bottom:0;' : ''}">
           <div class="oidc-card-title">
             <h2>${esc(t('providerBarTitle'))}</h2>
             <div class="oidc-seg" role="tablist">
@@ -412,35 +412,15 @@
               <button type="button" class="oidc-seg-btn ${!isVirtual ? 'active' : ''}" data-act="set-provider" data-provider="external">${esc(t('modeExternal'))}</button>
             </div>
           </div>
-          <div class="oidc-row-actions">
-            <span class="oidc-status-pill warn" dir="ltr">${esc(t('publicAuthBadge'))}</span>
-            ${isVirtual
-              ? `<span class="oidc-status-pill ${state.virtualOp.ready ? 'ok' : 'warn'}">${esc(state.virtualOp.ready ? t('virtualReady') : t('virtualInit'))}</span>`
-              : (state.externalDiscovery ? `<span class="oidc-status-pill ok">${esc(t('discoverOk'))}</span>` : '')}
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="reset-flow">${esc(t('resetFlowBtn'))}</button>
-          </div>
+          ${!isVirtual ? `
+            <div class="oidc-row-actions">
+              ${state.externalDiscovery ? `<span class="oidc-status-pill ok">${esc(t('discoverOk'))}</span>` : ''}
+              <button type="button" class="ssk-btn ssk-btn-sm" data-act="reset-flow">${esc(t('resetFlowBtn'))}</button>
+            </div>
+          ` : ''}
         </div>
 
-        ${isVirtual ? `
-          <div class="oidc-grid-4">
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('issuerLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" value="${esc(state.virtualIssuer)}" readonly />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('clientIdLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="clientId" value="${esc(state.clientId)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('scopeLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="scope" value="${esc(state.scope)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('redirectUriLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="redirectUri" value="${esc(state.redirectUri)}" />
-            </div>
-          </div>
-        ` : `
+        ${!isVirtual ? `
           <div class="oidc-grid-2" style="margin-bottom:12px;">
             <div class="oidc-field">
               <label class="oidc-label">${esc(t('issuerLabel'))}</label>
@@ -464,30 +444,31 @@
               <input type="text" class="oidc-mono-input" dir="ltr" data-bind="scope" value="${esc(state.scope)}" />
             </div>
           </div>
-        `}
 
-        <!-- VISIBLE ACTIVE ENDPOINTS STRIP (AUTHORIZE / TOKEN / USERINFO / JWKS) -->
-        <div class="oidc-endpoints-strip">
-          <div class="oidc-label" style="margin-bottom:8px;">${esc(t('activeEndpointsLabel'))}</div>
-          <div class="oidc-grid-4">
-            <div class="oidc-ep-box">
-              <span>${esc(t('epAuthorize'))}</span>
-              <code dir="ltr">${esc(getAuthorizationEndpoint())}</code>
+          ${state.externalDiscovery ? `
+            <div class="oidc-endpoints-strip">
+              <div class="oidc-label" style="margin-bottom:8px;">${esc(t('activeEndpointsLabel'))}</div>
+              <div class="oidc-grid-4">
+                <div class="oidc-ep-box">
+                  <span>${esc(t('epAuthorize'))}</span>
+                  <code dir="ltr">${esc(getAuthorizationEndpoint())}</code>
+                </div>
+                <div class="oidc-ep-box">
+                  <span>${esc(t('epToken'))}</span>
+                  <code dir="ltr">${esc(getTokenEndpoint() || '—')}</code>
+                </div>
+                <div class="oidc-ep-box">
+                  <span>${esc(t('epUserInfo'))}</span>
+                  <code dir="ltr">${esc(getUserInfoEndpoint() || '—')}</code>
+                </div>
+                <div class="oidc-ep-box">
+                  <span>${esc(t('epJwks'))}</span>
+                  <code dir="ltr">${esc(getJwksEndpoint())}</code>
+                </div>
+              </div>
             </div>
-            <div class="oidc-ep-box">
-              <span>${esc(t('epToken'))}</span>
-              <code dir="ltr">${esc(getTokenEndpoint() || '—')}</code>
-            </div>
-            <div class="oidc-ep-box">
-              <span>${esc(t('epUserInfo'))}</span>
-              <code dir="ltr">${esc(getUserInfoEndpoint() || '—')}</code>
-            </div>
-            <div class="oidc-ep-box">
-              <span>${esc(t('epJwks'))}</span>
-              <code dir="ltr">${esc(getJwksEndpoint())}</code>
-            </div>
-          </div>
-        </div>
+          ` : ''}
+        ` : ''}
       </section>
 
       <div class="oidc-grid-2">
@@ -1634,6 +1615,15 @@
 
       if (act === 'set-provider') {
         state.providerMode = btn.getAttribute('data-provider');
+        if (state.providerMode === 'virtual') {
+          const defaults = req(state.cfg, 'defaults');
+          state.clientId = req(defaults, 'defaultClientId');
+          state.scope = req(defaults, 'defaultScope');
+          state.redirectUri = new URL(
+            window.SSKPlatform.resolveFromRoot(req(defaults, 'callbackRelPath')),
+            window.location.href
+          ).href;
+        }
         state.lastProtocolError = '';
         renderActiveWorkspace();
       } else if (act === 'reset-flow') {

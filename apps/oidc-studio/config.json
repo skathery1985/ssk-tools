@@ -330,9 +330,9 @@
       "openModuleLabel": "فتح",
       "backToCardsLabel": "رجوع",
 
-      "providerBarTitle": "مزود الهوية (Public PKCE Client — بدون سر عميل)",
-      "modeVirtual": "مزود RS256 افتراضي مدمج (فوري)",
-      "modeExternal": "مزود OIDC خارجي حقيقي",
+      "providerBarTitle": "مزود الهوية",
+      "modeVirtual": "مزود RS256 مدمج (فوري)",
+      "modeExternal": "مزود OIDC خارجي",
       "virtualReady": "عميل عام · مفاتيح RSA-2048 نشطة",
       "virtualInit": "جاري توليد مفاتيح RS256...",
       "publicAuthBadge": "مصادقة العميل: none (Public PKCE)",
@@ -522,7 +522,7 @@
       "openModuleLabel": "Open",
       "backToCardsLabel": "Back",
 
-      "providerBarTitle": "Identity Provider (Public PKCE Client — Zero Client Secret)",
+      "providerBarTitle": "Identity Provider",
       "modeVirtual": "Built-in RS256 Virtual IdP (Instant)",
       "modeExternal": "External OIDC Provider",
       "virtualReady": "Public PKCE · RSA-2048 JWKS Active",
