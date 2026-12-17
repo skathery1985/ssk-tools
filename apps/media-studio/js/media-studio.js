@@ -616,23 +616,57 @@
         tr('errStaticServer')
       );
 
+      let workingFile = fetched.file;
+      let workingFilename = fetched.filename;
+
+      if (fetched.audioBlob) {
+        const muxed = await SSKBrowserFFmpeg.muxVideoAndAudio(
+          wasmCfg,
+          fetched.file,
+          fetched.filename,
+          fetched.audioBlob,
+          fetched.audioFilename,
+          prog => {
+            const lbl = prog.phase === 'engine' ? tr('loadingEngineStatus') : tr('processingMediaStatus');
+            updateAcquireProgressDom(prog.fraction, lbl);
+          }
+        );
+        workingFile = muxed.file;
+        workingFilename = muxed.filename;
+      }
+
       if (openInEditor) {
+        if (!fetched.serverMuxed && state.social.mode === 'mute') {
+          const muted = await SSKBrowserFFmpeg.quickPostProcessSocial(
+            wasmCfg,
+            workingFile,
+            workingFilename,
+            'mute',
+            prog => {
+              const lbl = prog.phase === 'engine' ? tr('loadingEngineStatus') : tr('processingMediaStatus');
+              updateAcquireProgressDom(prog.fraction, lbl);
+            }
+          );
+          workingFilename = muted.filename;
+          workingFile = new File([muted.blob], muted.filename, { type: muted.blob.type || 'video/mp4' });
+        }
+
         state.acquiring = false;
         state.uploadProgress = null;
-        await handleLocalFileUpload(fetched.file, {
+        await handleLocalFileUpload(workingFile, {
           title: fetched.title,
           platform: fetched.platform,
-          filename: fetched.filename
+          filename: workingFilename
         });
       } else {
-        let outBlob = fetched.file;
-        let outFilename = fetched.filename;
+        let outBlob = workingFile;
+        let outFilename = workingFilename;
 
-        if (state.social.mode === 'audio' || state.social.mode === 'mute') {
+        if (!fetched.serverMuxed && (state.social.mode === 'audio' || state.social.mode === 'mute')) {
           const processed = await SSKBrowserFFmpeg.quickPostProcessSocial(
             wasmCfg,
-            fetched.file,
-            fetched.filename,
+            workingFile,
+            workingFilename,
             state.social.mode,
             prog => {
               const lbl = prog.phase === 'engine' ? tr('loadingEngineStatus') : tr('processingMediaStatus');

@@ -591,10 +591,81 @@
     }
   }
 
+  async function muxVideoAndAudio(wasmCfg, videoBlob, videoFilename, audioBlob, audioFilename, onProgress) {
+    await ensureEngineLoaded(wasmCfg, onProgress);
+    const vExt = getExt(videoFilename, '.mp4');
+    const aExt = getExt(audioFilename, '.m4a');
+    const vPath = `/mux_v${vExt}`;
+    const aPath = `/mux_a${aExt}`;
+    const stem = String(videoFilename || 'social_media').replace(/\.[^.]+$/, '');
+    const outPath = '/mux_out.mp4';
+    const outFilename = `${stem}.mp4`;
+
+    const canDirectCopyAudio = aExt === '.m4a' || aExt === '.mp4' || aExt === '.aac' || aExt === '.mp3';
+    const canDirectCopyVideo = vExt === '.mp4' || vExt === '.mov' || vExt === '.m4v';
+
+    const buildArgs = (copyVideo, copyAudio) => {
+      const cmd = ['-y', '-i', vPath, '-i', aPath, '-map', '0:v:0', '-map', '1:a:0'];
+      if (copyVideo) {
+        cmd.push('-c:v', 'copy');
+      } else {
+        cmd.push('-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '22', '-pix_fmt', 'yuv420p');
+      }
+      if (copyAudio) {
+        cmd.push('-c:a', 'copy');
+      } else {
+        cmd.push('-c:a', 'aac', '-b:a', '192k');
+      }
+      cmd.push('-shortest', '-movflags', '+faststart', outPath);
+      return cmd;
+    };
+
+    activeProgressCb = onProgress || null;
+    try {
+      let res;
+      try {
+        const vBuf1 = await videoBlob.arrayBuffer();
+        const aBuf1 = await audioBlob.arrayBuffer();
+        res = await callWorker({
+          type: 'EXEC_JOB',
+          files: [
+            { path: vPath, buffer: vBuf1 },
+            { path: aPath, buffer: aBuf1 }
+          ],
+          args: buildArgs(canDirectCopyVideo, canDirectCopyAudio),
+          outPath,
+          outDurationSec: 30
+        }, [vBuf1, aBuf1]);
+      } catch (_) {
+        const vBuf2 = await videoBlob.arrayBuffer();
+        const aBuf2 = await audioBlob.arrayBuffer();
+        res = await callWorker({
+          type: 'EXEC_JOB',
+          files: [
+            { path: vPath, buffer: vBuf2 },
+            { path: aPath, buffer: aBuf2 }
+          ],
+          args: buildArgs(canDirectCopyVideo, false),
+          outPath,
+          outDurationSec: 30
+        }, [vBuf2, aBuf2]);
+      }
+
+      const muxedBlob = new Blob([res.outputBuffer], { type: 'video/mp4' });
+      return {
+        file: new File([muxedBlob], outFilename, { type: 'video/mp4' }),
+        filename: outFilename
+      };
+    } finally {
+      activeProgressCb = null;
+    }
+  }
+
   global.SSKBrowserFFmpeg = {
     ensureEngineLoaded,
     probeMediaFile,
     transcode,
-    quickPostProcessSocial
+    quickPostProcessSocial,
+    muxVideoAndAudio
   };
 })(window);

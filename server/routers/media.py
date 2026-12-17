@@ -26,6 +26,7 @@ class AcquireUrlRequest(BaseModel):
     url: HttpUrl
     mode: Literal["auto", "audio", "mute"]
     quality: Literal["max", "2160", "1440", "1080", "720", "480", "360"]
+    stream_part: Literal["full", "video", "audio"] = "full"
 
 
 class ProcessMediaRequest(BaseModel):
@@ -98,6 +99,7 @@ async def fetch_social_stateless(req: AcquireUrlRequest) -> StreamingResponse:
             str(req.url),
             req.mode,
             req.quality,
+            req.stream_part,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -34,7 +34,15 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition", "Content-Length", "X-Media-Title", "X-Media-Platform", "X-Media-Filename"],
+    expose_headers=[
+        "Content-Disposition",
+        "Content-Length",
+        "X-Media-Title",
+        "X-Media-Platform",
+        "X-Media-Filename",
+        "X-Media-Muxed",
+        "X-Media-Needs-Audio",
+    ],
 )
 
 
@@ -78,6 +86,7 @@ class FetchSocialRequest(BaseModel):
     url: HttpUrl
     mode: Literal["auto", "audio", "mute"]
     quality: Literal["max", "2160", "1440", "1080", "720", "480", "360"]
+    stream_part: Literal["full", "video", "audio"] = "full"
 
 
 @app.post("/api/media/fetch-social")
@@ -88,6 +97,7 @@ async def vercel_fetch_social(req: FetchSocialRequest) -> StreamingResponse:
             str(req.url),
             req.mode,
             req.quality,
+            req.stream_part,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

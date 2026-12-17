@@ -41,7 +41,17 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition", "Content-Length", "Content-Range", "Accept-Ranges", "X-Media-Title", "X-Media-Platform", "X-Media-Filename"],
+    expose_headers=[
+        "Content-Disposition",
+        "Content-Length",
+        "Content-Range",
+        "Accept-Ranges",
+        "X-Media-Title",
+        "X-Media-Platform",
+        "X-Media-Filename",
+        "X-Media-Muxed",
+        "X-Media-Needs-Audio",
+    ],
 )
 
 
