@@ -243,18 +243,15 @@
     if (Math.abs(t) < 0.5) return [];
     const out = [];
     if (t > 0) {
-      const bassGain = (t * 0.85).toFixed(2);
-      const lowMidGain = (t * 0.55).toFixed(2);
-      const highSoft = (-t * 0.22).toFixed(2);
+      const bassGain = (t * 0.90).toFixed(2);
+      const lowMidGain = (t * 0.60).toFixed(2);
+      const highSoft = (-t * 0.25).toFixed(2);
       out.push(
         `bass=g=${bassGain}:f=145`,
         `equalizer=f=245:t=q:w=1.1:g=${lowMidGain}`,
-        `treble=g=${highSoft}:f=5600`
+        `treble=g=${highSoft}:f=5600`,
+        'acompressor=threshold=0.14:ratio=2.3:makeup=1.25'
       );
-      if (t >= 5) {
-        out.push('chorus=0.72:0.82:23:0.30:0.24:1.4');
-      }
-      out.push('acompressor=threshold=0.14:ratio=2.3:makeup=1.25');
     } else {
       const a = Math.abs(t);
       const hpFreq = Math.round(85 + a * 24);
