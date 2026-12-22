@@ -95,6 +95,8 @@
       this.ready = false;
 
       this.authCodes = new Map();
+      this.consumedVirtualJtis = new Set();
+      this.customUsers = new Map();
       this.refreshTokens = new Map();
     }
 
@@ -146,7 +148,48 @@
     }
 
     findPersona(sub) {
+      if (this.customUsers.has(sub)) {
+        return this.customUsers.get(sub);
+      }
       return this.personas.find((p) => p.sub === sub) || this.personas[0];
+    }
+
+    resolveLoginUser(username) {
+      const clean = String(username || '').trim();
+      const lower = clean.toLowerCase();
+      const matched = this.personas.find(
+        (p) => p.email.toLowerCase() === lower || p.sub.toLowerCase() === lower || p.name.toLowerCase() === lower
+      );
+      if (matched) return matched;
+
+      const localPart = clean.includes('@') ? clean.split('@')[0] : clean;
+      const displayName = localPart
+        .replace(/[._-]+/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Demo User';
+      const parts = displayName.split(/\s+/);
+      const custom = {
+        sub: `usr_${localPart.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'demo'}`,
+        name: displayName,
+        given_name: parts[0] || displayName,
+        family_name: parts.slice(1).join(' ') || 'User',
+        email: clean.includes('@') ? clean : `${localPart}@ssk-labs.dev`,
+        email_verified: true,
+        roles: ['user', 'pkce_tester']
+      };
+      this.customUsers.set(custom.sub, custom);
+      return custom;
+    }
+
+    _decodeVirtualCode(code) {
+      if (typeof code !== 'string' || !code.startsWith('ssk_vcode_')) return null;
+      try {
+        const jsonStr = new TextDecoder().decode(base64UrlToBytes(code.slice('ssk_vcode_'.length)));
+        const data = JSON.parse(jsonStr);
+        if (!data || !data.jti || !data.code_challenge) return null;
+        return data;
+      } catch (_) {
+        return null;
+      }
     }
 
     async signJwt(payload) {
@@ -185,7 +228,29 @@
 
     async exchangeAuthorizationCode(params) {
       await this.init();
-      const record = this.authCodes.get(params.code);
+      let record = this.authCodes.get(params.code);
+      let virtualJti = null;
+
+      if (!record) {
+        const vData = this._decodeVirtualCode(params.code);
+        if (vData) {
+          if (this.consumedVirtualJtis.has(vData.jti)) {
+            throw new Error('invalid_grant: Authorization code was already used once (single-use enforcement).');
+          }
+          virtualJti = vData.jti;
+          record = {
+            clientId: vData.client_id,
+            redirectUri: vData.redirect_uri,
+            scope: vData.scope,
+            codeChallenge: vData.code_challenge,
+            nonce: vData.nonce,
+            persona: this.resolveLoginUser(vData.username),
+            consumed: false,
+            expiresAt: vData.exp
+          };
+        }
+      }
+
       if (!record) {
         throw new Error('invalid_grant: Unknown or invalid authorization code.');
       }
@@ -214,6 +279,9 @@
       }
 
       record.consumed = true;
+      if (virtualJti) {
+        this.consumedVirtualJtis.add(virtualJti);
+      }
       return this._mintTokenBundle({
         clientId: record.clientId,
         scope: record.scope,

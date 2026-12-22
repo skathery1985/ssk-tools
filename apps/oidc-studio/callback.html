@@ -83,13 +83,22 @@
           descEl.textContent = 'Sent directly to OIDC Studio. Closing popup...';
           setTimeout(function () { window.close(); }, 650);
         }
+      } else if (code || error) {
+        try {
+          sessionStorage.setItem('ssk_oidc_pending_callback', JSON.stringify(payload));
+        } catch (_) {}
+        if (code && !error) {
+          descEl.textContent = 'Returning to OIDC Studio for Step 03 Code Exchange...';
+          window.location.replace('./index.html#flow');
+          return;
+        }
       }
 
       closeBtn.addEventListener('click', function () {
         if (window.opener && !window.opener.closed) {
           window.close();
         } else {
-          window.location.href = './index.html';
+          window.location.href = './index.html#flow';
         }
       });
     })();

@@ -350,7 +350,6 @@
       "stateLabel": "State (حماية CSRF)",
       "nonceLabel": "Nonce (حماية Replay)",
       "authUrlLabel": "رابط طلب التفويض (GET /authorize)",
-      "simulatedBadge": "محاكاة داخل المتصفح",
       "copyBtn": "نسخ",
       "copiedToast": "تم النسخ إلى الحافظة",
 
@@ -360,6 +359,7 @@
       "step2SubExternal": "سجّل الدخول لدى المزود أو الصق الرمز.",
       "personaLabel": "اختر حساب المستخدم الاختباري",
       "authorizeInstantBtn": "تفويض فوري وإصدار الرمز (Code)",
+      "openVirtualLoginBtn": "فتح شاشة تسجيل الدخول الوهمية",
       "openPopupBtn": "فتح نافذة تسجيل الدخول",
       "openTabBtn": "فتح في تبويب جديد",
       "codeStatusReady": "الرمز جاهز",
@@ -543,7 +543,6 @@
       "stateLabel": "State (CSRF Guard)",
       "nonceLabel": "Nonce (Replay Guard)",
       "authUrlLabel": "Authorization Request (GET /authorize)",
-      "simulatedBadge": "In-Browser Sim",
       "copyBtn": "Copy",
       "copiedToast": "Copied to clipboard",
 
@@ -553,6 +552,7 @@
       "step2SubExternal": "Sign in at the IdP or paste a code.",
       "personaLabel": "Select Test Persona",
       "authorizeInstantBtn": "Authorize & Issue Code",
+      "openVirtualLoginBtn": "Open Virtual Login Page",
       "openPopupBtn": "Open IdP Login Popup",
       "openTabBtn": "Open in New Tab",
       "codeStatusReady": "Code Ready",

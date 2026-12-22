@@ -288,27 +288,43 @@
     return `${endpoint}?${params.toString()}`;
   }
 
+  const PKCE_SESSION_KEY = 'ssk_oidc_pkce_session';
+  const CALLBACK_SESSION_KEY = 'ssk_oidc_pending_callback';
+
+  function savePkceSession() {
+    try {
+      sessionStorage.setItem(PKCE_SESSION_KEY, JSON.stringify({
+        verifier: state.verifier,
+        oauthState: state.oauthState,
+        nonce: state.nonce,
+        providerMode: state.providerMode
+      }));
+    } catch (_) {}
+  }
+
   async function syncVerifier(verifierValue) {
     state.verifier = verifierValue;
     state.verifierValid = window.OIDCCrypto.isValidVerifier(verifierValue);
     if (!verifierValue) {
       state.verifierShaHex = '';
       state.challenge = '';
+      savePkceSession();
       return;
     }
     const details = await window.OIDCCrypto.computeS256Details(verifierValue);
     state.verifierShaHex = details.sha256Hex;
     state.challenge = details.challenge;
+    savePkceSession();
   }
 
   async function regeneratePkce() {
     const defaults = req(state.cfg, 'defaults');
     const freshVerifier = window.OIDCCrypto.randomUrlSafe(req(defaults, 'verifierByteLength'));
-    await syncVerifier(freshVerifier);
     state.oauthState = window.OIDCCrypto.randomUrlSafe(req(defaults, 'stateByteLength'));
     state.nonce = window.OIDCCrypto.randomUrlSafe(req(defaults, 'nonceByteLength'));
     state.authCode = '';
     state.lastProtocolError = '';
+    await syncVerifier(freshVerifier);
   }
 
   async function resetFullFlow() {
@@ -556,10 +572,7 @@
           <div class="oidc-kv-box">
             <div class="oidc-kv-head">
               <span>${esc(t('authUrlLabel'))}</span>
-              <div class="oidc-row-actions">
-                ${isVirtual ? `<span class="ssk-code-pill">${esc(t('simulatedBadge'))}</span>` : ''}
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
-              </div>
+              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
             </div>
             <div class="oidc-mono-val" id="oidcAuthUrlPreview" dir="ltr" style="max-height:74px; overflow-y:auto;">${esc(authUrl)}</div>
           </div>
@@ -594,7 +607,10 @@
               `).join('')}
             </div>
             <div class="oidc-row-actions" style="margin-bottom:14px;">
-              <button type="button" class="ssk-btn ssk-btn-pri" data-act="issue-virtual-code" style="width:100%;">
+              <button type="button" class="ssk-btn ssk-btn-pri" data-act="open-virtual-login" style="flex:1;">
+                ${esc(t('openVirtualLoginBtn'))}
+              </button>
+              <button type="button" class="ssk-btn" data-act="issue-virtual-code" style="flex:1;">
                 ${esc(t('authorizeInstantBtn'))}
               </button>
             </div>
@@ -1698,6 +1714,11 @@
       } else if (act === 'pick-persona') {
         state.selectedPersonaSub = btn.getAttribute('data-sub');
         renderActiveWorkspace();
+      } else if (act === 'open-virtual-login') {
+        const url = buildAuthUrl();
+        if (!url) return;
+        savePkceSession();
+        window.location.href = url;
       } else if (act === 'issue-virtual-code') {
         issueVirtualCode();
       } else if (act === 'discover-external') {
@@ -1916,7 +1937,48 @@
       attachEvents();
       renderCardsGrid();
 
-      await regeneratePkce();
+      // Restore PKCE session if returning from /virtual-idp/authorize redirect
+      let restoredPkce = false;
+      try {
+        const savedRaw = sessionStorage.getItem(PKCE_SESSION_KEY);
+        if (savedRaw) {
+          const saved = JSON.parse(savedRaw);
+          if (saved && saved.verifier && saved.oauthState) {
+            state.oauthState = saved.oauthState;
+            state.nonce = saved.nonce || '';
+            if (saved.providerMode === 'virtual' || saved.providerMode === 'external') {
+              state.providerMode = saved.providerMode;
+            }
+            await syncVerifier(saved.verifier);
+            restoredPkce = true;
+          }
+        }
+      } catch (_) {}
+
+      if (!restoredPkce) {
+        await regeneratePkce();
+      }
+
+      // Consume pending callback captured by callback.html (same-tab redirect flow)
+      try {
+        const cbRaw = sessionStorage.getItem(CALLBACK_SESSION_KEY);
+        if (cbRaw) {
+          sessionStorage.removeItem(CALLBACK_SESSION_KEY);
+          const cb = JSON.parse(cbRaw);
+          if (cb && cb.error) {
+            state.lastProtocolError = `${cb.error}: ${cb.error_description || ''}`;
+          } else if (cb && cb.code) {
+            if (cb.state && cb.state !== state.oauthState) {
+              state.lastProtocolError = `CSRF state mismatch: expected "${state.oauthState}", received "${cb.state}".`;
+            } else {
+              state.authCode = cb.code;
+              state.lastProtocolError = '';
+              window.SSKPlatform.toast(t('codeIssuedToast'));
+            }
+          }
+        }
+      } catch (_) {}
+
       syncRouteFromHash();
 
       // Generate RSA-2048 keypair asynchronously without blocking first paint
