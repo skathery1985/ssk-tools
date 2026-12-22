@@ -185,40 +185,43 @@
     const out = [];
     if (profileId === 'female') {
       out.push(
-        'highpass=f=155',
-        'equalizer=f=420:t=q:w=1.2:g=2.4',
-        'equalizer=f=2900:t=q:w=1.3:g=3.2',
-        'treble=g=1.8:f=6000',
+        'highpass=f=185',
+        'bass=g=-4.5:f=160',
+        'equalizer=f=720:t=q:w=1.2:g=3.2',
+        'equalizer=f=2450:t=q:w=1.25:g=4.2',
+        'treble=g=2.6:f=5400',
         'acompressor=threshold=0.14:ratio=2:makeup=1.25'
       );
     } else if (profileId === 'soft_female') {
       out.push(
-        'highpass=f=175',
-        'equalizer=f=460:t=q:w=1.2:g=2.2',
-        'equalizer=f=3200:t=q:w=1.3:g=3.6',
-        'treble=g=2.4:f=6500',
+        'highpass=f=210',
+        'bass=g=-5.5:f=170',
+        'equalizer=f=780:t=q:w=1.2:g=3.0',
+        'equalizer=f=2750:t=q:w=1.25:g=4.8',
+        'treble=g=3.2:f=5800',
         'acompressor=threshold=0.14:ratio=2:makeup=1.25'
       );
     } else if (profileId === 'male') {
       out.push(
-        'equalizer=f=135:t=q:w=1.1:g=2.8',
-        'equalizer=f=220:t=q:w=1.2:g=2.4',
-        'equalizer=f=3200:t=q:w=1.2:g=-2.8',
-        'lowpass=f=12500',
+        'bass=g=4.0:f=135',
+        'equalizer=f=195:t=q:w=1.15:g=3.0',
+        'equalizer=f=3100:t=q:w=1.2:g=-3.2',
+        'lowpass=f=11500',
         'acompressor=threshold=0.14:ratio=2.2:makeup=1.3'
       );
     } else if (profileId === 'deep_male') {
       out.push(
-        'equalizer=f=115:t=q:w=1.0:g=3.8',
-        'equalizer=f=195:t=q:w=1.1:g=3.0',
-        'equalizer=f=3400:t=q:w=1.2:g=-3.0',
-        'lowpass=f=11000',
+        'bass=g=5.5:f=115',
+        'equalizer=f=175:t=q:w=1.1:g=3.8',
+        'equalizer=f=3300:t=q:w=1.2:g=-3.8',
+        'lowpass=f=10000',
         'acompressor=threshold=0.12:ratio=2.8:makeup=1.45'
       );
     } else if (profileId === 'kid') {
       out.push(
-        'highpass=f=200',
-        'equalizer=f=3300:t=q:w=1.3:g=2.8'
+        'highpass=f=240',
+        'bass=g=-6.0:f=180',
+        'equalizer=f=3100:t=q:w=1.3:g=3.8'
       );
     } else if (profileId === 'monster') {
       out.push(

@@ -16,7 +16,7 @@
     const IN_MASK = IN_SIZE - 1;
     const L = 1024;
     const H = 512;
-    const SEARCH = 160;
+    const SEARCH = 224;
     const HANN = new Float32Array(L);
     for (let i = 0; i < L; i++) {
       HANN[i] = 0.5 * (1.0 - Math.cos((2.0 * Math.PI * i) / L));
@@ -57,7 +57,7 @@
         const ring0 = this.inRings[0];
         let bestOff = 0;
         let bestCorr = -1e18;
-        for (let off = -SEARCH; off <= SEARCH; off += 4) {
+        for (let off = -SEARCH; off <= SEARCH; off += 2) {
           const base = nominalBase + off;
           let corr = 0;
           for (let i = 0; i < H; i += 4) {
@@ -194,7 +194,7 @@
     const IN_MASK = IN_SIZE - 1;
     const L = 1024;
     const H = 512;
-    const SEARCH = 160;
+    const SEARCH = 224;
     const HANN = new Float32Array(L);
     for (let i = 0; i < L; i++) {
       HANN[i] = 0.5 * (1.0 - Math.cos((2.0 * Math.PI * i) / L));
@@ -482,37 +482,40 @@
       let hsGain = 0;
 
       if (profile === 'female') {
-        hp = Math.max(hp, 150);
-        mbFreq = 420;
-        mbGain += 2.2;
-        fuFreq = 2900;
-        fuGain += 3.0;
-        hsGain += 1.8;
+        hp = Math.max(hp, 185);
+        lsGain -= 4.5;
+        mbFreq = 720;
+        mbGain += 3.2;
+        fuFreq = 2450;
+        fuGain += 4.2;
+        hsGain += 2.6;
       } else if (profile === 'soft_female') {
-        hp = Math.max(hp, 170);
-        mbFreq = 460;
-        mbGain += 2.0;
-        fuFreq = 3200;
-        fuGain += 3.4;
-        hsGain += 2.4;
-      } else if (profile === 'male') {
-        mbFreq = 210;
-        lsGain += 3.2;
-        mbGain += 2.4;
-        fuFreq = 3200;
-        fuGain -= 2.6;
-        lp = Math.min(lp, 12500);
-      } else if (profile === 'deep_male') {
-        mbFreq = 185;
-        lsGain += 4.5;
+        hp = Math.max(hp, 210);
+        lsGain -= 5.5;
+        mbFreq = 780;
         mbGain += 3.0;
-        fuFreq = 3400;
-        fuGain -= 3.0;
-        lp = Math.min(lp, 11000);
-      } else if (profile === 'kid') {
-        hp = Math.max(hp, 195);
+        fuFreq = 2750;
+        fuGain += 4.8;
+        hsGain += 3.2;
+      } else if (profile === 'male') {
+        mbFreq = 195;
+        lsGain += 4.0;
+        mbGain += 3.0;
+        fuFreq = 3100;
+        fuGain -= 3.2;
+        lp = Math.min(lp, 11500);
+      } else if (profile === 'deep_male') {
+        mbFreq = 175;
+        lsGain += 5.5;
+        mbGain += 3.8;
         fuFreq = 3300;
-        fuGain += 2.6;
+        fuGain -= 3.8;
+        lp = Math.min(lp, 10000);
+      } else if (profile === 'kid') {
+        hp = Math.max(hp, 240);
+        lsGain -= 6.0;
+        fuFreq = 3100;
+        fuGain += 3.8;
       } else if (profile === 'monster') {
         lsGain += 5.0;
         lp = Math.min(lp, 4600);
