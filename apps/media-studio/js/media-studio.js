@@ -2064,50 +2064,46 @@
 
         <!-- Right Controls Column -->
         <div class="ms-controls-col">
-          <!-- 01. Trimmer -->
-          <section class="ssk-card">
-            <div class="ms-sec-head">
-              <h2>${tr('secTrimTitle')}</h2>
-            </div>
+          ${isAudio ? `
+            <!-- 01. Trim, Speed & Reverse -->
+            <section class="ssk-card">
+              <div class="ms-sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <h2>${tr('secAudioTrimSpeedTitle')}</h2>
+                <span class="ssk-tag">${tr('clipDurationLabel')} <strong id="msOutDurationVal">0.0${tr('unitSec')}</strong></span>
+              </div>
 
-            <div class="ms-grid-2" style="margin-bottom:10px">
-              <div class="ms-field">
-                <label for="msTrimStartIn">${tr('lblTrimStart')}</label>
-                <div class="ms-nudge-row">
-                  <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:-1">−</button>
-                  <input id="msTrimStartIn" type="number" min="0" step="0.1" value="${state.edit.trimStart.toFixed(1)}" />
-                  <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:1">+</button>
+              <div class="ms-grid-2" style="margin-bottom:10px">
+                <div class="ms-field">
+                  <label for="msTrimStartIn">${tr('lblTrimStart')}</label>
+                  <div class="ms-nudge-row">
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:-1">−</button>
+                    <input id="msTrimStartIn" type="number" min="0" step="0.1" value="${state.edit.trimStart.toFixed(1)}" />
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:1">+</button>
+                  </div>
+                </div>
+                <div class="ms-field">
+                  <label for="msTrimEndIn">${tr('lblTrimEnd')}</label>
+                  <div class="ms-nudge-row">
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:-1">−</button>
+                    <input id="msTrimEndIn" type="number" min="0" step="0.1" value="${state.edit.trimEnd.toFixed(1)}" />
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:1">+</button>
+                  </div>
                 </div>
               </div>
-              <div class="ms-field">
-                <label for="msTrimEndIn">${tr('lblTrimEnd')}</label>
-                <div class="ms-nudge-row">
-                  <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:-1">−</button>
-                  <input id="msTrimEndIn" type="number" min="0" step="0.1" value="${state.edit.trimEnd.toFixed(1)}" />
-                  <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:1">+</button>
-                </div>
-              </div>
-            </div>
 
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:12px;border-bottom:1px dashed var(--line)">
                 <button type="button" id="msSetStartBtn" class="ssk-btn ssk-btn-sm">${tr('btnSetStartNow')}</button>
                 <button type="button" id="msSetEndBtn" class="ssk-btn ssk-btn-sm">${tr('btnSetEndNow')}</button>
                 <button type="button" id="msResetTrimBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetTrim')}</button>
               </div>
-              <span class="ssk-tag">${tr('clipDurationLabel')} <strong id="msOutDurationVal">0.0${tr('unitSec')}</strong></span>
-            </div>
-          </section>
 
-          ${isAudio ? `
-            <!-- Audio Editor 02. Speed & Slowing (0.25x - 4.0x + Pitch Mode) -->
-            <section class="ssk-card">
-              <div class="ms-sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <h2>${tr('secAudioSpeedTitle')}</h2>
-                <button type="button" id="msResetSpeedBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetSpeed')}</button>
+              <div class="ms-field" style="margin-bottom:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+                  <label style="margin:0">${tr('lblSpeed')}</label>
+                  <button type="button" id="msResetSpeedBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetSpeed')}</button>
+                </div>
+                <div class="ms-pill-grid">${speedPillsHtml}</div>
               </div>
-
-              <div class="ms-pill-grid" style="margin-bottom:12px">${speedPillsHtml}</div>
 
               <div class="ms-field" style="margin-bottom:12px">
                 <div class="ms-range-head">
@@ -2117,25 +2113,26 @@
                 <input type="range" id="msFineSpeedRange" min="${audSpRange.min}" max="${audSpRange.max}" step="${audSpRange.step}" value="${state.edit.speed}" />
               </div>
 
-              <label class="check" style="margin:0 0 4px">
-                <input type="checkbox" id="msPreservePitchChk" ${state.edit.preservePitch ? 'checked' : ''} />
-                <span>${tr('lblPreservePitch')}</span>
-              </label>
-              <div style="font-size:12px;color:var(--muted)">${tr('pitchShiftHint')}</div>
-            </section>
-
-            <!-- Audio Editor 03. Voice Changer & Sound Thickness -->
-            <section class="ssk-card">
-              <div class="ms-sec-head">
-                <h2>${tr('secVoiceChangerTitle')}</h2>
+              <div style="display:flex;gap:14px;flex-wrap:wrap">
+                <label class="check" style="margin:0">
+                  <input type="checkbox" id="msPreservePitchChk" ${state.edit.preservePitch ? 'checked' : ''} />
+                  <span>${tr('lblPreservePitch')}</span>
+                </label>
+                <label class="check" style="margin:0">
+                  <input type="checkbox" id="msReverseChk" ${state.edit.reverseAudio ? 'checked' : ''} />
+                  <span>${tr('lblReverseAudio')}</span>
+                </label>
               </div>
-              ${voiceChangerBodyHtml}
             </section>
 
-            <!-- Audio Editor 04. Volume, Fades & Tone -->
+            <!-- 02. Sound, Pitch, Thickness, Volume & Fades -->
             <section class="ssk-card">
               <div class="ms-sec-head">
-                <h2>${tr('secAudioFxTitle')}</h2>
+                <h2>${tr('secAudioSoundTitle')}</h2>
+              </div>
+
+              <div style="padding-bottom:12px;margin-bottom:12px;border-bottom:1px dashed var(--line)">
+                ${voiceChangerBodyHtml}
               </div>
 
               <div class="ms-field" style="margin-bottom:12px">
@@ -2168,37 +2165,88 @@
                 </div>
               </div>
 
-              <div style="display:flex;gap:14px;flex-wrap:wrap">
-                <label class="check" style="margin:0">
-                  <input type="checkbox" id="msNormalizeChk" ${state.edit.normalizeAudio ? 'checked' : ''} />
-                  <span>${tr('lblNormalizeAudio')}</span>
-                </label>
-                <label class="check" style="margin:0">
-                  <input type="checkbox" id="msReverseChk" ${state.edit.reverseAudio ? 'checked' : ''} />
-                  <span>${tr('lblReverseAudio')}</span>
-                </label>
-              </div>
+              <label class="check" style="margin:0">
+                <input type="checkbox" id="msNormalizeChk" ${state.edit.normalizeAudio ? 'checked' : ''} />
+                <span>${tr('lblNormalizeAudio')}</span>
+              </label>
             </section>
 
-            <!-- Audio Editor 04. Export Format & Bitrate -->
+            <!-- 03. Export -->
             <section class="ssk-card">
               <div class="ms-sec-head">
                 <h2>${tr('secAudioExportTitle')}</h2>
               </div>
 
-              <div class="ms-field" style="${activeAudioFmt.hasBitrate ? 'margin-bottom:12px' : ''}">
+              <div class="ms-field" style="margin-bottom:12px">
                 <label>${tr('lblFormat')}</label>
                 <div class="ms-pill-grid">${audioFormatPillsHtml}</div>
               </div>
 
               ${activeAudioFmt.hasBitrate ? `
-                <div class="ms-field">
+                <div class="ms-field" style="margin-bottom:14px">
                   <label>${tr('lblAudioBitrate')}</label>
                   <div class="ms-pill-grid">${bitratePillsHtml}</div>
                 </div>
               ` : ''}
+
+              <button type="button" id="msProcessBtn" class="ssk-btn ssk-btn-pri ssk-btn-lg" style="width:100%" ${state.job.running ? 'disabled' : ''}>
+                ${UI_ICONS.bolt}
+                <span>${state.job.running ? tr('processingMediaStatus') : tr('btnProcessExport')}</span>
+              </button>
+
+              ${state.job.running ? `
+                <div class="ms-progress-box" id="msJobProgBox">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
+                    <span id="msJobStatusLbl">${escapeHtml(state.job.statusText || tr('processingMediaStatus'))}</span>
+                    <span id="msJobPct" style="font-family:var(--font-mono)">${Math.round((state.job.progress || 0) * 100)}%</span>
+                  </div>
+                  <div class="ms-progress-bar"><div id="msJobFill" style="width:${Math.round((state.job.progress || 0) * 100)}%"></div></div>
+                </div>
+              ` : ''}
+
+              ${(state.job.command || state.job.logs) ? `
+                <div style="margin-top:10px">
+                  <button type="button" id="msToggleLogsBtn" class="ssk-btn ssk-btn-sm">${tr('lblShowLogs')}</button>
+                  <pre id="msLogConsole" class="ms-log-console ${state.job.showLogs ? '' : 'hidden'}">${escapeHtml(`$ ${state.job.command}\n\n${state.job.logs}`)}</pre>
+                </div>
+              ` : ''}
             </section>
           ` : `
+            <!-- 01. Trimmer -->
+            <section class="ssk-card">
+              <div class="ms-sec-head">
+                <h2>${tr('secTrimTitle')}</h2>
+              </div>
+
+              <div class="ms-grid-2" style="margin-bottom:10px">
+                <div class="ms-field">
+                  <label for="msTrimStartIn">${tr('lblTrimStart')}</label>
+                  <div class="ms-nudge-row">
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:-1">−</button>
+                    <input id="msTrimStartIn" type="number" min="0" step="0.1" value="${state.edit.trimStart.toFixed(1)}" />
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="start:1">+</button>
+                  </div>
+                </div>
+                <div class="ms-field">
+                  <label for="msTrimEndIn">${tr('lblTrimEnd')}</label>
+                  <div class="ms-nudge-row">
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:-1">−</button>
+                    <input id="msTrimEndIn" type="number" min="0" step="0.1" value="${state.edit.trimEnd.toFixed(1)}" />
+                    <button type="button" class="ssk-btn ssk-btn-sm" data-nudge="end:1">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" id="msSetStartBtn" class="ssk-btn ssk-btn-sm">${tr('btnSetStartNow')}</button>
+                  <button type="button" id="msSetEndBtn" class="ssk-btn ssk-btn-sm">${tr('btnSetEndNow')}</button>
+                  <button type="button" id="msResetTrimBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetTrim')}</button>
+                </div>
+                <span class="ssk-tag">${tr('clipDurationLabel')} <strong id="msOutDurationVal">0.0${tr('unitSec')}</strong></span>
+              </div>
+            </section>
+
             <!-- 02. Cropper -->
             <section class="ssk-card">
               <div class="ms-sec-head">
@@ -2484,32 +2532,32 @@
                 </div>
               </section>
             ` : ''}
-          `}
 
-          <!-- Export Action & Logs -->
-          <section class="ssk-card">
-            <button type="button" id="msProcessBtn" class="ssk-btn ssk-btn-pri ssk-btn-lg" style="width:100%" ${state.job.running ? 'disabled' : ''}>
-              ${UI_ICONS.bolt}
-              <span>${state.job.running ? tr('processingMediaStatus') : tr('btnProcessExport')}</span>
-            </button>
+            <!-- Export Action & Logs -->
+            <section class="ssk-card">
+              <button type="button" id="msProcessBtn" class="ssk-btn ssk-btn-pri ssk-btn-lg" style="width:100%" ${state.job.running ? 'disabled' : ''}>
+                ${UI_ICONS.bolt}
+                <span>${state.job.running ? tr('processingMediaStatus') : tr('btnProcessExport')}</span>
+              </button>
 
-            ${state.job.running ? `
-              <div class="ms-progress-box" id="msJobProgBox">
-                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
-                  <span id="msJobStatusLbl">${escapeHtml(state.job.statusText || tr('processingMediaStatus'))}</span>
-                  <span id="msJobPct" style="font-family:var(--font-mono)">${Math.round((state.job.progress || 0) * 100)}%</span>
+              ${state.job.running ? `
+                <div class="ms-progress-box" id="msJobProgBox">
+                  <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
+                    <span id="msJobStatusLbl">${escapeHtml(state.job.statusText || tr('processingMediaStatus'))}</span>
+                    <span id="msJobPct" style="font-family:var(--font-mono)">${Math.round((state.job.progress || 0) * 100)}%</span>
+                  </div>
+                  <div class="ms-progress-bar"><div id="msJobFill" style="width:${Math.round((state.job.progress || 0) * 100)}%"></div></div>
                 </div>
-                <div class="ms-progress-bar"><div id="msJobFill" style="width:${Math.round((state.job.progress || 0) * 100)}%"></div></div>
-              </div>
-            ` : ''}
+              ` : ''}
 
-            ${(state.job.command || state.job.logs) ? `
-              <div style="margin-top:10px">
-                <button type="button" id="msToggleLogsBtn" class="ssk-btn ssk-btn-sm">${tr('lblShowLogs')}</button>
-                <pre id="msLogConsole" class="ms-log-console ${state.job.showLogs ? '' : 'hidden'}">${escapeHtml(`$ ${state.job.command}\n\n${state.job.logs}`)}</pre>
-              </div>
-            ` : ''}
-          </section>
+              ${(state.job.command || state.job.logs) ? `
+                <div style="margin-top:10px">
+                  <button type="button" id="msToggleLogsBtn" class="ssk-btn ssk-btn-sm">${tr('lblShowLogs')}</button>
+                  <pre id="msLogConsole" class="ms-log-console ${state.job.showLogs ? '' : 'hidden'}">${escapeHtml(`$ ${state.job.command}\n\n${state.job.logs}`)}</pre>
+                </div>
+              ` : ''}
+            </section>
+          `}
         </div>
       </div>
     `;
