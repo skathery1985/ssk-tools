@@ -226,6 +226,65 @@
   color: var(--pri);
 }
 
+/* Microphone Audio Recorder Strip */
+.ms-mic-panel {
+  margin-top: 14px;
+  padding: 16px;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  background: var(--sub);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ms-mic-divider {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.ms-mic-live-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ms-rec-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #dc2626;
+}
+
+.ms-rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dc2626;
+  animation: msRecPulse 1s ease-in-out infinite;
+}
+
+@keyframes msRecPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.8); }
+}
+
+.ms-mic-meter {
+  width: 100%;
+  height: 54px;
+  background: #141413;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  display: block;
+}
+
 /* Studio Two-Column Editor Layout */
 .ms-studio-layout {
   display: grid;

@@ -18,7 +18,9 @@
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
     audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
-    waveform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 4v16"/><path d="M14 7v10"/><path d="M18 5v14"/><path d="M22 12h-2"/></svg>'
+    waveform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 4v16"/><path d="M14 7v10"/><path d="M18 5v14"/><path d="M22 12h-2"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
   };
 
   let cfg = null;
@@ -73,6 +75,18 @@
     voicePreview: {
       running: false,
       url: null
+    },
+    recorder: {
+      active: false,
+      startedAt: 0,
+      elapsedSec: 0,
+      stream: null,
+      mediaRecorder: null,
+      chunks: [],
+      analyser: null,
+      audioCtx: null,
+      rafId: null,
+      timerId: null
     },
     chroma: {
       enabled: false,
@@ -920,6 +934,224 @@
     }
   }
 
+  function encodeAudioBufferToWavBlob(audioBuf) {
+    const numCh = Math.min(2, audioBuf.numberOfChannels || 1);
+    const sampleRate = audioBuf.sampleRate || 44100;
+    const numFrames = audioBuf.length;
+    const bytesPerSample = 2;
+    const dataSize = numFrames * numCh * bytesPerSample;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset, s) => {
+      for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, numCh, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * numCh * bytesPerSample, true);
+    view.setUint16(32, numCh * bytesPerSample, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    const channels = [];
+    for (let c = 0; c < numCh; c++) channels.push(audioBuf.getChannelData(c));
+
+    let pos = 44;
+    for (let i = 0; i < numFrames; i++) {
+      for (let c = 0; c < numCh; c++) {
+        const sample = Math.max(-1, Math.min(1, channels[c][i]));
+        view.setInt16(pos, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+        pos += 2;
+      }
+    }
+
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  function releaseRecorderResources() {
+    const rec = state.recorder;
+    if (rec.rafId !== null) {
+      cancelAnimationFrame(rec.rafId);
+      rec.rafId = null;
+    }
+    if (rec.timerId !== null) {
+      clearInterval(rec.timerId);
+      rec.timerId = null;
+    }
+    if (rec.stream) {
+      rec.stream.getTracks().forEach(track => track.stop());
+      rec.stream = null;
+    }
+    if (rec.audioCtx && typeof rec.audioCtx.close === 'function') {
+      rec.audioCtx.close().catch(() => {});
+      rec.audioCtx = null;
+    }
+    rec.analyser = null;
+    rec.mediaRecorder = null;
+    rec.active = false;
+  }
+
+  function drawMicMeterLoop() {
+    const rec = state.recorder;
+    if (!rec.active || !rec.analyser) return;
+    const canvas = document.getElementById('msMicMeterCanvas');
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cssW = Math.max(200, Math.round(rect.width || 420));
+      const cssH = Math.max(40, Math.round(rect.height || 54));
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const data = new Uint8Array(rec.analyser.frequencyBinCount);
+      rec.analyser.getByteTimeDomainData(data);
+
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sliceW = cssW / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        const y = (cssH / 2) + v * (cssH * 0.44);
+        if (i === 0) ctx.moveTo(0, y);
+        else ctx.lineTo(i * sliceW, y);
+      }
+      ctx.stroke();
+    }
+    rec.rafId = requestAnimationFrame(drawMicMeterLoop);
+  }
+
+  async function startMicRecording() {
+    if (state.recorder.active || state.acquiring) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      SSKPlatform.toast(tr('errMicUnsupported'), 'error');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      const chosenMime = candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+      const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+
+      const rec = state.recorder;
+      rec.active = true;
+      rec.stream = stream;
+      rec.mediaRecorder = mr;
+      rec.chunks = [];
+      rec.startedAt = Date.now();
+      rec.elapsedSec = 0;
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        rec.audioCtx = new AudioCtx();
+        const micSrc = rec.audioCtx.createMediaStreamSource(stream);
+        rec.analyser = rec.audioCtx.createAnalyser();
+        rec.analyser.fftSize = 512;
+        micSrc.connect(rec.analyser);
+      }
+
+      mr.ondataavailable = ev => {
+        if (ev.data && ev.data.size > 0) {
+          rec.chunks.push(ev.data);
+        }
+      };
+
+      mr.start(250);
+      renderWorkspace();
+      drawMicMeterLoop();
+
+      rec.timerId = setInterval(() => {
+        rec.elapsedSec = (Date.now() - rec.startedAt) / 1000;
+        const el = document.getElementById('msRecTimeVal');
+        if (el) el.textContent = formatTime(rec.elapsedSec);
+      }, 100);
+    } catch (err) {
+      releaseRecorderResources();
+      SSKLogger.warn('MediaStudio', 'Microphone recording failed', err.message);
+      SSKPlatform.toast(tr('errMicDenied'), 'error');
+    }
+  }
+
+  function cancelMicRecording() {
+    const rec = state.recorder;
+    if (rec.mediaRecorder && rec.mediaRecorder.state !== 'inactive') {
+      rec.mediaRecorder.onstop = null;
+      try { rec.mediaRecorder.stop(); } catch (_) {}
+    }
+    rec.chunks = [];
+    releaseRecorderResources();
+    renderWorkspace();
+  }
+
+  async function stopMicRecordingAndEdit() {
+    const rec = state.recorder;
+    if (!rec.active || !rec.mediaRecorder) return;
+
+    const mr = rec.mediaRecorder;
+    const mime = mr.mimeType || 'audio/webm';
+    const recordedChunks = rec.chunks;
+
+    await new Promise(resolve => {
+      mr.onstop = resolve;
+      try { mr.stop(); } catch (_) { resolve(); }
+    });
+
+    releaseRecorderResources();
+    const rawBlob = new Blob(recordedChunks, { type: mime });
+    if (!rawBlob.size) {
+      renderWorkspace();
+      return;
+    }
+
+    const stamp = Math.floor(Date.now() / 1000);
+    const title = `${tr('micTrackTitle')} ${stamp}`;
+    let finalFile = null;
+
+    // Decode to crisp 16-bit PCM WAV for exact duration & instant seeking in all browsers
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      let decCtx = null;
+      try {
+        decCtx = new AudioCtx();
+        const ab = await rawBlob.arrayBuffer();
+        const audioBuf = await decCtx.decodeAudioData(ab.slice(0));
+        const wavBlob = encodeAudioBufferToWavBlob(audioBuf);
+        finalFile = new File([wavBlob], `mic-recording-${stamp}.wav`, { type: 'audio/wav' });
+      } catch (_) {
+        finalFile = null;
+      } finally {
+        if (decCtx && typeof decCtx.close === 'function') {
+          decCtx.close().catch(() => {});
+        }
+      }
+    }
+
+    if (!finalFile) {
+      const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('ogg') ? 'ogg' : 'webm');
+      finalFile = new File([rawBlob], `mic-recording-${stamp}.${ext}`, { type: mime });
+    }
+
+    await handleLocalFileUpload(finalFile, {
+      title,
+      platform: 'Mic',
+      filename: finalFile.name
+    });
+  }
+
   async function handleLocalFileUpload(file, metaOverrides) {
     if (!file) return;
     state.acquiring = true;
@@ -1486,6 +1718,36 @@
             <span class="ssk-btn ssk-btn-pri">${tr('btnChooseFile')}</span>
             <input type="file" id="msFileInput" accept="${escapeAttr(cfg.acceptedFileTypes)}" class="hidden" />
           </div>
+
+          ${state.sourceTab === 'audio' ? `
+            <div class="ms-mic-panel">
+              ${!state.recorder.active ? `
+                <div class="ms-mic-divider">${tr('micOrDivider')}</div>
+                <button type="button" id="msStartRecBtn" class="ssk-btn ssk-btn-lg" ${state.acquiring ? 'disabled' : ''}>
+                  ${UI_ICONS.mic}
+                  <span>${tr('btnStartRecord')}</span>
+                </button>
+              ` : `
+                <div class="ms-mic-live-row">
+                  <span class="ms-rec-indicator">
+                    <span class="ms-rec-dot"></span>
+                    <span>${tr('recordingLiveLabel')}</span>
+                  </span>
+                  <span class="ms-time-readout" id="msRecTimeVal">${formatTime(state.recorder.elapsedSec)}</span>
+                </div>
+                <canvas id="msMicMeterCanvas" class="ms-mic-meter"></canvas>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+                  <button type="button" id="msStopRecBtn" class="ssk-btn ssk-btn-pri ssk-btn-lg">
+                    ${UI_ICONS.stop}
+                    <span>${tr('btnStopRecord')}</span>
+                  </button>
+                  <button type="button" id="msCancelRecBtn" class="ssk-btn ssk-btn-lg">
+                    <span>${tr('btnCancelRecord')}</span>
+                  </button>
+                </div>
+              `}
+            </div>
+          ` : ''}
         `}
 
         ${state.acquiring ? `
@@ -2357,6 +2619,13 @@
 
   function closeToDirectory(updateHash) {
     if (state.acquiring || state.job.running) return;
+    if (state.recorder.active) {
+      if (state.recorder.mediaRecorder && state.recorder.mediaRecorder.state !== 'inactive') {
+        state.recorder.mediaRecorder.onstop = null;
+        try { state.recorder.mediaRecorder.stop(); } catch (_) {}
+      }
+      releaseRecorderResources();
+    }
     stopChromaLoop();
     revokeActiveSourceUrl();
     revokeActiveResultUrl();
@@ -2433,11 +2702,20 @@
         e.preventDefault();
         e.stopPropagation();
         dropEl.classList.remove('over');
-        if (!state.acquiring && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        if (!state.acquiring && !state.recorder.active && e.dataTransfer.files && e.dataTransfer.files[0]) {
           handleLocalFileUpload(e.dataTransfer.files[0]);
         }
       });
     }
+
+    const startRecBtn = document.getElementById('msStartRecBtn');
+    if (startRecBtn) startRecBtn.addEventListener('click', startMicRecording);
+
+    const stopRecBtn = document.getElementById('msStopRecBtn');
+    if (stopRecBtn) stopRecBtn.addEventListener('click', stopMicRecordingAndEdit);
+
+    const cancelRecBtn = document.getElementById('msCancelRecBtn');
+    if (cancelRecBtn) cancelRecBtn.addEventListener('click', cancelMicRecording);
 
     if (!state.source) return;
 

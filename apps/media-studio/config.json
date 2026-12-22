@@ -59,8 +59,8 @@
         "en": "Audio Editor"
       },
       "desc": {
-        "ar": "قص الصوت، تسريع وتبطيئ (0.25x – 4x)، تلاشي وتأثيرات.",
-        "en": "Trim audio, speed up or slow down (0.25x – 4x), fades, and effects."
+        "ar": "تسجيل أو رفع صوت، قص، تسريع وتبطيئ (0.25x – 4x)، ومغير الصوت.",
+        "en": "Record or upload audio, trim, speed (0.25x – 4x), and voice changer."
       },
       "meta": {
         "ar": "MP3 · WAV · M4A · FLAC",
@@ -303,6 +303,14 @@
       "dropSub": "MP4, MOV, WEBM, MKV, MP3, WAV, M4A",
       "dropAudioTitle": "اسحب ملف صوتي هنا (أو فيديو لتعديل صوته)",
       "dropAudioSub": "MP3, WAV, M4A, AAC, OGG, FLAC, OPUS, MP4",
+      "micOrDivider": "أو سجّل صوتك مباشرة",
+      "btnStartRecord": "تسجيل من المايكروفون",
+      "btnStopRecord": "إيقاف وفتح في المحرر",
+      "btnCancelRecord": "إلغاء",
+      "recordingLiveLabel": "جارٍ التسجيل…",
+      "micTrackTitle": "تسجيل صوتي",
+      "errMicUnsupported": "التسجيل الصوتي يتطلب اتصال HTTPS أو localhost",
+      "errMicDenied": "تعذّر الوصول للمايكروفون — يرجى السماح بالصلاحية",
       "btnChooseFile": "اختيار ملف",
       "btnRawDownload": "المصدر",
       "btnChangeSource": "ملف آخر",
@@ -427,6 +435,14 @@
       "dropSub": "MP4, MOV, WEBM, MKV, MP3, WAV, M4A",
       "dropAudioTitle": "Drop an Audio File (or Video to Edit Its Audio)",
       "dropAudioSub": "MP3, WAV, M4A, AAC, OGG, FLAC, OPUS, MP4",
+      "micOrDivider": "Or record directly from your mic",
+      "btnStartRecord": "Record Audio",
+      "btnStopRecord": "Stop & Edit",
+      "btnCancelRecord": "Cancel",
+      "recordingLiveLabel": "Recording…",
+      "micTrackTitle": "Voice Recording",
+      "errMicUnsupported": "Microphone recording requires HTTPS or localhost",
+      "errMicDenied": "Microphone access denied — please allow permission",
       "btnChooseFile": "Choose File",
       "btnRawDownload": "Raw File",
       "btnChangeSource": "New File",
