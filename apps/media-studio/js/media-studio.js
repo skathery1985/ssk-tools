@@ -23,7 +23,6 @@
 
   let cfg = null;
   let chromaRafId = null;
-  let liveAudioCtx = null;
   const chromaWorkCanvas = document.createElement('canvas');
 
   const state = {
@@ -420,60 +419,23 @@
     if ('webkitPreservesPitch' in mediaEl) mediaEl.webkitPreservesPitch = keepPitch;
 
     const volRatio = Math.max(0, Number(state.edit.volume) / 100);
-    const thick = Number(state.edit.voiceThickness) || 0;
-    const needsWebAudio = Boolean(mediaEl._sskAudioChain) || volRatio > 1.001 || Math.abs(thick) >= 0.5;
+    const hasActiveDsp = Boolean(mediaEl._sskDspEngine)
+      || Math.abs(Number(state.edit.pitchSemitones) || 0) > 0.01
+      || Math.abs(Number(state.edit.voiceThickness) || 0) >= 0.5
+      || (state.edit.voiceProfile && state.edit.voiceProfile !== 'none')
+      || (state.edit.audioPreset && state.edit.audioPreset !== 'none')
+      || volRatio > 1.001;
 
-    if (needsWebAudio && !mediaEl._sskAudioChain) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
-          const srcNode = liveAudioCtx.createMediaElementSource(mediaEl);
-          const lowShelf = liveAudioCtx.createBiquadFilter();
-          lowShelf.type = 'lowshelf';
-          lowShelf.frequency.value = 155;
-          const midPeak = liveAudioCtx.createBiquadFilter();
-          midPeak.type = 'peaking';
-          midPeak.frequency.value = 250;
-          midPeak.Q.value = 1.1;
-          const highShelf = liveAudioCtx.createBiquadFilter();
-          highShelf.type = 'highshelf';
-          highShelf.frequency.value = 3800;
-          const gainNode = liveAudioCtx.createGain();
-
-          srcNode.connect(lowShelf);
-          lowShelf.connect(midPeak);
-          midPeak.connect(highShelf);
-          highShelf.connect(gainNode);
-          gainNode.connect(liveAudioCtx.destination);
-          mediaEl._sskAudioChain = { lowShelf, midPeak, highShelf, gainNode };
-        }
-      } catch (_) {}
+    if (hasActiveDsp && window.SSKVoiceDSP) {
+      const engine = window.SSKVoiceDSP.attach(mediaEl);
+      if (engine) {
+        engine.applyParams(state.edit);
+        engine.resume();
+        return;
+      }
     }
 
-    if (mediaEl._sskAudioChain) {
-      const ch = mediaEl._sskAudioChain;
-      mediaEl.volume = 1;
-      ch.gainNode.gain.value = volRatio;
-      if (thick > 0) {
-        ch.lowShelf.gain.value = thick * 0.85;
-        ch.midPeak.gain.value = thick * 0.55;
-        ch.highShelf.gain.value = -thick * 0.22;
-      } else if (thick < 0) {
-        ch.lowShelf.gain.value = thick * 1.1;
-        ch.midPeak.gain.value = thick * 0.65;
-        ch.highShelf.gain.value = Math.abs(thick) * 0.55;
-      } else {
-        ch.lowShelf.gain.value = 0;
-        ch.midPeak.gain.value = 0;
-        ch.highShelf.gain.value = 0;
-      }
-      if (liveAudioCtx && liveAudioCtx.state === 'suspended') {
-        liveAudioCtx.resume().catch(() => {});
-      }
-    } else {
-      mediaEl.volume = Math.min(1, volRatio);
-    }
+    mediaEl.volume = Math.min(1, volRatio);
   }
 
   function activateSource(sourceDescriptor) {
@@ -2548,9 +2510,12 @@
 
     const playBtn = document.getElementById('msPlayBtn');
     if (playBtn && mediaEl) {
-      playBtn.addEventListener('click', () => {
+      playBtn.addEventListener('click', async () => {
         if (mediaEl.paused) {
           applyLiveMediaPlaybackSettings(mediaEl);
+          if (mediaEl._sskDspEngine) {
+            await mediaEl._sskDspEngine.resume();
+          }
           if (mediaEl.currentTime < state.edit.trimStart || mediaEl.currentTime >= state.edit.trimEnd) {
             mediaEl.currentTime = state.edit.trimStart;
           }
@@ -3061,6 +3026,7 @@
       btn.addEventListener('click', () => {
         state.edit.audioPreset = btn.dataset.audioPreset;
         mount.querySelectorAll('[data-audio-preset]').forEach(b => b.classList.toggle('active', b === btn));
+        applyLiveMediaPlaybackSettings(mediaEl);
       });
     });
 
