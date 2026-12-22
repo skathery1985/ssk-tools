@@ -69,6 +69,7 @@
     rotationCount: 0,
     lastProtocolError: '',
     activeTokenTab: 'claims',
+    activeFlowStep: 1,
     discoveryDrawerOpen: false,
     matrixDrawerOpen: false,
     inspectorIssuerInput: '',
@@ -334,6 +335,7 @@
     state.previousRefreshToken = '';
     state.rotationCount = 0;
     state.lastProtocolError = '';
+    state.activeFlowStep = 1;
   }
 
   function applyStaticTranslations() {
@@ -520,9 +522,22 @@
       return;
     }
 
-    host.innerHTML = `
-      ${providerCardHtml}
+    const step = state.activeFlowStep || 1;
 
+    const renderMinStep = (num, badge, title, statusText, statusOk) => `
+      <button type="button" class="oidc-step-min" data-act="set-flow-step" data-step="${num}">
+        <span class="oidc-step-min-left">
+          <span class="ssk-tag">${esc(badge)}</span>
+          <strong>${esc(title)}</strong>
+        </span>
+        <span class="oidc-step-min-right">
+          ${statusText ? `<span class="oidc-status-pill ${statusOk ? 'ok' : ''}">${esc(statusText)}</span>` : ''}
+          <span class="oidc-step-plus">+</span>
+        </span>
+      </button>
+    `;
+
+    const step1Html = step === 1 ? `
       <!-- STEP 01: PKCE & AUTHORIZE (GET /authorize) -->
       <section class="oidc-card">
         <div class="oidc-card-head">
@@ -587,7 +602,9 @@
           `}
         </div>
       </section>
+    ` : renderMinStep(1, t('step1Badge'), t('step1Title'), (state.authCode || hasTokens) ? t('stepDoneLabel') : '', Boolean(state.authCode || hasTokens));
 
+    const step2Html = step === 2 ? `
       <!-- STEP 02: PUBLIC TOKEN EXCHANGE (POST /token — NO CLIENT SECRET) -->
       <section class="oidc-card">
         <div class="oidc-card-head">
@@ -630,103 +647,118 @@
           <div class="oidc-empty-box">${esc(t('emptyTokensHint'))}</div>
         `}
       </section>
+    ` : renderMinStep(2, t('step2Badge'), t('step2Title'), hasTokens ? t('stepDoneLabel') : (state.authCode ? t('codeStatusReady') : ''), Boolean(hasTokens || state.authCode));
 
-      <!-- STEP 03 & STEP 04: USERINFO ENDPOINT & REFRESH TOKEN ENDPOINT -->
-      <div class="oidc-grid-2">
-        <!-- STEP 03: GET /userinfo ENDPOINT -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step3Badge'))}</span>
-                <h3>${esc(t('step3Title'))}</h3>
-              </div>
-              <p class="oidc-sub">${esc(t('step3Sub'))}</p>
+    const step3Html = step === 3 ? `
+      <!-- STEP 03: GET /userinfo ENDPOINT -->
+      <section class="oidc-card">
+        <div class="oidc-card-head">
+          <div>
+            <div class="oidc-card-title">
+              <span class="ssk-tag">${esc(t('step3Badge'))}</span>
+              <h3>${esc(t('step3Title'))}</h3>
             </div>
-            <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="call-userinfo" ${!activeAccessToken ? 'disabled' : ''}>
-              ${esc(t('queryUserInfoBtn'))}
+            <p class="oidc-sub">${esc(t('step3Sub'))}</p>
+          </div>
+          <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="call-userinfo" ${!activeAccessToken ? 'disabled' : ''}>
+            ${esc(t('queryUserInfoBtn'))}
+          </button>
+        </div>
+
+        <div class="oidc-kv-box" style="margin-bottom:10px;">
+          <div class="oidc-kv-head">
+            <span dir="ltr">GET ${esc(getUserInfoEndpoint() || '/userinfo')}</span>
+            <span class="ssk-code-pill" dir="ltr">Bearer Token</span>
+          </div>
+          <div class="oidc-mono-val" dir="ltr" style="max-height:54px; overflow-y:auto;">
+            ${activeAccessToken ? `Authorization: Bearer ${esc(activeAccessToken.slice(0, 64))}...` : '—'}
+          </div>
+        </div>
+
+        ${state.userInfo ? `
+          <div class="oidc-code-bar">
+            <span class="oidc-label">${esc(t('userInfoResponseLabel'))}</span>
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-userinfo">${esc(t('copyBtn'))}</button>
+          </div>
+          <pre class="oidc-pre" style="max-height:260px;" dir="ltr"><code>${esc(JSON.stringify(state.userInfo, null, 2))}</code></pre>
+        ` : `
+          <div class="oidc-empty-box">${esc(t('emptyUserInfoHint'))}</div>
+        `}
+      </section>
+    ` : renderMinStep(3, t('step3Badge'), t('step3Title'), state.userInfo ? t('stepDoneLabel') : '', Boolean(state.userInfo));
+
+    const step4Html = step === 4 ? `
+      <!-- STEP 04: POST /token REFRESH TOKEN ROTATION (PUBLIC CLIENT — NO SECRET) -->
+      <section class="oidc-card">
+        <div class="oidc-card-head">
+          <div>
+            <div class="oidc-card-title">
+              <span class="ssk-tag">${esc(t('step4Badge'))}</span>
+              <h3>${esc(t('step4Title'))}</h3>
+            </div>
+            <p class="oidc-sub">${esc(t('step4Sub'))}</p>
+          </div>
+          <span class="oidc-status-pill ${state.rotationCount > 0 ? 'ok' : ''}">
+            ${esc(t('rotationCountLabel'))} ${state.rotationCount}
+          </span>
+        </div>
+
+        <div class="oidc-kv-box" style="margin-bottom:10px;">
+          <div class="oidc-kv-head">
+            <span>${esc(t('activeRefreshTokenLabel'))}</span>
+            ${activeRefreshToken ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-refresh-token">${esc(t('copyBtn'))}</button>` : ''}
+          </div>
+          <div class="oidc-mono-val" dir="ltr">${esc(activeRefreshToken || '—')}</div>
+        </div>
+
+        ${state.previousRefreshToken ? `
+          <div class="oidc-kv-box" style="margin-bottom:10px;">
+            <div class="oidc-kv-head">
+              <span>${esc(t('priorRefreshTokenLabel'))}</span>
+              <span class="oidc-status-pill err" dir="ltr">Revoked</span>
+            </div>
+            <div class="oidc-mono-val" dir="ltr">${esc(state.previousRefreshToken)}</div>
+          </div>
+        ` : ''}
+
+        <div class="oidc-row-actions" style="margin-bottom:10px;">
+          <button type="button" class="ssk-btn ssk-btn-pri" data-act="rotate-refresh" ${!activeRefreshToken ? 'disabled' : ''}>
+            ${esc(t('rotateRefreshBtn'))}
+          </button>
+          ${state.previousRefreshToken && isVirtual ? `
+            <button type="button" class="ssk-btn ssk-btn-danger" data-act="replay-old-refresh">
+              ${esc(t('replayOldRefreshBtn'))}
             </button>
-          </div>
-
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
-            <div class="oidc-kv-head">
-              <span dir="ltr">GET ${esc(getUserInfoEndpoint() || '/userinfo')}</span>
-              <span class="ssk-code-pill" dir="ltr">Bearer Token</span>
-            </div>
-            <div class="oidc-mono-val" dir="ltr" style="max-height:54px; overflow-y:auto;">
-              ${activeAccessToken ? `Authorization: Bearer ${esc(activeAccessToken.slice(0, 64))}...` : '—'}
-            </div>
-          </div>
-
-          ${state.userInfo ? `
-            <div class="oidc-code-bar">
-              <span class="oidc-label">${esc(t('userInfoResponseLabel'))}</span>
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-userinfo">${esc(t('copyBtn'))}</button>
-            </div>
-            <pre class="oidc-pre" style="max-height:240px;" dir="ltr"><code>${esc(JSON.stringify(state.userInfo, null, 2))}</code></pre>
-          ` : `
-            <div class="oidc-empty-box">${esc(t('emptyUserInfoHint'))}</div>
-          `}
-        </section>
-
-        <!-- STEP 04: POST /token REFRESH TOKEN ROTATION (PUBLIC CLIENT — NO SECRET) -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step4Badge'))}</span>
-                <h3>${esc(t('step4Title'))}</h3>
-              </div>
-              <p class="oidc-sub">${esc(t('step4Sub'))}</p>
-            </div>
-            <span class="oidc-status-pill ${state.rotationCount > 0 ? 'ok' : ''}">
-              ${esc(t('rotationCountLabel'))} ${state.rotationCount}
-            </span>
-          </div>
-
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
-            <div class="oidc-kv-head">
-              <span>${esc(t('activeRefreshTokenLabel'))}</span>
-              ${activeRefreshToken ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-refresh-token">${esc(t('copyBtn'))}</button>` : ''}
-            </div>
-            <div class="oidc-mono-val" dir="ltr">${esc(activeRefreshToken || '—')}</div>
-          </div>
-
-          ${state.previousRefreshToken ? `
-            <div class="oidc-kv-box" style="margin-bottom:10px;">
-              <div class="oidc-kv-head">
-                <span>${esc(t('priorRefreshTokenLabel'))}</span>
-                <span class="oidc-status-pill err" dir="ltr">Revoked</span>
-              </div>
-              <div class="oidc-mono-val" dir="ltr">${esc(state.previousRefreshToken)}</div>
-            </div>
           ` : ''}
+        </div>
 
-          <div class="oidc-row-actions" style="margin-bottom:10px;">
-            <button type="button" class="ssk-btn ssk-btn-pri" data-act="rotate-refresh" ${!activeRefreshToken ? 'disabled' : ''}>
-              ${esc(t('rotateRefreshBtn'))}
-            </button>
-            ${state.previousRefreshToken && isVirtual ? `
-              <button type="button" class="ssk-btn ssk-btn-danger" data-act="replay-old-refresh">
-                ${esc(t('replayOldRefreshBtn'))}
-              </button>
-            ` : ''}
+        ${state.lastProtocolError ? `
+          <div class="oidc-error-box">
+            <h4>${esc(t('errorBoxTitle'))}</h4>
+            <code dir="ltr">${esc(state.lastProtocolError)}</code>
           </div>
+        ` : ''}
 
-          ${activeRefreshToken ? `
-            <pre class="oidc-pre" style="max-height:190px;" dir="ltr"><code>${esc(JSON.stringify({
-              endpoint: getTokenEndpoint(),
-              grant_type: 'refresh_token',
-              client_id: getActiveClientId(),
-              refresh_token: activeRefreshToken,
-              expires_in: state.tokenResponse.expires_in
-            }, null, 2))}</code></pre>
-          ` : `
-            <div class="oidc-empty-box">${esc(t('emptyRefreshHint'))}</div>
-          `}
-        </section>
-      </div>
+        ${activeRefreshToken ? `
+          <pre class="oidc-pre" style="max-height:210px;" dir="ltr"><code>${esc(JSON.stringify({
+            endpoint: getTokenEndpoint(),
+            grant_type: 'refresh_token',
+            client_id: getActiveClientId(),
+            refresh_token: activeRefreshToken,
+            expires_in: state.tokenResponse.expires_in
+          }, null, 2))}</code></pre>
+        ` : `
+          <div class="oidc-empty-box">${esc(t('emptyRefreshHint'))}</div>
+        `}
+      </section>
+    ` : renderMinStep(4, t('step4Badge'), t('step4Title'), state.rotationCount > 0 ? `${t('rotationCountLabel')} ${state.rotationCount}` : '', state.rotationCount > 0);
 
+    host.innerHTML = `
+      ${providerCardHtml}
+      ${step1Html}
+      ${step2Html}
+      ${step3Html}
+      ${step4Html}
       ${renderDiscoveryAndMatrixDrawers()}
     `;
 
@@ -1646,11 +1678,16 @@
         state.externalConfigured = true;
         state.externalEditing = false;
         renderActiveWorkspace();
+      } else if (act === 'set-flow-step') {
+        state.activeFlowStep = parseInt(btn.getAttribute('data-step'), 10) || 1;
+        state.lastProtocolError = '';
+        renderActiveWorkspace();
       } else if (act === 'reset-flow') {
         await resetFullFlow();
         renderActiveWorkspace();
       } else if (act === 'regen-pkce') {
         await regeneratePkce();
+        state.activeFlowStep = 1;
         renderActiveWorkspace();
       } else if (act === 'copy-challenge') {
         await copyText(state.challenge);
@@ -1803,12 +1840,15 @@
 
       if (msg.error) {
         state.lastProtocolError = `${msg.error}: ${msg.error_description || ''}`;
+        state.activeFlowStep = 2;
       } else if (msg.code) {
         if (msg.state && msg.state !== state.oauthState) {
           state.lastProtocolError = `CSRF state mismatch: expected "${state.oauthState}", received "${msg.state}".`;
+          state.activeFlowStep = 2;
         } else {
           state.authCode = msg.code;
           state.lastProtocolError = '';
+          state.activeFlowStep = 2;
           window.SSKPlatform.toast(t('codeIssuedToast'));
         }
       }
@@ -1908,12 +1948,15 @@
           const cb = JSON.parse(cbRaw);
           if (cb && cb.error) {
             state.lastProtocolError = `${cb.error}: ${cb.error_description || ''}`;
+            state.activeFlowStep = 2;
           } else if (cb && cb.code) {
             if (cb.state && cb.state !== state.oauthState) {
               state.lastProtocolError = `CSRF state mismatch: expected "${state.oauthState}", received "${cb.state}".`;
+              state.activeFlowStep = 2;
             } else {
               state.authCode = cb.code;
               state.lastProtocolError = '';
+              state.activeFlowStep = 2;
               window.SSKPlatform.toast(t('codeIssuedToast'));
             }
           }

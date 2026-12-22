@@ -311,6 +311,8 @@
       "epUserInfo": "3. نقطة بيانات المستخدم (GET /userinfo)",
       "epJwks": "4. مفاتيح التوقيع العامة (GET JWKS)",
 
+      "stepDoneLabel": "مكتمل",
+
       "step1Badge": "01",
       "step1Title": "توليد PKCE وتسجيل الدخول (GET /authorize)",
       "step1Sub": "حرّر أو ولّد code_verifier ثم افتح صفحة تسجيل الدخول لاستلام الرمز عبر redirect_uri.",
@@ -496,6 +498,8 @@
       "epToken": "2. Token & Refresh (POST /token)",
       "epUserInfo": "3. UserInfo (GET /userinfo)",
       "epJwks": "4. Public Signing Keys (GET JWKS)",
+
+      "stepDoneLabel": "Done",
 
       "step1Badge": "01",
       "step1Title": "Generate PKCE & Sign In (GET /authorize)",
