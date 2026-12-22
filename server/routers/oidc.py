@@ -226,7 +226,6 @@ def _render_virtual_login_html(params: dict[str, str], error_msg: str = "") -> s
     .vidp-field {{ display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }}
     .vidp-field label {{ font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); }}
     .vidp-field input {{ width: 100%; padding: 9px 11px; border: var(--bw) solid var(--border); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 13px; }}
-    .vidp-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }}
     .vidp-actions {{ display: flex; gap: 10px; margin-top: 16px; }}
     .vidp-actions button {{ flex: 1; }}
     .err-box {{ border: var(--bw) solid #dc2626; background: rgba(220,38,38,0.09); color: #dc2626; border-radius: var(--r-sm); padding: 10px 12px; margin-bottom: 14px; font-size: 12.5px; font-weight: 700; }}
@@ -237,19 +236,13 @@ def _render_virtual_login_html(params: dict[str, str], error_msg: str = "") -> s
     <section class="vidp-card">
       <span class="ssk-tag">VIRTUAL IDP // PUBLIC PKCE LOGIN</span>
       <h1>Sign in to authorize</h1>
-      <p class="vidp-sub">Demo login screen for the built-in RS256 Virtual IdP. Enter any username &amp; password or pick a test account.</p>
+      <p class="vidp-sub">Demo login screen for the built-in RS256 Virtual IdP.</p>
       {err_html}
       <div class="vidp-meta">
         <div><strong>client_id:</strong> {client_id}</div>
         <div><strong>scope:</strong> {scope}</div>
         <div><strong>pkce:</strong> {code_challenge_method} ({code_challenge[:22]}...)</div>
         <div><strong>redirect_uri:</strong> {redirect_uri}</div>
-      </div>
-
-      <div class="vidp-chips">
-        <button type="button" class="chip on" data-user="saleh@ssk-labs.dev">Saleh (Admin)</button>
-        <button type="button" class="chip" data-user="sara.dev@ssk-labs.dev">Sara (Dev)</button>
-        <button type="button" class="chip" data-user="omar.audit@ssk-labs.dev">Omar (Auditor)</button>
       </div>
 
       <form method="post" action="/virtual-idp/authorize">
@@ -282,13 +275,6 @@ def _render_virtual_login_html(params: dict[str, str], error_msg: str = "") -> s
       var th = localStorage.getItem('ssk_labs_theme');
       if (th === 'dark' || th === 'light') document.documentElement.setAttribute('data-theme', th);
     }} catch (_) {{}}
-    document.querySelectorAll('[data-user]').forEach(function (btn) {{
-      btn.addEventListener('click', function () {{
-        document.getElementById('vidpUser').value = btn.getAttribute('data-user');
-        document.querySelectorAll('[data-user]').forEach(function (b) {{ b.classList.remove('on'); }});
-        btn.classList.add('on');
-      }});
-    }});
   </script>
 </body>
 </html>"""

@@ -53,7 +53,6 @@
     clientId: '',
     scope: '',
     redirectUri: '',
-    selectedPersonaSub: '',
 
     verifier: '',
     verifierShaHex: '',
@@ -420,10 +419,9 @@
   }
 
   /* ========================================================================
-     WORKSPACE 1: LIVE PUBLIC PKCE FLOW (5 EXPLICIT STEPS)
+     WORKSPACE 1: LIVE PUBLIC PKCE FLOW (4 EXPLICIT STEPS)
      ======================================================================== */
   function renderFlowWorkspace(host) {
-    const personas = req(state.cfg, 'personas');
     const authUrl = buildAuthUrl();
     const isVirtual = state.providerMode === 'virtual';
     const isEditingExternal = !isVirtual && (!state.externalConfigured || state.externalEditing);
@@ -525,21 +523,21 @@
     host.innerHTML = `
       ${providerCardHtml}
 
-      <div class="oidc-grid-2">
-        <!-- STEP 01: PKCE & AUTHORIZE URL -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step1Badge'))}</span>
-                <h3>${esc(t('step1Title'))}</h3>
-              </div>
-              <p class="oidc-sub">${esc(t('step1Sub'))}</p>
+      <!-- STEP 01: PKCE & AUTHORIZE (GET /authorize) -->
+      <section class="oidc-card">
+        <div class="oidc-card-head">
+          <div>
+            <div class="oidc-card-title">
+              <span class="ssk-tag">${esc(t('step1Badge'))}</span>
+              <h3>${esc(t('step1Title'))}</h3>
             </div>
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="regen-pkce">${esc(t('regenPkceBtn'))}</button>
+            <p class="oidc-sub">${esc(t('step1Sub'))}</p>
           </div>
+          <button type="button" class="ssk-btn ssk-btn-sm" data-act="regen-pkce">${esc(t('regenPkceBtn'))}</button>
+        </div>
 
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
+        <div class="oidc-grid-2" style="margin-bottom:10px; gap:10px;">
+          <div class="oidc-kv-box">
             <div class="oidc-kv-head">
               <label for="oidcVerifierIn">${esc(t('verifierLabel'))}</label>
               <span class="oidc-status-pill ${state.verifierValid ? 'ok' : 'err'}" id="oidcVerifierBadge" dir="ltr">
@@ -549,7 +547,7 @@
             <input id="oidcVerifierIn" type="text" class="oidc-mono-input" dir="ltr" value="${esc(state.verifier)}" />
           </div>
 
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
+          <div class="oidc-kv-box">
             <div class="oidc-kv-head">
               <span>${esc(t('challengeLabel'))}</span>
               <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-challenge">${esc(t('copyBtn'))}</button>
@@ -557,89 +555,51 @@
             <div class="oidc-mono-val" id="oidcChallengeOut" dir="ltr">${esc(state.challenge)}</div>
             <div class="oidc-sha-sub" id="oidcShaHexOut" dir="ltr">${esc(t('sha256HexShort'))}: ${esc(state.verifierShaHex)}</div>
           </div>
+        </div>
 
-          <div class="oidc-grid-2" style="margin-bottom:10px; gap:8px;">
-            <div class="oidc-kv-box">
-              <div class="oidc-kv-head"><span>${esc(t('stateLabel'))}</span></div>
-              <div class="oidc-mono-val" dir="ltr">${esc(state.oauthState)}</div>
-            </div>
-            <div class="oidc-kv-box">
-              <div class="oidc-kv-head"><span>${esc(t('nonceLabel'))}</span></div>
-              <div class="oidc-mono-val" dir="ltr">${esc(state.nonce)}</div>
-            </div>
-          </div>
-
+        <div class="oidc-grid-2" style="margin-bottom:10px; gap:10px;">
           <div class="oidc-kv-box">
-            <div class="oidc-kv-head">
-              <span>${esc(t('authUrlLabel'))}</span>
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
-            </div>
-            <div class="oidc-mono-val" id="oidcAuthUrlPreview" dir="ltr" style="max-height:74px; overflow-y:auto;">${esc(authUrl)}</div>
+            <div class="oidc-kv-head"><span>${esc(t('stateLabel'))}</span></div>
+            <div class="oidc-mono-val" dir="ltr">${esc(state.oauthState)}</div>
           </div>
-        </section>
-
-        <!-- STEP 02: USER AUTHENTICATION & SINGLE-USE CODE -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step2Badge'))}</span>
-                <h3>${esc(t('step2Title'))}</h3>
-              </div>
-              <p class="oidc-sub">${esc(isVirtual ? t('step2SubVirtual') : t('step2SubExternal'))}</p>
-            </div>
-            <span class="oidc-status-pill ${state.authCode ? 'ok' : ''}">
-              ${esc(state.authCode ? t('codeStatusReady') : t('codeStatusWaiting'))}
-            </span>
+          <div class="oidc-kv-box">
+            <div class="oidc-kv-head"><span>${esc(t('nonceLabel'))}</span></div>
+            <div class="oidc-mono-val" dir="ltr">${esc(state.nonce)}</div>
           </div>
+        </div>
 
+        <div class="oidc-kv-box" style="margin-bottom:12px;">
+          <div class="oidc-kv-head">
+            <span>${esc(t('authUrlLabel'))}</span>
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
+          </div>
+          <div class="oidc-mono-val" id="oidcAuthUrlPreview" dir="ltr" style="max-height:74px; overflow-y:auto;">${esc(authUrl)}</div>
+        </div>
+
+        <div class="oidc-row-actions">
           ${isVirtual ? `
-            <div class="oidc-label" style="margin-bottom:7px;">${esc(t('personaLabel'))}</div>
-            <div class="oidc-personas">
-              ${personas.map((p) => `
-                <button type="button" class="oidc-persona-btn ${state.selectedPersonaSub === p.sub ? 'active' : ''}" data-act="pick-persona" data-sub="${esc(p.sub)}">
-                  <span class="oidc-avatar">${esc(p.initials)}</span>
-                  <span class="oidc-persona-meta">
-                    <div class="oidc-persona-name">${esc(p.name)}</div>
-                    <div class="oidc-persona-role">${esc(loc(p.roleBadge))}</div>
-                  </span>
-                </button>
-              `).join('')}
-            </div>
-            <div class="oidc-row-actions" style="margin-bottom:14px;">
-              <button type="button" class="ssk-btn ssk-btn-pri" data-act="open-virtual-login" style="flex:1;">
-                ${esc(t('openVirtualLoginBtn'))}
-              </button>
-              <button type="button" class="ssk-btn" data-act="issue-virtual-code" style="flex:1;">
-                ${esc(t('authorizeInstantBtn'))}
-              </button>
-            </div>
+            <button type="button" class="ssk-btn ssk-btn-pri" data-act="open-virtual-login">
+              ${esc(t('openVirtualLoginBtn'))}
+            </button>
           ` : `
-            <div class="oidc-row-actions" style="margin-bottom:14px;">
-              <button type="button" class="ssk-btn ssk-btn-pri" data-act="launch-external-popup">${esc(t('openPopupBtn'))}</button>
-              ${authUrl ? `<a class="ssk-btn" href="${esc(authUrl)}" target="_blank" rel="noopener">${esc(t('openTabBtn'))}</a>` : ''}
-            </div>
+            <button type="button" class="ssk-btn ssk-btn-pri" data-act="launch-external-popup">${esc(t('openPopupBtn'))}</button>
+            ${authUrl ? `<a class="ssk-btn" href="${esc(authUrl)}" target="_blank" rel="noopener">${esc(t('openTabBtn'))}</a>` : ''}
           `}
+        </div>
+      </section>
 
-          <div class="oidc-field">
-            <label class="oidc-label" for="oidcAuthCodeIn">${esc(t('authCodeInputLabel'))}</label>
-            <div class="oidc-input-action-row">
-              <input id="oidcAuthCodeIn" type="text" class="oidc-mono-input" dir="ltr" data-bind="authCode" placeholder="${esc(t('authCodePlaceholder'))}" value="${esc(state.authCode)}" />
-              ${state.authCode ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-code">${esc(t('copyBtn'))}</button>` : ''}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <!-- STEP 03: PUBLIC TOKEN EXCHANGE (POST /token — NO CLIENT SECRET) -->
-      <section class="oidc-card" style="margin-top:16px;">
+      <!-- STEP 02: PUBLIC TOKEN EXCHANGE (POST /token — NO CLIENT SECRET) -->
+      <section class="oidc-card">
         <div class="oidc-card-head">
           <div>
             <div class="oidc-card-title">
-              <span class="ssk-tag">${esc(t('step3Badge'))}</span>
-              <h3>${esc(t('step3Title'))}</h3>
+              <span class="ssk-tag">${esc(t('step2Badge'))}</span>
+              <h3>${esc(t('step2Title'))}</h3>
+              <span class="oidc-status-pill ${state.authCode ? 'ok' : ''}">
+                ${esc(state.authCode ? t('codeStatusReady') : t('codeStatusWaiting'))}
+              </span>
             </div>
-            <p class="oidc-sub">${esc(t('step3Sub'))}</p>
+            <p class="oidc-sub">${esc(t('step2Sub'))}</p>
           </div>
           <div class="oidc-row-actions">
             <button type="button" class="ssk-btn ssk-btn-pri" data-act="exchange-code" ${!state.authCode ? 'disabled' : ''}>
@@ -648,6 +608,14 @@
             <button type="button" class="ssk-btn" data-act="tamper-verifier" ${!state.authCode ? 'disabled' : ''}>
               ${esc(t('tamperBtn'))}
             </button>
+          </div>
+        </div>
+
+        <div class="oidc-field" style="margin-bottom:12px;">
+          <label class="oidc-label" for="oidcAuthCodeIn">${esc(t('authCodeInputLabel'))}</label>
+          <div class="oidc-input-action-row">
+            <input id="oidcAuthCodeIn" type="text" class="oidc-mono-input" dir="ltr" data-bind="authCode" placeholder="${esc(t('authCodePlaceholder'))}" value="${esc(state.authCode)}" />
+            ${state.authCode ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-code">${esc(t('copyBtn'))}</button>` : ''}
           </div>
         </div>
 
@@ -663,17 +631,17 @@
         `}
       </section>
 
-      <!-- STEP 04 & STEP 05: ALWAYS VISIBLE USERINFO ENDPOINT & REFRESH TOKEN ENDPOINT -->
+      <!-- STEP 03 & STEP 04: USERINFO ENDPOINT & REFRESH TOKEN ENDPOINT -->
       <div class="oidc-grid-2">
-        <!-- STEP 04: GET /userinfo ENDPOINT -->
+        <!-- STEP 03: GET /userinfo ENDPOINT -->
         <section class="oidc-card" style="margin-bottom:0;">
           <div class="oidc-card-head">
             <div>
               <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step4Badge'))}</span>
-                <h3>${esc(t('step4Title'))}</h3>
+                <span class="ssk-tag">${esc(t('step3Badge'))}</span>
+                <h3>${esc(t('step3Title'))}</h3>
               </div>
-              <p class="oidc-sub">${esc(t('step4Sub'))}</p>
+              <p class="oidc-sub">${esc(t('step3Sub'))}</p>
             </div>
             <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="call-userinfo" ${!activeAccessToken ? 'disabled' : ''}>
               ${esc(t('queryUserInfoBtn'))}
@@ -701,15 +669,15 @@
           `}
         </section>
 
-        <!-- STEP 05: POST /token REFRESH TOKEN ROTATION (PUBLIC CLIENT — NO SECRET) -->
+        <!-- STEP 04: POST /token REFRESH TOKEN ROTATION (PUBLIC CLIENT — NO SECRET) -->
         <section class="oidc-card" style="margin-bottom:0;">
           <div class="oidc-card-head">
             <div>
               <div class="oidc-card-title">
-                <span class="ssk-tag">${esc(t('step5Badge'))}</span>
-                <h3>${esc(t('step5Title'))}</h3>
+                <span class="ssk-tag">${esc(t('step4Badge'))}</span>
+                <h3>${esc(t('step4Title'))}</h3>
               </div>
-              <p class="oidc-sub">${esc(t('step5Sub'))}</p>
+              <p class="oidc-sub">${esc(t('step4Sub'))}</p>
             </div>
             <span class="oidc-status-pill ${state.rotationCount > 0 ? 'ok' : ''}">
               ${esc(t('rotationCountLabel'))} ${state.rotationCount}
@@ -1394,27 +1362,6 @@
     return data;
   }
 
-  function issueVirtualCode() {
-    state.lastProtocolError = '';
-    try {
-      state.authCode = state.virtualOp.issueAuthorizationCode({
-        clientId: getActiveClientId(),
-        redirectUri: getActiveRedirectUri(),
-        scope: getActiveScope(),
-        codeChallenge: state.challenge,
-        codeChallengeMethod: 'S256',
-        nonce: state.nonce,
-        personaSub: state.selectedPersonaSub
-      });
-      log.info('Virtual authorization code issued', { persona: state.selectedPersonaSub });
-      window.SSKPlatform.toast(t('codeIssuedToast'));
-    } catch (err) {
-      state.lastProtocolError = err.message;
-      log.warn('Virtual code issuance failed', { error: err.message });
-    }
-    renderActiveWorkspace();
-  }
-
   async function runTokenExchange(useTamperedVerifier) {
     state.lastProtocolError = '';
     const sentVerifier = useTamperedVerifier
@@ -1711,16 +1658,11 @@
         await copyText(buildAuthUrl());
       } else if (act === 'copy-code') {
         await copyText(state.authCode);
-      } else if (act === 'pick-persona') {
-        state.selectedPersonaSub = btn.getAttribute('data-sub');
-        renderActiveWorkspace();
       } else if (act === 'open-virtual-login') {
         const url = buildAuthUrl();
         if (!url) return;
         savePkceSession();
         window.location.href = url;
-      } else if (act === 'issue-virtual-code') {
-        issueVirtualCode();
       } else if (act === 'discover-external') {
         state.lastProtocolError = '';
         try {
@@ -1906,7 +1848,6 @@
       state.clientId = defaultCid;
       state.scope = defaultScp;
       state.redirectUri = defaultRedir;
-      state.selectedPersonaSub = req(defaults, 'defaultPersonaId');
       state.sdkCategory = req(defaults, 'defaultSdkCategory');
       state.selectedSdkId = null;
       state.selectedCodeTab = req(defaults, 'defaultCodeTab');

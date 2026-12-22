@@ -88,7 +88,7 @@
           sessionStorage.setItem('ssk_oidc_pending_callback', JSON.stringify(payload));
         } catch (_) {}
         if (code && !error) {
-          descEl.textContent = 'Returning to OIDC Studio for Step 03 Code Exchange...';
+          descEl.textContent = 'Returning to OIDC Studio for Step 02 Code Exchange...';
           window.location.replace('./index.html#flow');
           return;
         }
