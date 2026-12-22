@@ -57,7 +57,7 @@ class ProcessMediaRequest(BaseModel):
     resolution: Literal["original", "2160", "1440", "1080", "720", "480", "360"]
     crf: int = Field(..., ge=10, le=40)
     preset: Literal["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"]
-    speed: float = Field(..., ge=0.5, le=2.0)
+    speed: float = Field(..., ge=0.25, le=4.0)
     gif_fps: int = Field(..., ge=5, le=30)
     gif_width: int = Field(..., ge=160, le=1280)
     mute: bool

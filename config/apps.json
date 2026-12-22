@@ -69,16 +69,16 @@
         "en": "Media"
       },
       "summary": {
-        "ar": "تنزيل وقص الفيديو، اقتصاص الأبعاد، عزل الكروما، العلامة المائية وتحويل MP4 / MP3 / GIF.",
-        "en": "Social & local video trimmer, aspect cropper, green screen, watermark, and MP4/MP3/GIF."
+        "ar": "تنزيل وقص الفيديو، محرر الصوت (تسريع وتبطيئ 0.25x–4x)، كروما، علامة مائية و MP4/MP3/WAV.",
+        "en": "Video & audio editor: social links, waveform audio trimmer & speed (0.25x–4x), crop, green screen, watermark."
       },
       "metrics": {
         "ar": "فيديو وصوت",
         "en": "Video & Audio"
       },
       "highlights": {
-        "ar": ["روابط وملفات", "قص واقتصاص", "كروما وشعار", "MP4 / MP3 / GIF"],
-        "en": ["Links & Files", "Trim & Crop", "Green Screen", "MP4 / MP3 / GIF"]
+        "ar": ["روابط وملفات", "محرر الصوت 0.25x–4x", "كروما وشعار", "MP4 / MP3 / WAV"],
+        "en": ["Links & Files", "Audio Editor 0.25x–4x", "Green Screen", "MP4 / MP3 / WAV"]
       }
     },
     {

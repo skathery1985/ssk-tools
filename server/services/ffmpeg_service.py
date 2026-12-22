@@ -65,6 +65,20 @@ def _clean_hex(color_str: str) -> str:
     return match.group(1).lower()
 
 
+def _build_atempo_chain(speed_val: float) -> list[str]:
+    stages: list[str] = []
+    rem = float(speed_val)
+    while rem > 2.0001:
+        stages.append("atempo=2.0")
+        rem /= 2.0
+    while rem < 0.4999:
+        stages.append("atempo=0.5")
+        rem /= 0.5
+    if abs(rem - 1.0) > 0.001:
+        stages.append(f"atempo={rem:.4f}")
+    return stages
+
+
 def probe_media(file_path: Path) -> Dict[str, Any]:
     """Inspects media streams and container duration using ffprobe."""
     cmd = [
@@ -173,8 +187,8 @@ def process_media(
 
     # Build audio filter chain
     audio_filters: list[str] = []
-    if speed != 1.0:
-        audio_filters.append(f"atempo={speed}")
+    if abs(speed - 1.0) > 0.001:
+        audio_filters.extend(_build_atempo_chain(speed))
     if params.volume != 100:
         audio_filters.append(f"volume={params.volume / 100.0:.2f}")
     if params.fade_in > 0:

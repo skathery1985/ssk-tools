@@ -147,6 +147,40 @@
     return m[1].toLowerCase();
   }
 
+  function buildAtempoChain(speedVal) {
+    const stages = [];
+    let rem = Number(speedVal) || 1.0;
+    while (rem > 2.0001) {
+      stages.push('atempo=2.0');
+      rem /= 2.0;
+    }
+    while (rem < 0.4999) {
+      stages.push('atempo=0.5');
+      rem /= 0.5;
+    }
+    if (Math.abs(rem - 1.0) > 0.001) {
+      stages.push(`atempo=${rem.toFixed(4)}`);
+    }
+    return stages;
+  }
+
+  function buildAudioPresetFilters(presetId, normalizeEnabled) {
+    const out = [];
+    if (presetId === 'voice') {
+      out.push('highpass=f=85', 'lowpass=f=14000', 'treble=g=3');
+    } else if (presetId === 'bass') {
+      out.push('bass=g=7:f=100');
+    } else if (presetId === 'podcast') {
+      out.push('highpass=f=80', 'bass=g=3:f=110', 'treble=g=2');
+    } else if (presetId === 'lofi') {
+      out.push('highpass=f=350', 'lowpass=f=3400');
+    }
+    if (normalizeEnabled || presetId === 'podcast') {
+      out.push('dynaudnorm=f=150:g=15');
+    }
+    return out;
+  }
+
   function callWorker(payload, transferList) {
     return new Promise((resolve, reject) => {
       const id = nextMsgId++;
@@ -356,11 +390,17 @@
 
     const srcPath = '/in_source' + getExt(srcFile.name, hasVideo ? '.mp4' : '.mp3');
     const outExtMap = {
-      mp4: { ext: 'mp4', mime: 'video/mp4' },
-      mp3: { ext: 'mp3', mime: 'audio/mpeg' },
-      gif: { ext: 'gif', mime: 'image/gif' }
+      mp4: { ext: 'mp4', mime: 'video/mp4', isAudioOnly: false },
+      gif: { ext: 'gif', mime: 'image/gif', isAudioOnly: false },
+      mp3: { ext: 'mp3', mime: 'audio/mpeg', isAudioOnly: true },
+      wav: { ext: 'wav', mime: 'audio/wav', isAudioOnly: true },
+      m4a: { ext: 'm4a', mime: 'audio/mp4', isAudioOnly: true },
+      flac: { ext: 'flac', mime: 'audio/flac', isAudioOnly: true }
     };
     const outInfo = outExtMap[fmt];
+    if (!outInfo) {
+      throw new Error(`Unsupported export format: ${fmt}`);
+    }
     const outPath = `/out_result.${outInfo.ext}`;
 
     const filesToTransfer = [];
@@ -377,7 +417,18 @@
     args.push('-t', clipDuration.toFixed(3), '-i', srcPath);
 
     const audioFilters = [];
-    if (speed !== 1.0) audioFilters.push(`atempo=${speed}`);
+    if (spec.reverseAudio) {
+      audioFilters.push('areverse');
+    }
+    if (Math.abs(speed - 1.0) > 0.001) {
+      if (spec.preservePitch === false) {
+        const shiftedRate = Math.max(8000, Math.min(192000, Math.round(44100 * speed)));
+        audioFilters.push('aresample=44100', `asetrate=${shiftedRate}`, 'aresample=44100');
+      } else {
+        audioFilters.push(...buildAtempoChain(speed));
+      }
+    }
+    audioFilters.push(...buildAudioPresetFilters(spec.audioPreset || 'none', Boolean(spec.normalizeAudio)));
     if (spec.volume !== 100) audioFilters.push(`volume=${(spec.volume / 100).toFixed(2)}`);
     if (spec.fadeIn > 0) {
       const dIn = Math.min(spec.fadeIn, outDuration);
@@ -389,10 +440,19 @@
       audioFilters.push(`afade=t=out:st=${stOut.toFixed(2)}:d=${dOut.toFixed(2)}`);
     }
 
-    if (fmt === 'mp3') {
+    if (outInfo.isAudioOnly) {
       args.push('-vn');
       if (audioFilters.length) args.push('-af', audioFilters.join(','));
-      args.push('-t', outDuration.toFixed(3), '-c:a', 'libmp3lame', '-b:a', `${spec.mp3Bitrate}k`, outPath);
+      args.push('-t', outDuration.toFixed(3));
+      if (fmt === 'mp3') {
+        args.push('-c:a', 'libmp3lame', '-b:a', `${spec.mp3Bitrate}k`, outPath);
+      } else if (fmt === 'wav') {
+        args.push('-c:a', 'pcm_s16le', '-ar', '44100', outPath);
+      } else if (fmt === 'm4a') {
+        args.push('-c:a', 'aac', '-b:a', `${spec.mp3Bitrate}k`, '-movflags', '+faststart', outPath);
+      } else if (fmt === 'flac') {
+        args.push('-c:a', 'flac', outPath);
+      }
     } else {
       let nextInputIdx = 1;
       let bgInputIdx = null;

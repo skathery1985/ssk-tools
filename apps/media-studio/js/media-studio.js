@@ -17,15 +17,17 @@
     pipette: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
-    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+    waveform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 4v16"/><path d="M14 7v10"/><path d="M18 5v14"/><path d="M22 12h-2"/></svg>'
   };
 
   let cfg = null;
   let chromaRafId = null;
+  let liveAudioCtx = null;
   const chromaWorkCanvas = document.createElement('canvas');
 
   const state = {
-    sourceTab: null, // null (2-card directory) | 'social' | 'local'
+    sourceTab: null, // null (3-card directory) | 'social' | 'local' | 'audio'
     acquiring: false,
     acquireStatus: '',
     uploadProgress: null,
@@ -35,6 +37,11 @@
       quality: null
     },
     source: null,
+    waveform: {
+      loading: false,
+      peaks: [],
+      token: 0
+    },
     playback: {
       currentTime: 0,
       playing: false,
@@ -49,6 +56,10 @@
       resolution: null,
       qualityTierId: null,
       speed: 1,
+      preservePitch: true,
+      audioPreset: null,
+      normalizeAudio: false,
+      reverseAudio: false,
       gifFps: null,
       gifWidth: null,
       mute: false,
@@ -168,6 +179,10 @@
     state.edit.resolution = SSKPlatform.requireValue(cfg, 'defaultResolution');
     state.edit.qualityTierId = SSKPlatform.requireValue(cfg, 'defaultQualityTier');
     state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
+    state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
+    state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
+    state.edit.normalizeAudio = false;
+    state.edit.reverseAudio = false;
     state.edit.mp3Bitrate = SSKPlatform.requireValue(cfg, 'defaultMp3Bitrate');
 
     const gifOpts = SSKPlatform.requireValue(cfg, 'gifOptions');
@@ -229,6 +244,182 @@
     state.watermark.textDirty = true;
   }
 
+  function isAudioEditorMode() {
+    return Boolean(state.source && (state.sourceTab === 'audio' || !state.source.hasVideo));
+  }
+
+  function buildFallbackPeaks(barCount) {
+    const out = [];
+    for (let i = 0; i < barCount; i++) {
+      const wave = 0.38 + 0.28 * Math.sin(i * 0.27) + 0.16 * Math.cos(i * 0.71);
+      out.push(Math.max(0.12, Math.min(0.95, wave)));
+    }
+    return out;
+  }
+
+  async function loadWaveformForSource(file) {
+    const barCount = SSKPlatform.requireValue(cfg, 'waveformBars');
+    const tok = ++state.waveform.token;
+    state.waveform.loading = true;
+    state.waveform.peaks = buildFallbackPeaks(barCount);
+    drawWaveformCanvas();
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx || !file) {
+      state.waveform.loading = false;
+      drawWaveformCanvas();
+      return;
+    }
+
+    let decodeCtx = null;
+    try {
+      const buf = await file.arrayBuffer();
+      if (tok !== state.waveform.token) return;
+      decodeCtx = new AudioCtx();
+      const audioBuf = await decodeCtx.decodeAudioData(buf.slice(0));
+      if (tok !== state.waveform.token) return;
+
+      const ch0 = audioBuf.getChannelData(0);
+      const ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
+      const totalSamples = ch0.length;
+      const blockSize = Math.max(1, Math.floor(totalSamples / barCount));
+      const stride = Math.max(1, Math.floor(blockSize / 64));
+      const rawPeaks = new Array(barCount);
+      let maxPeak = 0.001;
+
+      for (let b = 0; b < barCount; b++) {
+        const start = b * blockSize;
+        const end = Math.min(totalSamples, start + blockSize);
+        let sumSq = 0;
+        let peak = 0;
+        let count = 0;
+        for (let i = start; i < end; i += stride) {
+          const s = ch1 ? (Math.abs(ch0[i]) + Math.abs(ch1[i])) * 0.5 : Math.abs(ch0[i]);
+          if (s > peak) peak = s;
+          sumSq += s * s;
+          count++;
+        }
+        const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+        const blended = peak * 0.55 + rms * 0.45;
+        rawPeaks[b] = blended;
+        if (blended > maxPeak) maxPeak = blended;
+      }
+
+      state.waveform.peaks = rawPeaks.map(v => Math.max(0.08, Math.min(1, v / maxPeak)));
+    } catch (_) {
+      if (tok === state.waveform.token) {
+        state.waveform.peaks = buildFallbackPeaks(barCount);
+      }
+    } finally {
+      if (decodeCtx && typeof decodeCtx.close === 'function') {
+        decodeCtx.close().catch(() => {});
+      }
+      if (tok === state.waveform.token) {
+        state.waveform.loading = false;
+        const statusEl = document.getElementById('msWaveStatus');
+        if (statusEl) statusEl.textContent = `${state.edit.speed.toFixed(2)}x`;
+        drawWaveformCanvas();
+      }
+    }
+  }
+
+  function drawWaveformCanvas() {
+    const canvas = document.getElementById('msWaveCanvas');
+    if (!canvas || !state.source) return;
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cssW = Math.max(240, Math.round(rect.width || 560));
+    const cssH = Math.max(100, Math.round(rect.height || 148));
+    const targetW = Math.round(cssW * dpr);
+    const targetH = Math.round(cssH * dpr);
+
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // Subtle center baseline
+    const midY = cssH / 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, midY);
+    ctx.lineTo(cssW, midY);
+    ctx.stroke();
+
+    const peaks = state.waveform.peaks.length
+      ? state.waveform.peaks
+      : buildFallbackPeaks(SSKPlatform.requireValue(cfg, 'waveformBars'));
+    const n = peaks.length;
+    const dur = Math.max(0.1, state.source.duration || 1);
+    const startFrac = state.edit.trimStart / dur;
+    const endFrac = state.edit.trimEnd / dur;
+    const curFrac = state.playback.currentTime / dur;
+
+    const padX = 6;
+    const usableW = Math.max(10, cssW - padX * 2);
+    const slotW = usableW / n;
+    const barW = Math.max(1.5, Math.min(5, slotW * 0.64));
+    const maxBarH = cssH * 0.80;
+
+    for (let i = 0; i < n; i++) {
+      const barFrac = (i + 0.5) / n;
+      const amp = peaks[i];
+      const h = Math.max(4, amp * maxBarH);
+      const x = padX + i * slotW + (slotW - barW) * 0.5;
+      const y = midY - h * 0.5;
+
+      if (barFrac < startFrac || barFrac > endFrac) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+      } else if (barFrac <= curFrac) {
+        ctx.fillStyle = '#f97316';
+      } else {
+        ctx.fillStyle = '#e7e5e0';
+      }
+      ctx.fillRect(x, y, barW, h);
+    }
+  }
+
+  function applyLiveMediaPlaybackSettings(mediaEl) {
+    if (!mediaEl) return;
+    mediaEl.playbackRate = Number(state.edit.speed) || 1;
+    const keepPitch = Boolean(state.edit.preservePitch);
+    if ('preservesPitch' in mediaEl) mediaEl.preservesPitch = keepPitch;
+    if ('mozPreservesPitch' in mediaEl) mediaEl.mozPreservesPitch = keepPitch;
+    if ('webkitPreservesPitch' in mediaEl) mediaEl.webkitPreservesPitch = keepPitch;
+
+    const volRatio = Math.max(0, Number(state.edit.volume) / 100);
+    if (mediaEl._sskGainNode) {
+      mediaEl.volume = 1;
+      mediaEl._sskGainNode.gain.value = volRatio;
+      if (liveAudioCtx && liveAudioCtx.state === 'suspended') {
+        liveAudioCtx.resume().catch(() => {});
+      }
+    } else if (volRatio > 1.001) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
+          const srcNode = liveAudioCtx.createMediaElementSource(mediaEl);
+          const gainNode = liveAudioCtx.createGain();
+          gainNode.gain.value = volRatio;
+          srcNode.connect(gainNode);
+          gainNode.connect(liveAudioCtx.destination);
+          mediaEl._sskGainNode = gainNode;
+          mediaEl.volume = 1;
+        }
+      } catch (_) {
+        mediaEl.volume = Math.min(1, volRatio);
+      }
+    } else {
+      mediaEl.volume = Math.min(1, volRatio);
+    }
+  }
+
   function activateSource(sourceDescriptor) {
     stopChromaLoop();
     revokeActiveSourceUrl();
@@ -242,11 +433,25 @@
     state.edit.trimEnd = Math.max(0.2, Number(sourceDescriptor.duration) || 0);
     state.edit.cropPreset = SSKPlatform.requireValue(cfg, 'defaultCropPreset');
     state.edit.cropNorm = { x: 0, y: 0, w: 1, h: 1 };
+    state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
+    state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
+    state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
+    state.edit.normalizeAudio = false;
+    state.edit.reverseAudio = false;
 
-    if (!sourceDescriptor.hasVideo) {
-      state.edit.format = 'mp3';
-    } else if (!sourceDescriptor.hasAudio && state.edit.format === 'mp3') {
-      state.edit.format = 'mp4';
+    const audioFormats = cfg.audioOutputFormats.map(f => f.id);
+    if (state.sourceTab === 'audio' || !sourceDescriptor.hasVideo) {
+      if (!audioFormats.includes(state.edit.format)) {
+        state.edit.format = SSKPlatform.requireValue(cfg, 'defaultAudioFormat');
+      }
+      loadWaveformForSource(sourceDescriptor.sourceFile);
+    } else {
+      if (!['mp4', 'mp3', 'gif'].includes(state.edit.format)) {
+        state.edit.format = SSKPlatform.requireValue(cfg, 'defaultOutputFormat');
+      }
+      if (!sourceDescriptor.hasAudio && state.edit.format === 'mp3') {
+        state.edit.format = 'mp4';
+      }
     }
 
     state.job.result = null;
@@ -715,6 +920,14 @@
       );
       state.acquiring = false;
       state.uploadProgress = null;
+      if (state.sourceTab === 'audio' && !descriptor.hasAudio) {
+        if (descriptor.streamUrl && descriptor.streamUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(descriptor.streamUrl);
+        }
+        renderWorkspace();
+        SSKPlatform.toast(tr('errNoAudioStream'), 'error');
+        return;
+      }
       activateSource(descriptor);
     } catch (err) {
       state.acquiring = false;
@@ -858,7 +1071,8 @@
       return;
     }
 
-    const isVideoExport = state.edit.format !== 'mp3';
+    const audioOnlyIds = cfg.audioOutputFormats.map(f => f.id);
+    const isVideoExport = !audioOnlyIds.includes(state.edit.format);
     if (isVideoExport && state.chroma.enabled && state.chroma.bgMode === 'media' && !state.chroma.bgBlob) {
       SSKPlatform.toast(tr('errMissingBgMedia'), 'error');
       return;
@@ -936,6 +1150,10 @@
         resolution: state.edit.resolution,
         crf: Number(tierDef.crf),
         speed: Number(state.edit.speed),
+        preservePitch: Boolean(state.edit.preservePitch),
+        audioPreset: state.edit.audioPreset,
+        normalizeAudio: Boolean(state.edit.normalizeAudio),
+        reverseAudio: Boolean(state.edit.reverseAudio),
         gifFps: Number(state.edit.gifFps),
         gifWidth: Number(state.edit.gifWidth),
         mute: Boolean(state.edit.mute),
@@ -1025,15 +1243,36 @@
     const timeLbl = document.getElementById('msTimeReadout');
     const outDurLbl = document.getElementById('msOutDurationVal');
 
+    const startPct = Math.max(0, Math.min(100, (state.edit.trimStart / dur) * 100));
+    const endPct = Math.max(startPct, Math.min(100, (state.edit.trimEnd / dur) * 100));
+    const widthPct = Math.max(0.5, endPct - startPct);
+    const curPct = Math.max(0, Math.min(100, (state.playback.currentTime / dur) * 100));
+
     if (fill) {
-      const leftPct = (state.edit.trimStart / dur) * 100;
-      const widthPct = Math.max(0.5, ((state.edit.trimEnd - state.edit.trimStart) / dur) * 100);
-      fill.style.left = `${leftPct}%`;
+      fill.style.left = `${startPct}%`;
       fill.style.width = `${widthPct}%`;
     }
     if (head) {
-      head.style.left = `${Math.min(100, (state.playback.currentTime / dur) * 100)}%`;
+      head.style.left = `${curPct}%`;
     }
+
+    const waveShadeL = document.getElementById('msWaveShadeL');
+    const waveShadeR = document.getElementById('msWaveShadeR');
+    const waveWin = document.getElementById('msWaveWindow');
+    const waveHead = document.getElementById('msWaveHead');
+    if (waveShadeL) waveShadeL.style.width = `${startPct}%`;
+    if (waveShadeR) waveShadeR.style.width = `${Math.max(0, 100 - endPct)}%`;
+    if (waveWin) {
+      waveWin.style.left = `${startPct}%`;
+      waveWin.style.width = `${widthPct}%`;
+    }
+    if (waveHead) {
+      waveHead.style.left = `${curPct}%`;
+    }
+    if (document.getElementById('msWaveCanvas')) {
+      drawWaveformCanvas();
+    }
+
     if (timeLbl && state.source) {
       timeLbl.textContent = `${formatTime(state.playback.currentTime)} / ${formatTime(state.source.duration)}`;
     }
@@ -1151,9 +1390,9 @@
           </div>
         ` : `
           <div class="ms-dropzone" id="msDropzone" tabindex="0">
-            ${UI_ICONS.upload}
-            <h3 style="margin:8px 0 4px;font-size:17px;font-weight:800">${tr('dropTitle')}</h3>
-            <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">${tr('dropSub')}</p>
+            ${state.sourceTab === 'audio' ? UI_ICONS.waveform : UI_ICONS.upload}
+            <h3 style="margin:8px 0 4px;font-size:17px;font-weight:800">${state.sourceTab === 'audio' ? tr('dropAudioTitle') : tr('dropTitle')}</h3>
+            <p style="margin:0 0 14px;font-size:13px;color:var(--muted)">${state.sourceTab === 'audio' ? tr('dropAudioSub') : tr('dropSub')}</p>
             <span class="ssk-btn ssk-btn-pri">${tr('btnChooseFile')}</span>
             <input type="file" id="msFileInput" accept="${escapeAttr(cfg.acceptedFileTypes)}" class="hidden" />
           </div>
@@ -1176,9 +1415,11 @@
 
   function renderStudioEditor() {
     const src = state.source;
-    const isAudio = !src.hasVideo;
+    const isAudio = isAudioEditorMode();
     const fmt = state.edit.format;
     const audLim = SSKPlatform.requireValue(cfg, 'audioLimits');
+    const audSpRange = SSKPlatform.requireValue(cfg, 'audioSpeedRange');
+    const seekJump = SSKPlatform.requireValue(cfg, 'seekJumpSec');
     const gifOpts = SSKPlatform.requireValue(cfg, 'gifOptions');
     const chDef = SSKPlatform.requireValue(cfg, 'chromaDefaults');
     const wmDef = SSKPlatform.requireValue(cfg, 'watermarkDefaults');
@@ -1190,7 +1431,7 @@
     `).join('');
 
     const formatPillsHtml = cfg.outputFormats.map(f => {
-      const disabled = (isAudio && f.id !== 'mp3') || (!src.hasAudio && f.id === 'mp3');
+      const disabled = (!src.hasAudio && f.id === 'mp3');
       return `
         <button type="button" class="ms-pill ${fmt === f.id ? 'active' : ''}" data-out-fmt="${f.id}" ${disabled ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}>
           ${SSKPlatform.localize(f.label)}
@@ -1198,9 +1439,24 @@
       `;
     }).join('');
 
-    const speedPillsHtml = cfg.speeds.map(sp => `
-      <button type="button" class="ms-pill ${Number(state.edit.speed) === Number(sp.value) ? 'active' : ''}" data-speed="${sp.value}">
+    const audioFormatPillsHtml = cfg.audioOutputFormats.map(f => `
+      <button type="button" class="ms-pill ${fmt === f.id ? 'active' : ''}" data-out-fmt="${f.id}">
+        ${SSKPlatform.localize(f.label)}
+      </button>
+    `).join('');
+
+    const activeAudioFmt = cfg.audioOutputFormats.find(f => f.id === fmt) || cfg.audioOutputFormats[0];
+
+    const speedList = isAudio ? cfg.audioSpeeds : cfg.speeds;
+    const speedPillsHtml = speedList.map(sp => `
+      <button type="button" class="ms-pill ${Math.abs(Number(state.edit.speed) - Number(sp.value)) < 0.005 ? 'active' : ''}" data-speed="${sp.value}">
         ${sp.label}
+      </button>
+    `).join('');
+
+    const audioPresetPillsHtml = cfg.audioPresets.map(p => `
+      <button type="button" class="ms-pill ${state.edit.audioPreset === p.id ? 'active' : ''}" data-audio-preset="${p.id}">
+        ${SSKPlatform.localize(p.label)}
       </button>
     `).join('');
 
@@ -1230,7 +1486,7 @@
       let previewMedia = '';
       if (res.mime === 'video/mp4') {
         previewMedia = `<video src="${res.previewUrl}" controls playsinline></video>`;
-      } else if (res.mime === 'audio/mpeg') {
+      } else if (res.mime.startsWith('audio/')) {
         previewMedia = `<audio src="${res.previewUrl}" controls></audio>`;
       } else {
         previewMedia = `<img src="${res.previewUrl}" alt="Encoded GIF" />`;
@@ -1274,9 +1530,23 @@
             <div class="ms-stage-outer">
               ${isAudio ? `
                 <div class="ms-audio-stage">
-                  ${UI_ICONS.audio}
-                  <div style="font-size:13.5px;font-weight:700">${tr('audioSourceTitle')}</div>
-                  <audio id="msAudioEl" src="${src.streamUrl}" controls></audio>
+                  ${src.hasVideo
+                    ? `<video id="msAudioEl" src="${src.streamUrl}" class="hidden" playsinline></video>`
+                    : `<audio id="msAudioEl" src="${src.streamUrl}" class="hidden"></audio>`}
+                  <div class="ms-audio-stage-head">
+                    <span class="ms-audio-stage-title">${UI_ICONS.waveform}<span>${tr('audioSourceTitle')}</span></span>
+                    <span class="ssk-code-pill" id="msWaveStatus" dir="ltr">${state.waveform.loading ? tr('waveDecodingStatus') : state.edit.speed.toFixed(2) + 'x'}</span>
+                  </div>
+                  <div class="ms-wave-stage" id="msWaveStage" dir="ltr">
+                    <canvas id="msWaveCanvas" class="ms-wave-canvas"></canvas>
+                    <div class="ms-wave-shade ms-wave-shade-l" id="msWaveShadeL"></div>
+                    <div class="ms-wave-shade ms-wave-shade-r" id="msWaveShadeR"></div>
+                    <div class="ms-wave-window" id="msWaveWindow">
+                      <span class="ms-wave-handle ms-wave-handle-l" data-wave-h="start"></span>
+                      <span class="ms-wave-handle ms-wave-handle-r" data-wave-h="end"></span>
+                    </div>
+                    <div class="ms-wave-playhead" id="msWaveHead"></div>
+                  </div>
                 </div>
               ` : `
                 <div class="ms-video-wrap ${state.chroma.picking ? 'picking' : ''}" id="msVideoWrap">
@@ -1299,21 +1569,23 @@
               `}
             </div>
 
-            ${!isAudio ? `
-              <div class="ms-transport">
-                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-                  <button type="button" id="msPlayBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">
-                    ${state.playback.playing ? UI_ICONS.pause : UI_ICONS.play}
-                    <span id="msPlayLbl">${state.playback.playing ? tr('btnPause') : tr('btnPlay')}</span>
-                  </button>
-                  <label class="check" style="margin:0;font-size:12px">
-                    <input type="checkbox" id="msLoopChk" ${state.playback.loopTrim ? 'checked' : ''} />
-                    <span>${tr('btnLoopTrim')}</span>
-                  </label>
-                </div>
-                <span class="ms-time-readout" id="msTimeReadout">${formatTime(state.playback.currentTime)} / ${formatTime(src.duration)}</span>
+            <div class="ms-transport">
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <button type="button" id="msPlayBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">
+                  ${state.playback.playing ? UI_ICONS.pause : UI_ICONS.play}
+                  <span id="msPlayLbl">${state.playback.playing ? tr('btnPause') : tr('btnPlay')}</span>
+                </button>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-seek-delta="-${seekJump}" dir="ltr">-${seekJump}s</button>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-seek-delta="${seekJump}" dir="ltr">+${seekJump}s</button>
+                <label class="check" style="margin:0;font-size:12px">
+                  <input type="checkbox" id="msLoopChk" ${state.playback.loopTrim ? 'checked' : ''} />
+                  <span>${tr('btnLoopTrim')}</span>
+                </label>
               </div>
+              <span class="ms-time-readout" id="msTimeReadout">${formatTime(state.playback.currentTime)} / ${formatTime(src.duration)}</span>
+            </div>
 
+            ${!isAudio ? `
               <div class="ms-timeline-track" id="msTimelineTrack" title="Scrub timeline">
                 <div class="ms-timeline-fill" id="msTimelineFill"></div>
                 <div class="ms-timeline-playhead" id="msTimelineHead"></div>
@@ -1326,12 +1598,7 @@
                   <button type="button" id="msSnapJpgBtn" class="ssk-btn ssk-btn-sm">${UI_ICONS.camera}<span>${tr('btnSnapJpg')}</span></button>
                 </div>
               </div>
-            ` : `
-              <div class="ms-timeline-track" id="msTimelineTrack">
-                <div class="ms-timeline-fill" id="msTimelineFill"></div>
-                <div class="ms-timeline-playhead" id="msTimelineHead"></div>
-              </div>
-            `}
+            ` : ''}
           </section>
 
           ${outputCardHtml}
@@ -1374,8 +1641,99 @@
             </div>
           </section>
 
-          <!-- 02. Cropper -->
-          ${!isAudio ? `
+          ${isAudio ? `
+            <!-- Audio Editor 02. Speed & Slowing (0.25x - 4.0x + Pitch Mode) -->
+            <section class="ssk-card">
+              <div class="ms-sec-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <h2>${tr('secAudioSpeedTitle')}</h2>
+                <button type="button" id="msResetSpeedBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetSpeed')}</button>
+              </div>
+
+              <div class="ms-pill-grid" style="margin-bottom:12px">${speedPillsHtml}</div>
+
+              <div class="ms-field" style="margin-bottom:12px">
+                <div class="ms-range-head">
+                  <span>${tr('lblFineSpeed')}</span>
+                  <span class="ms-range-val" id="msFineSpeedVal" dir="ltr">${state.edit.speed.toFixed(2)}x</span>
+                </div>
+                <input type="range" id="msFineSpeedRange" min="${audSpRange.min}" max="${audSpRange.max}" step="${audSpRange.step}" value="${state.edit.speed}" />
+              </div>
+
+              <label class="check" style="margin:0 0 4px">
+                <input type="checkbox" id="msPreservePitchChk" ${state.edit.preservePitch ? 'checked' : ''} />
+                <span>${tr('lblPreservePitch')}</span>
+              </label>
+              <div style="font-size:12px;color:var(--muted)">${tr('pitchShiftHint')}</div>
+            </section>
+
+            <!-- Audio Editor 03. Volume, Fades & Effects -->
+            <section class="ssk-card">
+              <div class="ms-sec-head">
+                <h2>${tr('secAudioFxTitle')}</h2>
+              </div>
+
+              <div class="ms-field" style="margin-bottom:12px">
+                <label>${tr('lblAudioPreset')}</label>
+                <div class="ms-pill-grid">${audioPresetPillsHtml}</div>
+              </div>
+
+              <div class="ms-field" style="margin-bottom:10px">
+                <div class="ms-range-head">
+                  <span>${tr('lblVolume')}</span>
+                  <span class="ms-range-val" id="msVolVal">${state.edit.volume}%</span>
+                </div>
+                <input type="range" id="msVolRange" min="${audLim.minVolume}" max="${audLim.maxVolume}" step="${audLim.stepVolume}" value="${state.edit.volume}" />
+              </div>
+
+              <div class="ms-grid-2" style="margin-bottom:12px">
+                <div class="ms-field">
+                  <div class="ms-range-head">
+                    <span>${tr('lblFadeIn')}</span>
+                    <span class="ms-range-val" id="msFadeInVal">${state.edit.fadeIn}${tr('unitSec')}</span>
+                  </div>
+                  <input type="range" id="msFadeInRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeIn}" />
+                </div>
+                <div class="ms-field">
+                  <div class="ms-range-head">
+                    <span>${tr('lblFadeOut')}</span>
+                    <span class="ms-range-val" id="msFadeOutVal">${state.edit.fadeOut}${tr('unitSec')}</span>
+                  </div>
+                  <input type="range" id="msFadeOutRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeOut}" />
+                </div>
+              </div>
+
+              <div style="display:flex;gap:14px;flex-wrap:wrap">
+                <label class="check" style="margin:0">
+                  <input type="checkbox" id="msNormalizeChk" ${state.edit.normalizeAudio ? 'checked' : ''} />
+                  <span>${tr('lblNormalizeAudio')}</span>
+                </label>
+                <label class="check" style="margin:0">
+                  <input type="checkbox" id="msReverseChk" ${state.edit.reverseAudio ? 'checked' : ''} />
+                  <span>${tr('lblReverseAudio')}</span>
+                </label>
+              </div>
+            </section>
+
+            <!-- Audio Editor 04. Export Format & Bitrate -->
+            <section class="ssk-card">
+              <div class="ms-sec-head">
+                <h2>${tr('secAudioExportTitle')}</h2>
+              </div>
+
+              <div class="ms-field" style="${activeAudioFmt.hasBitrate ? 'margin-bottom:12px' : ''}">
+                <label>${tr('lblFormat')}</label>
+                <div class="ms-pill-grid">${audioFormatPillsHtml}</div>
+              </div>
+
+              ${activeAudioFmt.hasBitrate ? `
+                <div class="ms-field">
+                  <label>${tr('lblAudioBitrate')}</label>
+                  <div class="ms-pill-grid">${bitratePillsHtml}</div>
+                </div>
+              ` : ''}
+            </section>
+          ` : `
+            <!-- 02. Cropper -->
             <section class="ssk-card">
               <div class="ms-sec-head">
                 <h2>${tr('secCropTitle')}</h2>
@@ -1559,104 +1917,104 @@
                 </div>
               ` : ''}
             </section>
-          ` : ''}
 
-          <!-- 05. Format, Speed & Quality -->
-          <section class="ssk-card">
-            <div class="ms-sec-head">
-              <h2>${tr('secOutputTitle')}</h2>
-            </div>
-
-            <div class="ms-field" style="margin-bottom:12px">
-              <label>${tr('lblFormat')}</label>
-              <div class="ms-pill-grid">${formatPillsHtml}</div>
-            </div>
-
-            <div class="ms-field" style="margin-bottom:12px">
-              <label>${tr('lblSpeed')}</label>
-              <div class="ms-pill-grid">${speedPillsHtml}</div>
-            </div>
-
-            ${fmt === 'mp4' ? `
-              <div class="ms-grid-2">
-                <div class="ms-field">
-                  <label for="msResSelect">${tr('lblResolution')}</label>
-                  <select id="msResSelect">${renderSelectOptions(cfg.resolutions, state.edit.resolution)}</select>
-                </div>
-                <div class="ms-field">
-                  <label for="msQualitySelect">${tr('lblQualityTier')}</label>
-                  <select id="msQualitySelect">${renderSelectOptions(cfg.qualityTiers, state.edit.qualityTierId)}</select>
-                </div>
-              </div>
-            ` : ''}
-
-            ${fmt === 'gif' ? `
-              <div class="ms-grid-2">
-                <div class="ms-field">
-                  <label for="msGifFpsSelect">${tr('lblGifFps')}</label>
-                  <select id="msGifFpsSelect">
-                    ${gifOpts.fpsList.map(v => `<option value="${v}" ${v === state.edit.gifFps ? 'selected' : ''}>${v} FPS</option>`).join('')}
-                  </select>
-                </div>
-                <div class="ms-field">
-                  <label for="msGifWidthSelect">${tr('lblGifWidth')}</label>
-                  <select id="msGifWidthSelect">
-                    ${gifOpts.widthList.map(v => `<option value="${v}" ${v === state.edit.gifWidth ? 'selected' : ''}>${v} px</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-            ` : ''}
-          </section>
-
-          <!-- 06. Audio Studio -->
-          ${(fmt !== 'gif' && src.hasAudio) ? `
+            <!-- 05. Format, Speed & Quality -->
             <section class="ssk-card">
               <div class="ms-sec-head">
-                <h2>${tr('secAudioTitle')}</h2>
+                <h2>${tr('secOutputTitle')}</h2>
+              </div>
+
+              <div class="ms-field" style="margin-bottom:12px">
+                <label>${tr('lblFormat')}</label>
+                <div class="ms-pill-grid">${formatPillsHtml}</div>
+              </div>
+
+              <div class="ms-field" style="margin-bottom:12px">
+                <label>${tr('lblSpeed')}</label>
+                <div class="ms-pill-grid">${speedPillsHtml}</div>
               </div>
 
               ${fmt === 'mp4' ? `
-                <label class="check" style="margin-bottom:10px">
-                  <input type="checkbox" id="msMuteChk" ${state.edit.mute ? 'checked' : ''} />
-                  <span>${tr('lblMuteVideo')}</span>
-                </label>
-              ` : ''}
-
-              ${fmt === 'mp3' ? `
-                <div class="ms-field" style="margin-bottom:12px">
-                  <label>${tr('lblMp3Bitrate')}</label>
-                  <div class="ms-pill-grid">${bitratePillsHtml}</div>
-                </div>
-              ` : ''}
-
-              <div class="${fmt === 'mp4' && state.edit.mute ? 'hidden' : ''}">
-                <div class="ms-field" style="margin-bottom:10px">
-                  <div class="ms-range-head">
-                    <span>${tr('lblVolume')}</span>
-                    <span class="ms-range-val" id="msVolVal">${state.edit.volume}%</span>
-                  </div>
-                  <input type="range" id="msVolRange" min="${audLim.minVolume}" max="${audLim.maxVolume}" step="${audLim.stepVolume}" value="${state.edit.volume}" />
-                </div>
-
                 <div class="ms-grid-2">
                   <div class="ms-field">
-                    <div class="ms-range-head">
-                      <span>${tr('lblFadeIn')}</span>
-                      <span class="ms-range-val" id="msFadeInVal">${state.edit.fadeIn}${tr('unitSec')}</span>
-                    </div>
-                    <input type="range" id="msFadeInRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeIn}" />
+                    <label for="msResSelect">${tr('lblResolution')}</label>
+                    <select id="msResSelect">${renderSelectOptions(cfg.resolutions, state.edit.resolution)}</select>
                   </div>
                   <div class="ms-field">
-                    <div class="ms-range-head">
-                      <span>${tr('lblFadeOut')}</span>
-                      <span class="ms-range-val" id="msFadeOutVal">${state.edit.fadeOut}${tr('unitSec')}</span>
-                    </div>
-                    <input type="range" id="msFadeOutRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeOut}" />
+                    <label for="msQualitySelect">${tr('lblQualityTier')}</label>
+                    <select id="msQualitySelect">${renderSelectOptions(cfg.qualityTiers, state.edit.qualityTierId)}</select>
                   </div>
                 </div>
-              </div>
+              ` : ''}
+
+              ${fmt === 'gif' ? `
+                <div class="ms-grid-2">
+                  <div class="ms-field">
+                    <label for="msGifFpsSelect">${tr('lblGifFps')}</label>
+                    <select id="msGifFpsSelect">
+                      ${gifOpts.fpsList.map(v => `<option value="${v}" ${v === state.edit.gifFps ? 'selected' : ''}>${v} FPS</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="ms-field">
+                    <label for="msGifWidthSelect">${tr('lblGifWidth')}</label>
+                    <select id="msGifWidthSelect">
+                      ${gifOpts.widthList.map(v => `<option value="${v}" ${v === state.edit.gifWidth ? 'selected' : ''}>${v} px</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+              ` : ''}
             </section>
-          ` : ''}
+
+            <!-- 06. Audio Studio -->
+            ${(fmt !== 'gif' && src.hasAudio) ? `
+              <section class="ssk-card">
+                <div class="ms-sec-head">
+                  <h2>${tr('secAudioTitle')}</h2>
+                </div>
+
+                ${fmt === 'mp4' ? `
+                  <label class="check" style="margin-bottom:10px">
+                    <input type="checkbox" id="msMuteChk" ${state.edit.mute ? 'checked' : ''} />
+                    <span>${tr('lblMuteVideo')}</span>
+                  </label>
+                ` : ''}
+
+                ${fmt === 'mp3' ? `
+                  <div class="ms-field" style="margin-bottom:12px">
+                    <label>${tr('lblMp3Bitrate')}</label>
+                    <div class="ms-pill-grid">${bitratePillsHtml}</div>
+                  </div>
+                ` : ''}
+
+                <div class="${fmt === 'mp4' && state.edit.mute ? 'hidden' : ''}">
+                  <div class="ms-field" style="margin-bottom:10px">
+                    <div class="ms-range-head">
+                      <span>${tr('lblVolume')}</span>
+                      <span class="ms-range-val" id="msVolVal">${state.edit.volume}%</span>
+                    </div>
+                    <input type="range" id="msVolRange" min="${audLim.minVolume}" max="${audLim.maxVolume}" step="${audLim.stepVolume}" value="${state.edit.volume}" />
+                  </div>
+
+                  <div class="ms-grid-2">
+                    <div class="ms-field">
+                      <div class="ms-range-head">
+                        <span>${tr('lblFadeIn')}</span>
+                        <span class="ms-range-val" id="msFadeInVal">${state.edit.fadeIn}${tr('unitSec')}</span>
+                      </div>
+                      <input type="range" id="msFadeInRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeIn}" />
+                    </div>
+                    <div class="ms-field">
+                      <div class="ms-range-head">
+                        <span>${tr('lblFadeOut')}</span>
+                        <span class="ms-range-val" id="msFadeOutVal">${state.edit.fadeOut}${tr('unitSec')}</span>
+                      </div>
+                      <input type="range" id="msFadeOutRange" min="0" max="${audLim.maxFadeSec}" step="${audLim.stepFadeSec}" value="${state.edit.fadeOut}" />
+                    </div>
+                  </div>
+                </div>
+              </section>
+            ` : ''}
+          `}
 
           <!-- Export Action & Logs -->
           <section class="ssk-card">
@@ -1926,6 +2284,7 @@
       dropEl.addEventListener('dragleave', () => dropEl.classList.remove('over'));
       dropEl.addEventListener('drop', e => {
         e.preventDefault();
+        e.stopPropagation();
         dropEl.classList.remove('over');
         if (!state.acquiring && e.dataTransfer.files && e.dataTransfer.files[0]) {
           handleLocalFileUpload(e.dataTransfer.files[0]);
@@ -1949,11 +2308,12 @@
     const videoWrap = document.getElementById('msVideoWrap');
 
     if (mediaEl) {
-      mediaEl.playbackRate = state.edit.speed;
+      applyLiveMediaPlaybackSettings(mediaEl);
       mediaEl.addEventListener('loadeddata', () => {
         if (state.playback.currentTime > 0 && state.playback.currentTime < state.source.duration) {
           mediaEl.currentTime = state.playback.currentTime;
         }
+        applyLiveMediaPlaybackSettings(mediaEl);
         updateCropOverlayDom();
         updateTimelineDom();
         renderChromaPreviewFrame();
@@ -2005,6 +2365,7 @@
     if (playBtn && mediaEl) {
       playBtn.addEventListener('click', () => {
         if (mediaEl.paused) {
+          applyLiveMediaPlaybackSettings(mediaEl);
           if (mediaEl.currentTime < state.edit.trimStart || mediaEl.currentTime >= state.edit.trimEnd) {
             mediaEl.currentTime = state.edit.trimStart;
           }
@@ -2014,6 +2375,17 @@
         }
       });
     }
+
+    mount.querySelectorAll('[data-seek-delta]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!mediaEl) return;
+        const delta = parseFloat(btn.dataset.seekDelta) || 0;
+        const dur = state.source.duration || 0;
+        mediaEl.currentTime = Math.max(0, Math.min(dur, (mediaEl.currentTime || 0) + delta));
+        state.playback.currentTime = mediaEl.currentTime;
+        updateTimelineDom();
+      });
+    });
 
     const loopChk = document.getElementById('msLoopChk');
     if (loopChk) loopChk.addEventListener('change', () => { state.playback.loopTrim = loopChk.checked; });
@@ -2075,6 +2447,48 @@
       if (endIn) endIn.value = state.edit.trimEnd.toFixed(1);
       updateTimelineDom();
     };
+
+    const waveStage = document.getElementById('msWaveStage');
+    if (waveStage && mediaEl) {
+      waveStage.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        const handleEl = e.target.closest('[data-wave-h]');
+        const dragMode = handleEl ? handleEl.dataset.waveH : 'scrub';
+        const rect = waveStage.getBoundingClientRect();
+        if (!rect.width) return;
+
+        const applyWavePointer = clientX => {
+          const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          const sec = frac * (state.source.duration || 0);
+          if (dragMode === 'start') {
+            state.edit.trimStart = Math.max(0, Math.min(state.edit.trimEnd - minDur, sec));
+            syncTrimInputs();
+          } else if (dragMode === 'end') {
+            state.edit.trimEnd = Math.max(state.edit.trimStart + minDur, Math.min(state.source.duration || 0, sec));
+            syncTrimInputs();
+          } else {
+            mediaEl.currentTime = sec;
+            state.playback.currentTime = sec;
+            updateTimelineDom();
+          }
+        };
+
+        applyWavePointer(e.clientX);
+        const pid = e.pointerId;
+        waveStage.setPointerCapture(pid);
+        const mv = ev => { if (ev.pointerId === pid) applyWavePointer(ev.clientX); };
+        const up = ev => {
+          if (ev.pointerId === pid) {
+            waveStage.removeEventListener('pointermove', mv);
+            waveStage.removeEventListener('pointerup', up);
+            waveStage.removeEventListener('pointercancel', up);
+          }
+        };
+        waveStage.addEventListener('pointermove', mv);
+        waveStage.addEventListener('pointerup', up);
+        waveStage.addEventListener('pointercancel', up);
+      });
+    }
 
     if (startIn) {
       startIn.addEventListener('change', () => {
@@ -2352,14 +2766,69 @@
       });
     });
 
+    const syncSpeedUi = newSpeed => {
+      state.edit.speed = Math.max(0.25, Math.min(4.0, Number(newSpeed) || 1));
+      applyLiveMediaPlaybackSettings(mediaEl);
+      mount.querySelectorAll('[data-speed]').forEach(b => {
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.speed) - state.edit.speed) < 0.005);
+      });
+      const fineRange = document.getElementById('msFineSpeedRange');
+      const fineVal = document.getElementById('msFineSpeedVal');
+      const waveStatus = document.getElementById('msWaveStatus');
+      if (fineRange) fineRange.value = String(state.edit.speed);
+      if (fineVal) fineVal.textContent = `${state.edit.speed.toFixed(2)}x`;
+      if (waveStatus && !state.waveform.loading) waveStatus.textContent = `${state.edit.speed.toFixed(2)}x`;
+      updateTimelineDom();
+    };
+
     mount.querySelectorAll('[data-speed]').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.edit.speed = parseFloat(btn.dataset.speed);
-        if (mediaEl) mediaEl.playbackRate = state.edit.speed;
-        mount.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b === btn));
-        updateTimelineDom();
+        syncSpeedUi(parseFloat(btn.dataset.speed));
       });
     });
+
+    const fineSpeedRange = document.getElementById('msFineSpeedRange');
+    if (fineSpeedRange) {
+      fineSpeedRange.addEventListener('input', () => {
+        syncSpeedUi(parseFloat(fineSpeedRange.value));
+      });
+    }
+
+    const resetSpeedBtn = document.getElementById('msResetSpeedBtn');
+    if (resetSpeedBtn) {
+      resetSpeedBtn.addEventListener('click', () => {
+        syncSpeedUi(SSKPlatform.requireValue(cfg, 'defaultSpeed'));
+      });
+    }
+
+    const preservePitchChk = document.getElementById('msPreservePitchChk');
+    if (preservePitchChk) {
+      preservePitchChk.addEventListener('change', () => {
+        state.edit.preservePitch = preservePitchChk.checked;
+        applyLiveMediaPlaybackSettings(mediaEl);
+      });
+    }
+
+    mount.querySelectorAll('[data-audio-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.edit.audioPreset = btn.dataset.audioPreset;
+        mount.querySelectorAll('[data-audio-preset]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    const normalizeChk = document.getElementById('msNormalizeChk');
+    if (normalizeChk) {
+      normalizeChk.addEventListener('change', () => {
+        state.edit.normalizeAudio = normalizeChk.checked;
+      });
+    }
+
+    const reverseChk = document.getElementById('msReverseChk');
+    if (reverseChk) {
+      reverseChk.addEventListener('change', () => {
+        state.edit.reverseAudio = reverseChk.checked;
+      });
+    }
 
     const resSel = document.getElementById('msResSelect');
     if (resSel) resSel.addEventListener('change', () => { state.edit.resolution = resSel.value; });
@@ -2394,6 +2863,7 @@
       volRange.addEventListener('input', () => {
         state.edit.volume = parseInt(volRange.value, 10);
         document.getElementById('msVolVal').textContent = `${state.edit.volume}%`;
+        applyLiveMediaPlaybackSettings(mediaEl);
       });
     }
 
@@ -2431,13 +2901,21 @@
   document.addEventListener('drop', e => {
     e.preventDefault();
     if (!state.source && !state.acquiring && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-      if (state.sourceTab !== 'local') {
-        state.sourceTab = 'local';
-        if (window.location.hash !== '#local') {
-          history.pushState(null, '', '#local');
+      const dropped = e.dataTransfer.files[0];
+      if (state.sourceTab !== 'local' && state.sourceTab !== 'audio') {
+        const isPureAudio = /^audio\//i.test(dropped.type || '') || /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(dropped.name || '');
+        state.sourceTab = isPureAudio ? 'audio' : 'local';
+        if (window.location.hash !== `#${state.sourceTab}`) {
+          history.pushState(null, '', `#${state.sourceTab}`);
         }
       }
-      handleLocalFileUpload(e.dataTransfer.files[0]);
+      handleLocalFileUpload(dropped);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (state.source && isAudioEditorMode()) {
+      drawWaveformCanvas();
     }
   });
 

@@ -49,6 +49,23 @@
         "ar": "MP4 · MOV · WEBM · MP3 · WAV",
         "en": "MP4 · MOV · WEBM · MP3 · WAV"
       }
+    },
+    {
+      "id": "audio",
+      "code": "MOD-03",
+      "icon": "waveform",
+      "title": {
+        "ar": "محرر الصوت",
+        "en": "Audio Editor"
+      },
+      "desc": {
+        "ar": "قص الصوت، تسريع وتبطيئ (0.25x – 4x)، تلاشي وتأثيرات.",
+        "en": "Trim audio, speed up or slow down (0.25x – 4x), fades, and effects."
+      },
+      "meta": {
+        "ar": "MP3 · WAV · M4A · FLAC",
+        "en": "MP3 · WAV · M4A · FLAC"
+      }
     }
   ],
   "extraction": {
@@ -146,7 +163,14 @@
     { "id": "mp3", "ext": "mp3", "mime": "audio/mpeg", "label": { "ar": "صوت MP3", "en": "MP3 Audio" } },
     { "id": "gif", "ext": "gif", "mime": "image/gif", "label": { "ar": "صورة متحركة GIF", "en": "Animated GIF" } }
   ],
+  "audioOutputFormats": [
+    { "id": "mp3", "ext": "mp3", "mime": "audio/mpeg", "hasBitrate": true, "label": { "ar": "MP3", "en": "MP3" } },
+    { "id": "wav", "ext": "wav", "mime": "audio/wav", "hasBitrate": false, "label": { "ar": "WAV (بدون فقد)", "en": "WAV (Lossless)" } },
+    { "id": "m4a", "ext": "m4a", "mime": "audio/mp4", "hasBitrate": true, "label": { "ar": "M4A (AAC)", "en": "M4A (AAC)" } },
+    { "id": "flac", "ext": "flac", "mime": "audio/flac", "hasBitrate": false, "label": { "ar": "FLAC (بدون فقد)", "en": "FLAC (Lossless)" } }
+  ],
   "defaultOutputFormat": "mp4",
+  "defaultAudioFormat": "mp3",
   "resolutions": [
     { "value": "original", "label": { "ar": "الأصلية (كما هي)", "en": "Original Resolution" } },
     { "value": "1080", "label": { "ar": "1080p Full HD", "en": "1080p Full HD" } },
@@ -167,12 +191,45 @@
     { "value": 1, "label": "1.0x" },
     { "value": 1.25, "label": "1.25x" },
     { "value": 1.5, "label": "1.5x" },
-    { "value": 2, "label": "2.0x" }
+    { "value": 2, "label": "2.0x" },
+    { "value": 2.5, "label": "2.5x" },
+    { "value": 3, "label": "3.0x" }
   ],
+  "audioSpeeds": [
+    { "value": 0.25, "label": "0.25x" },
+    { "value": 0.5, "label": "0.5x" },
+    { "value": 0.75, "label": "0.75x" },
+    { "value": 0.85, "label": "0.85x" },
+    { "value": 1, "label": "1.0x" },
+    { "value": 1.25, "label": "1.25x" },
+    { "value": 1.5, "label": "1.5x" },
+    { "value": 1.75, "label": "1.75x" },
+    { "value": 2, "label": "2.0x" },
+    { "value": 2.5, "label": "2.5x" },
+    { "value": 3, "label": "3.0x" },
+    { "value": 4, "label": "4.0x" }
+  ],
+  "audioSpeedRange": {
+    "min": 0.25,
+    "max": 4.0,
+    "step": 0.05
+  },
   "defaultSpeed": 1,
+  "defaultPreservePitch": true,
+  "audioPresets": [
+    { "id": "none", "label": { "ar": "الأصلي", "en": "Original" } },
+    { "id": "voice", "label": { "ar": "وضوح الصوت", "en": "Voice Clarity" } },
+    { "id": "bass", "label": { "ar": "تعزيز الباس", "en": "Bass Boost" } },
+    { "id": "podcast", "label": { "ar": "بودكاست", "en": "Podcast" } },
+    { "id": "lofi", "label": { "ar": "راديو / Lo-Fi", "en": "Lo-Fi / Radio" } }
+  ],
+  "defaultAudioPreset": "none",
+  "waveformBars": 180,
+  "seekJumpSec": 5,
   "mp3Bitrates": [
     { "value": 128, "label": "128 kbps" },
     { "value": 192, "label": "192 kbps" },
+    { "value": 256, "label": "256 kbps" },
     { "value": 320, "label": "320 kbps" }
   ],
   "defaultMp3Bitrate": 192,
@@ -185,11 +242,11 @@
   "audioLimits": {
     "defaultVolume": 100,
     "minVolume": 25,
-    "maxVolume": 200,
+    "maxVolume": 300,
     "stepVolume": 5,
     "defaultFadeIn": 0,
     "defaultFadeOut": 0,
-    "maxFadeSec": 5,
+    "maxFadeSec": 10,
     "stepFadeSec": 0.5
   },
   "trimNudgeSec": 0.5,
@@ -217,6 +274,8 @@
       "loadingEngineStatus": "جارٍ تهيئة FFmpeg…",
       "dropTitle": "اسحب ملف فيديو أو صوت هنا",
       "dropSub": "MP4, MOV, WEBM, MKV, MP3, WAV, M4A",
+      "dropAudioTitle": "اسحب ملف صوتي هنا (أو فيديو لتعديل صوته)",
+      "dropAudioSub": "MP3, WAV, M4A, AAC, OGG, FLAC, OPUS, MP4",
       "btnChooseFile": "اختيار ملف",
       "btnRawDownload": "المصدر",
       "btnChangeSource": "ملف آخر",
@@ -226,7 +285,20 @@
       "btnSnapPng": "لقطة PNG",
       "btnSnapJpg": "لقطة JPG",
       "snapSavedToast": "تم حفظ اللقطة",
-      "audioSourceTitle": "ملف صوتي جاهز للتعديل",
+      "audioSourceTitle": "الموجة الصوتية — اسحب المقابض للقص أو انقر للتنقل",
+      "waveDecodingStatus": "جارٍ رسم الموجة الصوتية…",
+      "secAudioSpeedTitle": "02. السرعة والتبطيئ",
+      "lblFineSpeed": "ضبط دقيق للسرعة",
+      "btnResetSpeed": "1.0x الأصلي",
+      "lblPreservePitch": "الحفاظ على طبقة الصوت الطبيعية (للكلام والبودكاست)",
+      "pitchShiftHint": "عند إلغاء التحديد: تتغير طبقة الصوت مع السرعة (تأثير Slowed / Nightcore).",
+      "secAudioFxTitle": "03. الصوت والتلاشي والتأثيرات",
+      "lblAudioPreset": "تحسين الصوت",
+      "lblNormalizeAudio": "موازنة مستوى الصوت تلقائياً",
+      "lblReverseAudio": "عكس الصوت",
+      "secAudioExportTitle": "04. صيغة وجودة التصدير",
+      "lblAudioBitrate": "معدل البت (Bitrate)",
+      "errNoAudioStream": "هذا الملف صامت ولا يحتوي على مسار صوتي",
       "cropReadoutPrefix": "الأبعاد:",
       "secTrimTitle": "01. القص الزمني",
       "lblTrimStart": "البداية (ث)",
@@ -315,6 +387,8 @@
       "loadingEngineStatus": "Loading FFmpeg…",
       "dropTitle": "Drop a Video or Audio File",
       "dropSub": "MP4, MOV, WEBM, MKV, MP3, WAV, M4A",
+      "dropAudioTitle": "Drop an Audio File (or Video to Edit Its Audio)",
+      "dropAudioSub": "MP3, WAV, M4A, AAC, OGG, FLAC, OPUS, MP4",
       "btnChooseFile": "Choose File",
       "btnRawDownload": "Raw File",
       "btnChangeSource": "New File",
@@ -324,7 +398,20 @@
       "btnSnapPng": "PNG Frame",
       "btnSnapJpg": "JPG Frame",
       "snapSavedToast": "Snapshot saved",
-      "audioSourceTitle": "Audio Track Ready",
+      "audioSourceTitle": "Waveform — Drag handles to trim or click to scrub",
+      "waveDecodingStatus": "Rendering waveform…",
+      "secAudioSpeedTitle": "02. Speed & Slowing",
+      "lblFineSpeed": "Fine Speed Control",
+      "btnResetSpeed": "Reset 1.0x",
+      "lblPreservePitch": "Keep Original Pitch (Voice & Podcasts)",
+      "pitchShiftHint": "Uncheck to shift pitch with speed (Slowed / Nightcore tape effect).",
+      "secAudioFxTitle": "03. Volume, Fades & Effects",
+      "lblAudioPreset": "Tone Preset",
+      "lblNormalizeAudio": "Auto-Normalize Loudness",
+      "lblReverseAudio": "Reverse Audio",
+      "secAudioExportTitle": "04. Export Format & Quality",
+      "lblAudioBitrate": "Audio Bitrate",
+      "errNoAudioStream": "This file has no audio track",
       "cropReadoutPrefix": "Size:",
       "secTrimTitle": "01. Trim",
       "lblTrimStart": "Start (s)",
