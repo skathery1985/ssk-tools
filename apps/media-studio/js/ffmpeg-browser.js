@@ -181,66 +181,6 @@
     return out;
   }
 
-  function buildVoiceProfileFilters(profileId) {
-    const out = [];
-    if (profileId === 'female') {
-      out.push(
-        'highpass=f=185',
-        'bass=g=-4.5:f=160',
-        'equalizer=f=720:t=q:w=1.2:g=3.2',
-        'equalizer=f=2450:t=q:w=1.25:g=4.2',
-        'treble=g=2.6:f=5400',
-        'acompressor=threshold=0.14:ratio=2:makeup=1.25'
-      );
-    } else if (profileId === 'soft_female') {
-      out.push(
-        'highpass=f=210',
-        'bass=g=-5.5:f=170',
-        'equalizer=f=780:t=q:w=1.2:g=3.0',
-        'equalizer=f=2750:t=q:w=1.25:g=4.8',
-        'treble=g=3.2:f=5800',
-        'acompressor=threshold=0.14:ratio=2:makeup=1.25'
-      );
-    } else if (profileId === 'male') {
-      out.push(
-        'bass=g=4.0:f=135',
-        'equalizer=f=195:t=q:w=1.15:g=3.0',
-        'equalizer=f=3100:t=q:w=1.2:g=-3.2',
-        'lowpass=f=11500',
-        'acompressor=threshold=0.14:ratio=2.2:makeup=1.3'
-      );
-    } else if (profileId === 'deep_male') {
-      out.push(
-        'bass=g=5.5:f=115',
-        'equalizer=f=175:t=q:w=1.1:g=3.8',
-        'equalizer=f=3300:t=q:w=1.2:g=-3.8',
-        'lowpass=f=10000',
-        'acompressor=threshold=0.12:ratio=2.8:makeup=1.45'
-      );
-    } else if (profileId === 'kid') {
-      out.push(
-        'highpass=f=240',
-        'bass=g=-6.0:f=180',
-        'equalizer=f=3100:t=q:w=1.3:g=3.8'
-      );
-    } else if (profileId === 'monster') {
-      out.push(
-        'lowpass=f=4600',
-        'aecho=0.75:0.78:35:0.24'
-      );
-    } else if (profileId === 'robot') {
-      out.push(
-        'highpass=f=180',
-        'flanger=delay=3:depth=4:regen=45:width=75:speed=0.6',
-        'aecho=0.6:0.65:14|24:0.32|0.22',
-        'tremolo=f=32:d=0.45'
-      );
-    } else if (profileId === 'echo') {
-      out.push('aecho=0.78:0.82:90|180:0.30|0.18');
-    }
-    return out;
-  }
-
   function buildThicknessFilters(thicknessVal) {
     const t = Number(thicknessVal) || 0;
     if (Math.abs(t) < 0.5) return [];
@@ -527,7 +467,6 @@
       audioFilters.push(...buildAtempoChain(speed));
     }
 
-    audioFilters.push(...buildVoiceProfileFilters(spec.voiceProfile || 'none'));
     audioFilters.push(...buildThicknessFilters(spec.voiceThickness || 0));
     audioFilters.push(...buildAudioPresetFilters(spec.audioPreset || 'none', Boolean(spec.normalizeAudio)));
     if (spec.volume !== 100) audioFilters.push(`volume=${(spec.volume / 100).toFixed(2)}`);

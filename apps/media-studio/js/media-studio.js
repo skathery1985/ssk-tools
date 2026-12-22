@@ -58,7 +58,6 @@
       qualityTierId: null,
       speed: 1,
       preservePitch: true,
-      voiceProfile: null,
       pitchSemitones: 0,
       voiceThickness: 0,
       audioPreset: null,
@@ -71,6 +70,11 @@
       fadeIn: 0,
       fadeOut: 0,
       mp3Bitrate: null
+    },
+    reversed: {
+      building: false,
+      file: null,
+      url: null
     },
     voicePreview: {
       running: false,
@@ -200,7 +204,6 @@
     state.edit.qualityTierId = SSKPlatform.requireValue(cfg, 'defaultQualityTier');
     state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
     state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
-    state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
     state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
     state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
     state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
@@ -255,6 +258,10 @@
     if (state.source && state.source.streamUrl && state.source.streamUrl.startsWith('blob:')) {
       URL.revokeObjectURL(state.source.streamUrl);
     }
+    if (state.reversed.url) {
+      URL.revokeObjectURL(state.reversed.url);
+    }
+    state.reversed = { building: false, file: null, url: null };
   }
 
   function resetCompositingAssets() {
@@ -395,7 +402,7 @@
 
     for (let i = 0; i < n; i++) {
       const barFrac = (i + 0.5) / n;
-      const amp = peaks[i];
+      const amp = state.edit.reverseAudio ? peaks[n - 1 - i] : peaks[i];
       const h = Math.max(4, amp * maxBarH);
       const x = padX + i * slotW + (slotW - barW) * 0.5;
       const y = midY - h * 0.5;
@@ -436,7 +443,6 @@
     const hasActiveDsp = Boolean(mediaEl._sskDspEngine)
       || Math.abs(Number(state.edit.pitchSemitones) || 0) > 0.01
       || Math.abs(Number(state.edit.voiceThickness) || 0) >= 0.5
-      || (state.edit.voiceProfile && state.edit.voiceProfile !== 'none')
       || (state.edit.audioPreset && state.edit.audioPreset !== 'none')
       || volRatio > 1.001;
 
@@ -467,7 +473,6 @@
     state.edit.cropNorm = { x: 0, y: 0, w: 1, h: 1 };
     state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
     state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
-    state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
     state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
     state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
     state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
@@ -1152,6 +1157,70 @@
     });
   }
 
+  async function ensureReversedAudioReady() {
+    if (!state.source || !state.source.sourceFile) return null;
+    if (state.reversed.url && state.reversed.file) return state.reversed.url;
+    if (state.reversed.building) return null;
+
+    state.reversed.building = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let decCtx = null;
+    try {
+      if (AudioCtx) {
+        decCtx = new AudioCtx();
+        const ab = await state.source.sourceFile.arrayBuffer();
+        const audioBuf = await decCtx.decodeAudioData(ab.slice(0));
+        for (let ch = 0; ch < audioBuf.numberOfChannels; ch++) {
+          audioBuf.getChannelData(ch).reverse();
+        }
+        const wavBlob = encodeAudioBufferToWavBlob(audioBuf);
+        const revFile = new File([wavBlob], 'reversed-source.wav', { type: 'audio/wav' });
+        const revUrl = URL.createObjectURL(wavBlob);
+        state.reversed.file = revFile;
+        state.reversed.url = revUrl;
+        return revUrl;
+      }
+    } catch (err) {
+      SSKLogger.warn('MediaStudio', 'WebAudio reverse decode failed, falling back to FFmpeg areverse', err.message);
+      try {
+        const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
+        const res = await SSKBrowserFFmpeg.transcode(wasmCfg, {
+          sourceFile: state.source.sourceFile,
+          hasVideo: false,
+          hasAudio: true,
+          sourceWidth: 0,
+          sourceHeight: 0,
+          exportPrefix: 'SSK-REV',
+          trimStart: 0,
+          trimEnd: Math.max(0.2, state.source.duration || 1),
+          outputFormat: 'wav',
+          speed: 1,
+          preservePitch: true,
+          pitchSemitones: 0,
+          voiceThickness: 0,
+          audioPreset: 'none',
+          normalizeAudio: false,
+          reverseAudio: true,
+          volume: 100,
+          fadeIn: 0,
+          fadeOut: 0,
+          mp3Bitrate: 192
+        });
+        state.reversed.file = new File([res.blob], 'reversed-source.wav', { type: 'audio/wav' });
+        state.reversed.url = res.previewUrl;
+        return res.previewUrl;
+      } catch (_) {
+        return null;
+      }
+    } finally {
+      state.reversed.building = false;
+      if (decCtx && typeof decCtx.close === 'function') {
+        decCtx.close().catch(() => {});
+      }
+    }
+    return null;
+  }
+
   async function handleLocalFileUpload(file, metaOverrides) {
     if (!file) return;
     state.acquiring = true;
@@ -1368,8 +1437,9 @@
       const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
       const exportPrefix = SSKPlatform.requireValue(cfg, 'exportFilePrefix');
 
+      const usePreReversed = Boolean(!isVideoExport && state.edit.reverseAudio && state.reversed.file);
       const res = await SSKBrowserFFmpeg.transcode(wasmCfg, {
-        sourceFile: state.source.sourceFile,
+        sourceFile: usePreReversed ? state.reversed.file : state.source.sourceFile,
         hasVideo: state.source.hasVideo,
         hasAudio: state.source.hasAudio,
         sourceWidth: state.source.width,
@@ -1404,12 +1474,11 @@
         crf: Number(tierDef.crf),
         speed: Number(state.edit.speed),
         preservePitch: Boolean(state.edit.preservePitch),
-        voiceProfile: state.edit.voiceProfile,
         pitchSemitones: Number(state.edit.pitchSemitones),
         voiceThickness: Number(state.edit.voiceThickness),
         audioPreset: state.edit.audioPreset,
         normalizeAudio: Boolean(state.edit.normalizeAudio),
-        reverseAudio: Boolean(state.edit.reverseAudio),
+        reverseAudio: usePreReversed ? false : Boolean(state.edit.reverseAudio),
         gifFps: Number(state.edit.gifFps),
         gifWidth: Number(state.edit.gifWidth),
         mute: Boolean(state.edit.mute),
@@ -1460,8 +1529,9 @@
     try {
       const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
       const exportPrefix = SSKPlatform.requireValue(cfg, 'exportFilePrefix');
+      const usePreRev = Boolean(state.edit.reverseAudio && state.reversed.file);
       const res = await SSKBrowserFFmpeg.transcode(wasmCfg, {
-        sourceFile: state.source.sourceFile,
+        sourceFile: usePreRev ? state.reversed.file : state.source.sourceFile,
         hasVideo: false,
         hasAudio: true,
         sourceWidth: 0,
@@ -1472,12 +1542,11 @@
         outputFormat: 'wav',
         speed: Number(state.edit.speed),
         preservePitch: Boolean(state.edit.preservePitch),
-        voiceProfile: state.edit.voiceProfile,
         pitchSemitones: Number(state.edit.pitchSemitones),
         voiceThickness: Number(state.edit.voiceThickness),
         audioPreset: state.edit.audioPreset,
         normalizeAudio: Boolean(state.edit.normalizeAudio),
-        reverseAudio: false,
+        reverseAudio: usePreRev ? false : Boolean(state.edit.reverseAudio),
         volume: Number(state.edit.volume),
         fadeIn: 0,
         fadeOut: 0,
@@ -1814,18 +1883,8 @@
 
     const pitchRangeCfg = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange');
     const thickRangeCfg = SSKPlatform.requireValue(cfg, 'thicknessRange');
-    const voiceProfilePillsHtml = cfg.voiceProfiles.map(vp => `
-      <button type="button" class="ms-pill ${state.edit.voiceProfile === vp.id ? 'active' : ''}" data-voice-profile="${vp.id}">
-        ${SSKPlatform.localize(vp.label)}
-      </button>
-    `).join('');
 
     const voiceChangerBodyHtml = `
-      <div class="ms-field" style="margin-bottom:12px">
-        <label>${tr('lblVoiceProfile')}</label>
-        <div class="ms-pill-grid">${voiceProfilePillsHtml}</div>
-      </div>
-
       <div class="ms-grid-2" style="margin-bottom:10px">
         <div class="ms-field">
           <div class="ms-range-head">
@@ -1927,9 +1986,11 @@
             <div class="ms-stage-outer">
               ${isAudio ? `
                 <div class="ms-audio-stage">
-                  ${src.hasVideo
-                    ? `<video id="msAudioEl" src="${src.streamUrl}" class="hidden" playsinline></video>`
-                    : `<audio id="msAudioEl" src="${src.streamUrl}" class="hidden"></audio>`}
+                  ${(state.edit.reverseAudio && state.reversed.url)
+                    ? `<audio id="msAudioEl" src="${state.reversed.url}" class="hidden"></audio>`
+                    : (src.hasVideo
+                        ? `<video id="msAudioEl" src="${src.streamUrl}" class="hidden" playsinline></video>`
+                        : `<audio id="msAudioEl" src="${src.streamUrl}" class="hidden"></audio>`)}
                   <div class="ms-audio-stage-head">
                     <span class="ms-audio-stage-title">${UI_ICONS.waveform}<span>${tr('audioSourceTitle')}</span></span>
                     <span class="ssk-code-pill" id="msWaveStatus" dir="ltr">${state.waveform.loading ? tr('waveDecodingStatus') : state.edit.speed.toFixed(2) + 'x'}</span>
@@ -3246,22 +3307,8 @@
       if (thVal) thVal.textContent = formatThicknessReadout(state.edit.voiceThickness);
       if (pRange) pRange.value = String(state.edit.pitchSemitones);
       if (pVal) pVal.textContent = formatPitchReadout(state.edit.pitchSemitones);
-      mount.querySelectorAll('[data-voice-profile]').forEach(b => {
-        b.classList.toggle('active', b.dataset.voiceProfile === state.edit.voiceProfile);
-      });
       applyLiveMediaPlaybackSettings(mediaEl);
     };
-
-    mount.querySelectorAll('[data-voice-profile]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const prof = cfg.voiceProfiles.find(p => p.id === btn.dataset.voiceProfile);
-        if (!prof) return;
-        state.edit.voiceProfile = prof.id;
-        state.edit.pitchSemitones = Number(prof.pitch) || 0;
-        state.edit.voiceThickness = Number(prof.thickness) || 0;
-        syncVoiceSlidersDom();
-      });
-    });
 
     const thicknessRange = document.getElementById('msThicknessRange');
     if (thicknessRange) {
@@ -3282,7 +3329,6 @@
     const resetVoiceBtn = document.getElementById('msResetVoiceBtn');
     if (resetVoiceBtn) {
       resetVoiceBtn.addEventListener('click', () => {
-        state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
         state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
         state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
         if (state.voicePreview.url) {
@@ -3317,8 +3363,26 @@
 
     const reverseChk = document.getElementById('msReverseChk');
     if (reverseChk) {
-      reverseChk.addEventListener('change', () => {
-        state.edit.reverseAudio = reverseChk.checked;
+      reverseChk.addEventListener('change', async () => {
+        const wantReverse = reverseChk.checked;
+        state.edit.reverseAudio = wantReverse;
+        if (mediaEl && !mediaEl.paused) {
+          mediaEl.pause();
+        }
+        if (wantReverse) {
+          reverseChk.disabled = true;
+          const revUrl = await ensureReversedAudioReady();
+          reverseChk.disabled = false;
+          if (mediaEl && revUrl) {
+            mediaEl.src = revUrl;
+            mediaEl.load();
+          }
+        } else if (mediaEl && state.source) {
+          mediaEl.src = state.source.streamUrl;
+          mediaEl.load();
+        }
+        state.playback.currentTime = state.edit.trimStart;
+        updateTimelineDom();
       });
     }
 
