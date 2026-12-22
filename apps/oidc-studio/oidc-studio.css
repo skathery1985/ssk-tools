@@ -2,11 +2,23 @@
    APP-04: OIDC & OAuth 2.1 Studio — Blueprint Mono Stylesheet
    ========================================================================== */
 
-/* ---------- 4-Workspace Directory Cards (Hero & Tool Header inherited from shared/styles/blueprint.css) ---------- */
+/* ---------- Workspace Directory Cards (Hero & Tool Header inherited from shared/styles/blueprint.css) ---------- */
 .oidc-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.oidc-cards-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .oidc-cards-grid-3 {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {
@@ -143,6 +155,62 @@
   box-shadow: var(--sh);
   padding: 18px;
   margin-bottom: 16px;
+}
+
+.oidc-collapse-card {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  margin-top: 16px;
+  overflow: hidden;
+}
+
+.oidc-collapse-card > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  user-select: none;
+}
+
+.oidc-collapse-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oidc-collapse-card > summary::after {
+  content: '+';
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--pri);
+  flex-shrink: 0;
+}
+
+.oidc-collapse-card[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.oidc-collapse-card[open] > summary::after {
+  content: '−';
+}
+
+.oidc-collapse-body {
+  padding: 16px 18px;
+}
+
+.oidc-sha-sub {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
 }
 
 .oidc-card-head {

@@ -7,13 +7,15 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from server.config import settings
 from server.logger import logger
 
 router = APIRouter(prefix="/api/oidc", tags=["oidc"])
+virtual_idp_router = APIRouter(prefix="/virtual-idp", include_in_schema=False)
 
 
 class DiscoveryRequest(BaseModel):
@@ -172,3 +174,32 @@ async def proxy_userinfo(payload: UserInfoProxyRequest) -> dict[str, Any]:
         raise HTTPException(status_code=502, detail=f"UserInfo request failed: {exc}") from exc
 
     return data
+
+
+@virtual_idp_router.get("/authorize")
+async def virtual_idp_authorize_redirect(request: Request) -> RedirectResponse:
+    """Redirect browser visits to the simulated /virtual-idp/authorize URL back to OIDC Studio."""
+    logger.info(
+        "Virtual IdP /authorize visited directly; redirecting to OIDC Studio",
+        extra={"context": {"query": str(request.url.query)[:200]}},
+    )
+    return RedirectResponse(url="/apps/oidc-studio/index.html#flow", status_code=302)
+
+
+@virtual_idp_router.get("/.well-known/openid-configuration")
+async def virtual_idp_discovery(request: Request) -> dict[str, Any]:
+    """Expose RFC 8414 discovery metadata for the built-in Public PKCE Virtual IdP."""
+    base = f"{str(request.base_url).rstrip('/')}/virtual-idp"
+    return {
+        "issuer": base,
+        "authorization_endpoint": f"{base}/authorize",
+        "token_endpoint": f"{base}/token",
+        "userinfo_endpoint": f"{base}/userinfo",
+        "jwks_uri": f"{base}/.well-known/jwks.json",
+        "response_types_supported": ["code"],
+        "grant_types_supported": ["authorization_code", "refresh_token"],
+        "code_challenge_methods_supported": ["S256"],
+        "token_endpoint_auth_methods_supported": ["none"],
+        "id_token_signing_alg_values_supported": ["RS256"],
+        "scopes_supported": ["openid", "profile", "email", "offline_access"],
+    }

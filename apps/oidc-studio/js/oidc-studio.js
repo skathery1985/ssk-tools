@@ -1,10 +1,9 @@
 /* ==========================================================================
    SSK Labs — APP-04: Public OIDC PKCE & Identity Studio Controller
-   4 Workspaces:
-     1. Live Public PKCE Flow (/authorize · /token · /userinfo · Refresh Token)
+   3 Workspaces:
+     1. Live Public PKCE Flow & Discovery (/authorize · /token · /userinfo · Refresh · S256 · JWKS)
      2. 14 Certified Public PKCE SDK Blueprints (Zero client_secret)
-     3. PKCE S256 Calculator, Discovery Inspector & Security Matrix
-     4. Saudi National ID & Iqama Validator + Generator + 15 Languages
+     3. Saudi National ID & Iqama Validator + Generator + 15 Languages
    Zero hardcoded strings · Zero silent fallbacks
    ========================================================================== */
 
@@ -24,7 +23,6 @@
   const MODULE_ICONS = {
     flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
     sdks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
-    tools: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
     saudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>',
     sdk_mobile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
     sdk_spa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="9" y1="6.5" x2="9.01" y2="6.5"/></svg>',
@@ -58,6 +56,8 @@
     selectedPersonaSub: '',
 
     verifier: '',
+    verifierShaHex: '',
+    verifierValid: true,
     challenge: '',
     oauthState: '',
     nonce: '',
@@ -70,22 +70,18 @@
     rotationCount: 0,
     lastProtocolError: '',
     activeTokenTab: 'claims',
+    discoveryDrawerOpen: false,
+    matrixDrawerOpen: false,
+    inspectorIssuerInput: '',
+    inspectorResult: null,
+    inspectorError: '',
 
     // Workspace 2: SDK Blueprints State
     sdkCategory: null,
     selectedSdkId: null,
     selectedCodeTab: null,
 
-    // Workspace 3: PKCE & Discovery Tools State
-    calcVerifier: '',
-    calcShaHex: '',
-    calcChallenge: '',
-    calcValid: false,
-    inspectorIssuerInput: '',
-    inspectorResult: null,
-    inspectorError: '',
-
-    // Workspace 4: Saudi ID & Iqama Validator State
+    // Workspace 3: Saudi ID & Iqama Validator State
     saidSubTab: null,
     saidSingleInput: '',
     saidBatchInput: '',
@@ -292,11 +288,23 @@
     return `${endpoint}?${params.toString()}`;
   }
 
+  async function syncVerifier(verifierValue) {
+    state.verifier = verifierValue;
+    state.verifierValid = window.OIDCCrypto.isValidVerifier(verifierValue);
+    if (!verifierValue) {
+      state.verifierShaHex = '';
+      state.challenge = '';
+      return;
+    }
+    const details = await window.OIDCCrypto.computeS256Details(verifierValue);
+    state.verifierShaHex = details.sha256Hex;
+    state.challenge = details.challenge;
+  }
+
   async function regeneratePkce() {
     const defaults = req(state.cfg, 'defaults');
-    state.verifier = window.OIDCCrypto.randomUrlSafe(req(defaults, 'verifierByteLength'));
-    const details = await window.OIDCCrypto.computeS256Details(state.verifier);
-    state.challenge = details.challenge;
+    const freshVerifier = window.OIDCCrypto.randomUrlSafe(req(defaults, 'verifierByteLength'));
+    await syncVerifier(freshVerifier);
     state.oauthState = window.OIDCCrypto.randomUrlSafe(req(defaults, 'stateByteLength'));
     state.nonce = window.OIDCCrypto.randomUrlSafe(req(defaults, 'nonceByteLength'));
     state.authCode = '';
@@ -311,19 +319,6 @@
     state.previousRefreshToken = '';
     state.rotationCount = 0;
     state.lastProtocolError = '';
-  }
-
-  async function updateCalculator(verifierValue) {
-    state.calcVerifier = verifierValue;
-    state.calcValid = window.OIDCCrypto.isValidVerifier(verifierValue);
-    if (!verifierValue) {
-      state.calcShaHex = '';
-      state.calcChallenge = '';
-      return;
-    }
-    const details = await window.OIDCCrypto.computeS256Details(verifierValue);
-    state.calcShaHex = details.sha256Hex;
-    state.calcChallenge = details.challenge;
   }
 
   function applyStaticTranslations() {
@@ -404,7 +399,8 @@
       closeModuleView(false);
       return;
     }
-    openModuleView(rawHash, false);
+    const targetMod = rawHash === 'tools' ? 'flow' : rawHash;
+    openModuleView(targetMod, false);
   }
 
   /* ========================================================================
@@ -529,18 +525,21 @@
 
           <div class="oidc-kv-box" style="margin-bottom:10px;">
             <div class="oidc-kv-head">
-              <span>${esc(t('verifierLabel'))}</span>
-              <span class="ssk-code-pill" dir="ltr">${state.verifier.length} ${esc(t('charsUnit'))}</span>
+              <label for="oidcVerifierIn">${esc(t('verifierLabel'))}</label>
+              <span class="oidc-status-pill ${state.verifierValid ? 'ok' : 'err'}" id="oidcVerifierBadge" dir="ltr">
+                ${state.verifier.length} ${esc(t('charsUnit'))} · ${esc(state.verifierValid ? t('calcValid') : t('calcInvalid'))}
+              </span>
             </div>
-            <div class="oidc-mono-val" dir="ltr">${esc(state.verifier)}</div>
+            <input id="oidcVerifierIn" type="text" class="oidc-mono-input" dir="ltr" value="${esc(state.verifier)}" />
           </div>
 
           <div class="oidc-kv-box" style="margin-bottom:10px;">
             <div class="oidc-kv-head">
               <span>${esc(t('challengeLabel'))}</span>
-              <span class="ssk-code-pill" dir="ltr">SHA-256 → Base64URL</span>
+              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-challenge">${esc(t('copyBtn'))}</button>
             </div>
-            <div class="oidc-mono-val" dir="ltr">${esc(state.challenge)}</div>
+            <div class="oidc-mono-val" id="oidcChallengeOut" dir="ltr">${esc(state.challenge)}</div>
+            <div class="oidc-sha-sub" id="oidcShaHexOut" dir="ltr">${esc(t('sha256HexShort'))}: ${esc(state.verifierShaHex)}</div>
           </div>
 
           <div class="oidc-grid-2" style="margin-bottom:10px; gap:8px;">
@@ -557,7 +556,10 @@
           <div class="oidc-kv-box">
             <div class="oidc-kv-head">
               <span>${esc(t('authUrlLabel'))}</span>
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
+              <div class="oidc-row-actions">
+                ${isVirtual ? `<span class="ssk-code-pill">${esc(t('simulatedBadge'))}</span>` : ''}
+                <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
+              </div>
             </div>
             <div class="oidc-mono-val" id="oidcAuthUrlPreview" dir="ltr" style="max-height:74px; overflow-y:auto;">${esc(authUrl)}</div>
           </div>
@@ -740,6 +742,129 @@
           `}
         </section>
       </div>
+
+      ${renderDiscoveryAndMatrixDrawers()}
+    `;
+
+    const verifierIn = document.getElementById('oidcVerifierIn');
+    if (verifierIn) {
+      verifierIn.addEventListener('input', async () => {
+        await syncVerifier(verifierIn.value.trim());
+        const badge = document.getElementById('oidcVerifierBadge');
+        const chOut = document.getElementById('oidcChallengeOut');
+        const hexOut = document.getElementById('oidcShaHexOut');
+        const urlPreview = document.getElementById('oidcAuthUrlPreview');
+        if (badge) {
+          badge.className = `oidc-status-pill ${state.verifierValid ? 'ok' : 'err'}`;
+          badge.textContent = `${state.verifier.length} ${t('charsUnit')} · ${state.verifierValid ? t('calcValid') : t('calcInvalid')}`;
+        }
+        if (chOut) chOut.textContent = state.challenge;
+        if (hexOut) hexOut.textContent = `${t('sha256HexShort')}: ${state.verifierShaHex}`;
+        if (urlPreview) urlPreview.textContent = buildAuthUrl();
+      });
+    }
+
+    const discDrawer = document.getElementById('oidcDiscDrawer');
+    if (discDrawer) {
+      discDrawer.addEventListener('toggle', () => {
+        state.discoveryDrawerOpen = discDrawer.open;
+      });
+    }
+
+    const matrixDrawer = document.getElementById('oidcMatrixDrawer');
+    if (matrixDrawer) {
+      matrixDrawer.addEventListener('toggle', () => {
+        state.matrixDrawerOpen = matrixDrawer.open;
+      });
+    }
+  }
+
+  function renderDiscoveryAndMatrixDrawers() {
+    const matrix = req(state.cfg, 'securityMatrix');
+    const disc = state.inspectorResult;
+
+    let discBody = '';
+    if (state.inspectorError) {
+      discBody = `<div class="oidc-error-box"><code>${esc(state.inspectorError)}</code></div>`;
+    } else if (disc) {
+      const cfgDoc = disc.configuration || {};
+      const methods = Array.isArray(cfgDoc.code_challenge_methods_supported) ? cfgDoc.code_challenge_methods_supported : [];
+      const hasS256 = methods.includes('S256');
+      const keys = disc.jwks && Array.isArray(disc.jwks.keys) ? disc.jwks.keys : [];
+
+      discBody = `
+        <div style="margin-top:12px;">
+          <div class="oidc-row-actions" style="margin-bottom:10px;">
+            <span class="oidc-status-pill ${hasS256 ? 'ok' : 'warn'}">${esc(hasS256 ? t('discS256Supported') : t('discS256Missing'))}</span>
+            <span class="oidc-status-pill">${esc(t('discJwksKeysLabel'))} ${keys.length}</span>
+          </div>
+          <div class="oidc-kv-box" style="margin-bottom:10px;">
+            <div class="oidc-kv-head"><span>${esc(t('discEndpointsTitle'))}</span></div>
+            <div class="oidc-mono-val" dir="ltr">issuer: ${esc(cfgDoc.issuer || '—')}\nauthorize: ${esc(cfgDoc.authorization_endpoint || '—')}\ntoken: ${esc(cfgDoc.token_endpoint || '—')}\nuserinfo: ${esc(cfgDoc.userinfo_endpoint || '—')}\njwks_uri: ${esc(cfgDoc.jwks_uri || '—')}</div>
+          </div>
+          <details style="margin-bottom:8px;">
+            <summary style="cursor:pointer; font-weight:800; font-size:12.5px;">${esc(t('discRawConfigLabel'))}</summary>
+            <pre class="oidc-pre" style="margin-top:8px; max-height:220px;" dir="ltr"><code>${esc(JSON.stringify(cfgDoc, null, 2))}</code></pre>
+          </details>
+          ${disc.jwks ? `
+            <details>
+              <summary style="cursor:pointer; font-weight:800; font-size:12.5px;">${esc(t('discRawJwksLabel'))}</summary>
+              <pre class="oidc-pre" style="margin-top:8px; max-height:220px;" dir="ltr"><code>${esc(JSON.stringify(disc.jwks, null, 2))}</code></pre>
+            </details>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    return `
+      <!-- COLLAPSIBLE OIDC DISCOVERY & JWKS INSPECTOR -->
+      <details class="oidc-collapse-card" id="oidcDiscDrawer" ${state.discoveryDrawerOpen ? 'open' : ''}>
+        <summary>${esc(t('discTitle'))}</summary>
+        <div class="oidc-collapse-body">
+          <div class="oidc-card-head" style="padding-top:0;">
+            <p class="oidc-sub" style="margin:0;">${esc(t('discSub'))}</p>
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="inspect-virtual">${esc(t('discUseVirtualBtn'))}</button>
+          </div>
+          <div class="oidc-input-action-row">
+            <input id="oidcDiscInput" type="url" class="oidc-mono-input" dir="ltr" data-bind="inspectorIssuerInput" placeholder="${esc(t('issuerPlaceholder'))}" value="${esc(state.inspectorIssuerInput)}" />
+            <button type="button" class="ssk-btn ssk-btn-pri" data-act="inspect-issuer" style="white-space:nowrap;">${esc(t('discFetchBtn'))}</button>
+          </div>
+          ${discBody}
+        </div>
+      </details>
+
+      <!-- COLLAPSIBLE PUBLIC OAUTH 2.1 SECURITY & TOKEN STORAGE MATRIX -->
+      <details class="oidc-collapse-card" id="oidcMatrixDrawer" ${state.matrixDrawerOpen ? 'open' : ''}>
+        <summary>${esc(t('matrixTitle'))}</summary>
+        <div class="oidc-collapse-body">
+          <div class="oidc-table-wrap">
+            <table class="oidc-table">
+              <thead>
+                <tr>
+                  <th>${esc(t('colPlatform'))}</th>
+                  <th>${esc(t('colClientType'))}</th>
+                  <th>${esc(t('colStorage'))}</th>
+                  <th>${esc(t('colXss'))}</th>
+                  <th>${esc(t('colCsrf'))}</th>
+                  <th>${esc(t('colPattern'))}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${matrix.map((row) => `
+                  <tr>
+                    <td><strong>${esc(loc(row.platform))}</strong></td>
+                    <td><span class="ssk-code-pill" dir="ltr">${esc(row.clientType)}</span></td>
+                    <td><code dir="ltr" style="font-family:var(--font-mono); font-size:12px;">${esc(row.storage)}</code></td>
+                    <td>${esc(loc(row.xssRisk))}</td>
+                    <td>${esc(loc(row.csrfRisk))}</td>
+                    <td>${esc(loc(row.pattern))}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     `;
   }
 
@@ -933,153 +1058,7 @@
   }
 
   /* ========================================================================
-     WORKSPACE 3: PKCE CALCULATOR, DISCOVERY INSPECTOR & SECURITY MATRIX
-     ======================================================================== */
-  function renderToolsWorkspace(host) {
-    const matrix = req(state.cfg, 'securityMatrix');
-    const disc = state.inspectorResult;
-
-    let discBody = '';
-    if (state.inspectorError) {
-      discBody = `<div class="oidc-error-box"><code>${esc(state.inspectorError)}</code></div>`;
-    } else if (disc) {
-      const cfgDoc = disc.configuration || {};
-      const methods = Array.isArray(cfgDoc.code_challenge_methods_supported) ? cfgDoc.code_challenge_methods_supported : [];
-      const hasS256 = methods.includes('S256');
-      const keys = disc.jwks && Array.isArray(disc.jwks.keys) ? disc.jwks.keys : [];
-
-      discBody = `
-        <div style="margin-top:12px;">
-          <div class="oidc-row-actions" style="margin-bottom:10px;">
-            <span class="oidc-status-pill ${hasS256 ? 'ok' : 'warn'}">${esc(hasS256 ? t('discS256Supported') : t('discS256Missing'))}</span>
-            <span class="oidc-status-pill">${esc(t('discJwksKeysLabel'))} ${keys.length}</span>
-          </div>
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
-            <div class="oidc-kv-head"><span>${esc(t('discEndpointsTitle'))}</span></div>
-            <div class="oidc-mono-val" dir="ltr">issuer: ${esc(cfgDoc.issuer || '—')}\nauthorize: ${esc(cfgDoc.authorization_endpoint || '—')}\ntoken: ${esc(cfgDoc.token_endpoint || '—')}\nuserinfo: ${esc(cfgDoc.userinfo_endpoint || '—')}\njwks_uri: ${esc(cfgDoc.jwks_uri || '—')}</div>
-          </div>
-          <details style="margin-bottom:8px;">
-            <summary style="cursor:pointer; font-weight:800; font-size:12.5px;">${esc(t('discRawConfigLabel'))}</summary>
-            <pre class="oidc-pre" style="margin-top:8px; max-height:220px;" dir="ltr"><code>${esc(JSON.stringify(cfgDoc, null, 2))}</code></pre>
-          </details>
-          ${disc.jwks ? `
-            <details>
-              <summary style="cursor:pointer; font-weight:800; font-size:12.5px;">${esc(t('discRawJwksLabel'))}</summary>
-              <pre class="oidc-pre" style="margin-top:8px; max-height:220px;" dir="ltr"><code>${esc(JSON.stringify(disc.jwks, null, 2))}</code></pre>
-            </details>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    host.innerHTML = `
-      <div class="oidc-grid-2">
-        <!-- RFC 7636 PKCE CALCULATOR -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <h3>${esc(t('calcTitle'))}</h3>
-              <p class="oidc-sub">${esc(t('calcSub'))}</p>
-            </div>
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="calc-random">${esc(t('calcGenerateBtn'))}</button>
-          </div>
-
-          <div class="oidc-field" style="margin-bottom:12px;">
-            <label class="oidc-label" for="oidcCalcIn">
-              <span>${esc(t('calcInputLabel'))}</span>
-              <span class="oidc-status-pill ${state.calcValid ? 'ok' : 'err'}" id="oidcCalcBadge">
-                ${state.calcVerifier.length} ${esc(t('charsUnit'))} · ${esc(state.calcValid ? t('calcValid') : t('calcInvalid'))}
-              </span>
-            </label>
-            <textarea id="oidcCalcIn" rows="2" class="oidc-mono-input" dir="ltr">${esc(state.calcVerifier)}</textarea>
-          </div>
-
-          <div class="oidc-kv-box" style="margin-bottom:10px;">
-            <div class="oidc-kv-head"><span>${esc(t('calcShaHexLabel'))}</span></div>
-            <div class="oidc-mono-val" id="oidcCalcHexOut" dir="ltr">${esc(state.calcShaHex)}</div>
-          </div>
-
-          <div class="oidc-kv-box">
-            <div class="oidc-kv-head">
-              <span>${esc(t('calcChallengeLabel'))}</span>
-              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-calc-challenge">${esc(t('copyBtn'))}</button>
-            </div>
-            <div class="oidc-mono-val" id="oidcCalcChallengeOut" dir="ltr">${esc(state.calcChallenge)}</div>
-          </div>
-        </section>
-
-        <!-- OIDC DISCOVERY & JWKS INSPECTOR -->
-        <section class="oidc-card" style="margin-bottom:0;">
-          <div class="oidc-card-head">
-            <div>
-              <h3>${esc(t('discTitle'))}</h3>
-              <p class="oidc-sub">${esc(t('discSub'))}</p>
-            </div>
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="inspect-virtual">${esc(t('discUseVirtualBtn'))}</button>
-          </div>
-
-          <div class="oidc-input-action-row">
-            <input id="oidcDiscInput" type="url" class="oidc-mono-input" dir="ltr" data-bind="inspectorIssuerInput" placeholder="${esc(t('issuerPlaceholder'))}" value="${esc(state.inspectorIssuerInput)}" />
-            <button type="button" class="ssk-btn ssk-btn-pri" data-act="inspect-issuer" style="white-space:nowrap;">${esc(t('discFetchBtn'))}</button>
-          </div>
-
-          ${discBody}
-        </section>
-      </div>
-
-      <!-- PUBLIC OAUTH 2.1 PKCE SECURITY & TOKEN STORAGE MATRIX -->
-      <section class="oidc-card" style="margin-top:16px;">
-        <div class="oidc-card-head">
-          <h3>${esc(t('matrixTitle'))}</h3>
-        </div>
-        <div class="oidc-table-wrap">
-          <table class="oidc-table">
-            <thead>
-              <tr>
-                <th>${esc(t('colPlatform'))}</th>
-                <th>${esc(t('colClientType'))}</th>
-                <th>${esc(t('colStorage'))}</th>
-                <th>${esc(t('colXss'))}</th>
-                <th>${esc(t('colCsrf'))}</th>
-                <th>${esc(t('colPattern'))}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${matrix.map((row) => `
-                <tr>
-                  <td><strong>${esc(loc(row.platform))}</strong></td>
-                  <td><span class="ssk-code-pill" dir="ltr">${esc(row.clientType)}</span></td>
-                  <td><code dir="ltr" style="font-family:var(--font-mono); font-size:12px;">${esc(row.storage)}</code></td>
-                  <td>${esc(loc(row.xssRisk))}</td>
-                  <td>${esc(loc(row.csrfRisk))}</td>
-                  <td>${esc(loc(row.pattern))}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    `;
-
-    const calcIn = document.getElementById('oidcCalcIn');
-    if (calcIn) {
-      calcIn.addEventListener('input', async () => {
-        await updateCalculator(calcIn.value.trim());
-        const badge = document.getElementById('oidcCalcBadge');
-        const hexOut = document.getElementById('oidcCalcHexOut');
-        const chOut = document.getElementById('oidcCalcChallengeOut');
-        if (badge) {
-          badge.className = `oidc-status-pill ${state.calcValid ? 'ok' : 'err'}`;
-          badge.textContent = `${state.calcVerifier.length} ${t('charsUnit')} · ${state.calcValid ? t('calcValid') : t('calcInvalid')}`;
-        }
-        if (hexOut) hexOut.textContent = state.calcShaHex;
-        if (chOut) chOut.textContent = state.calcChallenge;
-      });
-    }
-  }
-
-  /* ========================================================================
-     WORKSPACE 4: SAUDI NATIONAL ID & IQAMA VALIDATOR + 15 LANGUAGES
+     WORKSPACE 3: SAUDI NATIONAL ID & IQAMA VALIDATOR + 15 LANGUAGES
      ======================================================================== */
   function renderSaudiIdSingleView() {
     const val = state.saidSingleInput;
@@ -1373,8 +1352,6 @@
     if (!host || !state.activeMode) return;
     if (state.activeMode === 'sdks') {
       renderSdksWorkspace(host);
-    } else if (state.activeMode === 'tools') {
-      renderToolsWorkspace(host);
     } else if (state.activeMode === 'saudi-id') {
       renderSaudiIdWorkspace(host);
     } else if (state.activeMode === 'flow') {
@@ -1697,6 +1674,9 @@
             const disc = await fetchExternalDiscovery(iss);
             if (disc) {
               state.externalDiscovery = disc.configuration;
+              state.inspectorIssuerInput = iss;
+              state.inspectorResult = disc;
+              state.inspectorError = '';
             }
           } catch (_) {}
         }
@@ -1709,6 +1689,8 @@
       } else if (act === 'regen-pkce') {
         await regeneratePkce();
         renderActiveWorkspace();
+      } else if (act === 'copy-challenge') {
+        await copyText(state.challenge);
       } else if (act === 'copy-auth-url') {
         await copyText(buildAuthUrl());
       } else if (act === 'copy-code') {
@@ -1724,6 +1706,9 @@
           const disc = await fetchExternalDiscovery(state.externalIssuer);
           if (disc) {
             state.externalDiscovery = disc.configuration;
+            state.inspectorIssuerInput = state.externalIssuer.trim();
+            state.inspectorResult = disc;
+            state.inspectorError = '';
             window.SSKPlatform.toast(t('discoverOk'));
           }
         } catch (err) {
@@ -1775,13 +1760,8 @@
       } else if (act === 'copy-sdk-code') {
         const sdk = state.sdks.find((s) => s.id === state.selectedSdkId);
         if (sdk) await copyText(interpolateSnippet(req(sdk, `code.${state.selectedCodeTab}`)));
-      } else if (act === 'calc-random') {
-        const rnd = window.OIDCCrypto.randomUrlSafe(req(state.cfg, 'defaults.verifierByteLength'));
-        await updateCalculator(rnd);
-        renderActiveWorkspace();
-      } else if (act === 'copy-calc-challenge') {
-        await copyText(state.calcChallenge);
       } else if (act === 'inspect-virtual') {
+        state.discoveryDrawerOpen = true;
         state.inspectorError = '';
         state.inspectorIssuerInput = state.virtualIssuer;
         state.inspectorResult = {
@@ -1790,6 +1770,7 @@
         };
         renderActiveWorkspace();
       } else if (act === 'inspect-issuer') {
+        state.discoveryDrawerOpen = true;
         state.inspectorError = '';
         const target = state.inspectorIssuerInput.trim();
         if (!target || target === state.virtualIssuer) {
@@ -1936,7 +1917,6 @@
       renderCardsGrid();
 
       await regeneratePkce();
-      await updateCalculator(state.verifier);
       syncRouteFromHash();
 
       // Generate RSA-2048 keypair asynchronously without blocking first paint
@@ -1946,7 +1926,7 @@
           configuration: state.virtualOp.getDiscovery(),
           jwks: state.virtualOp.getJwks()
         };
-        if (state.activeMode === 'flow' || state.activeMode === 'tools') {
+        if (state.activeMode === 'flow') {
           renderActiveWorkspace();
         }
       });

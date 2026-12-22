@@ -26,16 +26,16 @@
       "code": "MOD-01",
       "icon": "flow",
       "title": {
-        "ar": "تدفق PKCE المباشر",
-        "en": "Live PKCE Flow"
+        "ar": "تدفق PKCE وفاحص Discovery",
+        "en": "Live PKCE Flow & Discovery"
       },
       "desc": {
-        "ar": "اختبار خطوات /authorize و /token و /userinfo وتدوير Refresh Token.",
-        "en": "Test /authorize, /token, /userinfo, and Refresh Token rotation step by step."
+        "ar": "اختبار /authorize و /token و /userinfo وتدوير Refresh Token مع حاسبة S256 وفاحص Discovery/JWKS.",
+        "en": "Test /authorize, /token, /userinfo, and Refresh Token rotation with live S256 & Discovery/JWKS."
       },
       "meta": {
-        "ar": "مزود مدمج أو خارجي",
-        "en": "Built-in or External IdP"
+        "ar": "PKCE · Discovery · JWKS",
+        "en": "PKCE · Discovery · JWKS"
       }
     },
     {
@@ -56,25 +56,8 @@
       }
     },
     {
-      "id": "tools",
-      "code": "MOD-03",
-      "icon": "tools",
-      "title": {
-        "ar": "أدوات PKCE و Discovery",
-        "en": "PKCE & Discovery Tools"
-      },
-      "desc": {
-        "ar": "حاسبة PKCE S256 وفاحص إعدادات المزود ومفاتيح JWKS.",
-        "en": "PKCE S256 calculator, Discovery & JWKS inspector, and storage matrix."
-      },
-      "meta": {
-        "ar": "S256 · Discovery · JWKS",
-        "en": "S256 · Discovery · JWKS"
-      }
-    },
-    {
       "id": "saudi-id",
-      "code": "MOD-04",
+      "code": "MOD-03",
       "icon": "saudi",
       "title": {
         "ar": "فاحص الهوية السعودية",
@@ -358,14 +341,16 @@
 
       "step1Badge": "01",
       "step1Title": "توليد PKCE ورابط التفويض",
-      "step1Sub": "توليد code_verifier وبناء رابط /authorize.",
+      "step1Sub": "حرّر أو ولّد code_verifier لحساب S256 وبناء رابط /authorize فورياً.",
       "regenPkceBtn": "توليد PKCE جديد",
-      "verifierLabel": "Code Verifier (يبقى لدى العميل)",
+      "verifierLabel": "Code Verifier (قابل للتعديل — RFC 7636)",
       "challengeLabel": "Code Challenge (يُرسل علناً — S256)",
+      "sha256HexShort": "SHA-256 (Hex)",
       "charsUnit": "حرف",
       "stateLabel": "State (حماية CSRF)",
       "nonceLabel": "Nonce (حماية Replay)",
-      "authUrlLabel": "رابط طلب التفويض الجاهز (GET /authorize)",
+      "authUrlLabel": "رابط طلب التفويض (GET /authorize)",
+      "simulatedBadge": "محاكاة داخل المتصفح",
       "copyBtn": "نسخ",
       "copiedToast": "تم النسخ إلى الحافظة",
 
@@ -442,17 +427,11 @@
       "installLabel": "أمر التثبيت",
       "docsLinkLabel": "المستودع الرسمي",
 
-      "calcTitle": "حاسبة ومُدقّق RFC 7636 PKCE S256",
-      "calcSub": "أدخل أي نص code_verifier أو ولّد قيمة عشوائية لمعاينة خطوات الاشتقاق القياسية (ASCII ← SHA-256 ← Base64URL).",
-      "calcGenerateBtn": "توليد Verifier عشوائي",
-      "calcInputLabel": "مدخل Code Verifier (الطول القياسي: 43 إلى 128 حرفاً)",
       "calcValid": "متوافق مع RFC 7636",
-      "calcInvalid": "غير متوافق (43–128 حرفاً من A-Z a-z 0-9 - . _ ~)",
-      "calcShaHexLabel": "1. بصمة SHA-256 (Hex)",
-      "calcChallengeLabel": "2. المخرج النهائي Code Challenge (Base64URL بدون =)",
+      "calcInvalid": "غير متوافق (43–128 حرفاً)",
 
       "discTitle": "فاحص OIDC Discovery ومفاتيح التوقيع (JWKS)",
-      "discSub": "افحص وثيقة /.well-known/openid-configuration ومفاتيح التوقيع العامة للمزود الافتراضي المدمج أو لأي مزود خارجي.",
+      "discSub": "افحص وثيقة /.well-known/openid-configuration ومفاتيح JWKS للمزود المدمج أو أي مزود خارجي.",
       "discUseVirtualBtn": "فحص المزود الافتراضي المدمج",
       "discFetchBtn": "فحص المزود",
       "discEndpointsTitle": "نقاط النهاية المكتشفة",
@@ -555,14 +534,16 @@
 
       "step1Badge": "01",
       "step1Title": "Generate PKCE & /authorize URL",
-      "step1Sub": "Create code_verifier and build the /authorize request.",
+      "step1Sub": "Edit or generate code_verifier to compute S256 and build /authorize live.",
       "regenPkceBtn": "Regenerate PKCE",
-      "verifierLabel": "Code Verifier (Kept Secret on Client)",
+      "verifierLabel": "Code Verifier (Editable — RFC 7636)",
       "challengeLabel": "Code Challenge (Sent Publicly — S256)",
+      "sha256HexShort": "SHA-256 (Hex)",
       "charsUnit": "chars",
       "stateLabel": "State (CSRF Guard)",
       "nonceLabel": "Nonce (Replay Guard)",
-      "authUrlLabel": "Constructed Authorization Request (GET /authorize)",
+      "authUrlLabel": "Authorization Request (GET /authorize)",
+      "simulatedBadge": "In-Browser Sim",
       "copyBtn": "Copy",
       "copiedToast": "Copied to clipboard",
 
@@ -639,17 +620,11 @@
       "installLabel": "Install Package",
       "docsLinkLabel": "Official Repository",
 
-      "calcTitle": "RFC 7636 PKCE S256 Live Calculator",
-      "calcSub": "Type any code_verifier or generate a random string to inspect ASCII → SHA-256 → Base64URL derivation in real time.",
-      "calcGenerateBtn": "Generate Random Verifier",
-      "calcInputLabel": "Code Verifier Input (RFC 7636: 43–128 chars)",
-      "calcValid": "RFC 7636 Compliant",
-      "calcInvalid": "Invalid (43–128 chars from A-Z a-z 0-9 - . _ ~)",
-      "calcShaHexLabel": "1. SHA-256 Digest (Hex)",
-      "calcChallengeLabel": "2. Derived Code Challenge (Base64URL, unpadded)",
+      "calcValid": "RFC 7636 Valid",
+      "calcInvalid": "Invalid (43–128 chars)",
 
       "discTitle": "OIDC Discovery & JWKS Inspector",
-      "discSub": "Audit /.well-known/openid-configuration endpoints, PKCE S256 support, and public signing keys for the Virtual IdP or any external OIDC issuer.",
+      "discSub": "Inspect /.well-known/openid-configuration endpoints, PKCE S256 support, and JWKS keys.",
       "discUseVirtualBtn": "Inspect Built-in Virtual IdP",
       "discFetchBtn": "Inspect Issuer",
       "discEndpointsTitle": "Discovered Endpoints",
