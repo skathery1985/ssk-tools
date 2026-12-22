@@ -181,6 +181,96 @@
     return out;
   }
 
+  function buildVoiceProfileFilters(profileId) {
+    const out = [];
+    if (profileId === 'female') {
+      out.push(
+        'highpass=f=155',
+        'equalizer=f=420:t=q:w=1.2:g=2.4',
+        'equalizer=f=2900:t=q:w=1.3:g=3.2',
+        'treble=g=1.8:f=6000',
+        'acompressor=threshold=0.14:ratio=2:makeup=1.25'
+      );
+    } else if (profileId === 'soft_female') {
+      out.push(
+        'highpass=f=175',
+        'equalizer=f=460:t=q:w=1.2:g=2.2',
+        'equalizer=f=3200:t=q:w=1.3:g=3.6',
+        'treble=g=2.4:f=6500',
+        'acompressor=threshold=0.14:ratio=2:makeup=1.25'
+      );
+    } else if (profileId === 'male') {
+      out.push(
+        'equalizer=f=135:t=q:w=1.1:g=2.8',
+        'equalizer=f=220:t=q:w=1.2:g=2.4',
+        'equalizer=f=3200:t=q:w=1.2:g=-2.8',
+        'lowpass=f=12500',
+        'acompressor=threshold=0.14:ratio=2.2:makeup=1.3'
+      );
+    } else if (profileId === 'deep_male') {
+      out.push(
+        'equalizer=f=115:t=q:w=1.0:g=3.8',
+        'equalizer=f=195:t=q:w=1.1:g=3.0',
+        'equalizer=f=3400:t=q:w=1.2:g=-3.0',
+        'lowpass=f=11000',
+        'acompressor=threshold=0.12:ratio=2.8:makeup=1.45'
+      );
+    } else if (profileId === 'kid') {
+      out.push(
+        'highpass=f=200',
+        'equalizer=f=3300:t=q:w=1.3:g=2.8'
+      );
+    } else if (profileId === 'monster') {
+      out.push(
+        'lowpass=f=4600',
+        'aecho=0.75:0.78:35:0.24'
+      );
+    } else if (profileId === 'robot') {
+      out.push(
+        'highpass=f=180',
+        'flanger=delay=3:depth=4:regen=45:width=75:speed=0.6',
+        'aecho=0.6:0.65:14|24:0.32|0.22',
+        'tremolo=f=32:d=0.45'
+      );
+    } else if (profileId === 'echo') {
+      out.push('aecho=0.78:0.82:90|180:0.30|0.18');
+    }
+    return out;
+  }
+
+  function buildThicknessFilters(thicknessVal) {
+    const t = Number(thicknessVal) || 0;
+    if (Math.abs(t) < 0.5) return [];
+    const out = [];
+    if (t > 0) {
+      const bassGain = (t * 0.85).toFixed(2);
+      const lowMidGain = (t * 0.55).toFixed(2);
+      const highSoft = (-t * 0.22).toFixed(2);
+      out.push(
+        `bass=g=${bassGain}:f=145`,
+        `equalizer=f=245:t=q:w=1.1:g=${lowMidGain}`,
+        `treble=g=${highSoft}:f=5600`
+      );
+      if (t >= 5) {
+        out.push('chorus=0.72:0.82:23:0.30:0.24:1.4');
+      }
+      out.push('acompressor=threshold=0.14:ratio=2.3:makeup=1.25');
+    } else {
+      const a = Math.abs(t);
+      const hpFreq = Math.round(85 + a * 24);
+      const bassCut = (-a * 0.95).toFixed(2);
+      const lowMidCut = (-a * 0.60).toFixed(2);
+      const crispGain = (a * 0.55).toFixed(2);
+      out.push(
+        `highpass=f=${hpFreq}`,
+        `bass=g=${bassCut}:f=185`,
+        `equalizer=f=285:t=q:w=1.2:g=${lowMidCut}`,
+        `treble=g=${crispGain}:f=3800`
+      );
+    }
+    return out;
+  }
+
   function callWorker(payload, transferList) {
     return new Promise((resolve, reject) => {
       const id = nextMsgId++;
@@ -420,16 +510,30 @@
     if (spec.reverseAudio) {
       audioFilters.push('areverse');
     }
-    if (Math.abs(speed - 1.0) > 0.001) {
-      if (spec.preservePitch === false) {
-        const shiftedRate = Math.max(8000, Math.min(192000, Math.round(44100 * speed)));
-        audioFilters.push('aresample=44100', `asetrate=${shiftedRate}`, 'aresample=44100');
-      } else {
-        audioFilters.push(...buildAtempoChain(speed));
+
+    const semitones = Number(spec.pitchSemitones) || 0;
+    const semitoneFactor = Math.pow(2, semitones / 12);
+    const desiredPitchFactor = (spec.preservePitch === false) ? (speed * semitoneFactor) : semitoneFactor;
+
+    if (Math.abs(desiredPitchFactor - 1.0) > 0.002) {
+      const shiftedRate = Math.max(8000, Math.min(192000, Math.round(44100 * desiredPitchFactor)));
+      const actualPitchFactor = shiftedRate / 44100;
+      audioFilters.push('aresample=44100', `asetrate=${shiftedRate}`, 'aresample=44100');
+      const tempoCompensation = speed / actualPitchFactor;
+      if (Math.abs(tempoCompensation - 1.0) > 0.002) {
+        audioFilters.push(...buildAtempoChain(tempoCompensation));
       }
+    } else if (Math.abs(speed - 1.0) > 0.001) {
+      audioFilters.push(...buildAtempoChain(speed));
     }
+
+    audioFilters.push(...buildVoiceProfileFilters(spec.voiceProfile || 'none'));
+    audioFilters.push(...buildThicknessFilters(spec.voiceThickness || 0));
     audioFilters.push(...buildAudioPresetFilters(spec.audioPreset || 'none', Boolean(spec.normalizeAudio)));
     if (spec.volume !== 100) audioFilters.push(`volume=${(spec.volume / 100).toFixed(2)}`);
+    if (audioFilters.length > 0) {
+      audioFilters.push('alimiter=limit=0.95:level=0');
+    }
     if (spec.fadeIn > 0) {
       const dIn = Math.min(spec.fadeIn, outDuration);
       audioFilters.push(`afade=t=in:st=0:d=${dIn.toFixed(2)}`);

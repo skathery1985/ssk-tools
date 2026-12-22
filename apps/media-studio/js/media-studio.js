@@ -57,6 +57,9 @@
       qualityTierId: null,
       speed: 1,
       preservePitch: true,
+      voiceProfile: null,
+      pitchSemitones: 0,
+      voiceThickness: 0,
       audioPreset: null,
       normalizeAudio: false,
       reverseAudio: false,
@@ -67,6 +70,10 @@
       fadeIn: 0,
       fadeOut: 0,
       mp3Bitrate: null
+    },
+    voicePreview: {
+      running: false,
+      url: null
     },
     chroma: {
       enabled: false,
@@ -180,6 +187,9 @@
     state.edit.qualityTierId = SSKPlatform.requireValue(cfg, 'defaultQualityTier');
     state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
     state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
+    state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
+    state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
+    state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
     state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
     state.edit.normalizeAudio = false;
     state.edit.reverseAudio = false;
@@ -221,6 +231,10 @@
   function revokeActiveResultUrl() {
     if (state.job.result && state.job.result.previewUrl && state.job.result.previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(state.job.result.previewUrl);
+    }
+    if (state.voicePreview.url) {
+      URL.revokeObjectURL(state.voicePreview.url);
+      state.voicePreview.url = null;
     }
   }
 
@@ -384,6 +398,19 @@
     }
   }
 
+  function formatThicknessReadout(val) {
+    const n = Number(val) || 0;
+    if (n > 0) return `+${n} (${tr('thicknessThickTag')})`;
+    if (n < 0) return `${n} (${tr('thicknessThinTag')})`;
+    return `0 (${tr('thicknessNeutralTag')})`;
+  }
+
+  function formatPitchReadout(val) {
+    const n = Number(val) || 0;
+    const sign = n > 0 ? '+' : '';
+    return `${sign}${n.toFixed(1)} ${tr('unitSemitone')}`;
+  }
+
   function applyLiveMediaPlaybackSettings(mediaEl) {
     if (!mediaEl) return;
     mediaEl.playbackRate = Number(state.edit.speed) || 1;
@@ -393,27 +420,56 @@
     if ('webkitPreservesPitch' in mediaEl) mediaEl.webkitPreservesPitch = keepPitch;
 
     const volRatio = Math.max(0, Number(state.edit.volume) / 100);
-    if (mediaEl._sskGainNode) {
-      mediaEl.volume = 1;
-      mediaEl._sskGainNode.gain.value = volRatio;
-      if (liveAudioCtx && liveAudioCtx.state === 'suspended') {
-        liveAudioCtx.resume().catch(() => {});
-      }
-    } else if (volRatio > 1.001) {
+    const thick = Number(state.edit.voiceThickness) || 0;
+    const needsWebAudio = Boolean(mediaEl._sskAudioChain) || volRatio > 1.001 || Math.abs(thick) >= 0.5;
+
+    if (needsWebAudio && !mediaEl._sskAudioChain) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
           const srcNode = liveAudioCtx.createMediaElementSource(mediaEl);
+          const lowShelf = liveAudioCtx.createBiquadFilter();
+          lowShelf.type = 'lowshelf';
+          lowShelf.frequency.value = 155;
+          const midPeak = liveAudioCtx.createBiquadFilter();
+          midPeak.type = 'peaking';
+          midPeak.frequency.value = 250;
+          midPeak.Q.value = 1.1;
+          const highShelf = liveAudioCtx.createBiquadFilter();
+          highShelf.type = 'highshelf';
+          highShelf.frequency.value = 3800;
           const gainNode = liveAudioCtx.createGain();
-          gainNode.gain.value = volRatio;
-          srcNode.connect(gainNode);
+
+          srcNode.connect(lowShelf);
+          lowShelf.connect(midPeak);
+          midPeak.connect(highShelf);
+          highShelf.connect(gainNode);
           gainNode.connect(liveAudioCtx.destination);
-          mediaEl._sskGainNode = gainNode;
-          mediaEl.volume = 1;
+          mediaEl._sskAudioChain = { lowShelf, midPeak, highShelf, gainNode };
         }
-      } catch (_) {
-        mediaEl.volume = Math.min(1, volRatio);
+      } catch (_) {}
+    }
+
+    if (mediaEl._sskAudioChain) {
+      const ch = mediaEl._sskAudioChain;
+      mediaEl.volume = 1;
+      ch.gainNode.gain.value = volRatio;
+      if (thick > 0) {
+        ch.lowShelf.gain.value = thick * 0.85;
+        ch.midPeak.gain.value = thick * 0.55;
+        ch.highShelf.gain.value = -thick * 0.22;
+      } else if (thick < 0) {
+        ch.lowShelf.gain.value = thick * 1.1;
+        ch.midPeak.gain.value = thick * 0.65;
+        ch.highShelf.gain.value = Math.abs(thick) * 0.55;
+      } else {
+        ch.lowShelf.gain.value = 0;
+        ch.midPeak.gain.value = 0;
+        ch.highShelf.gain.value = 0;
+      }
+      if (liveAudioCtx && liveAudioCtx.state === 'suspended') {
+        liveAudioCtx.resume().catch(() => {});
       }
     } else {
       mediaEl.volume = Math.min(1, volRatio);
@@ -435,6 +491,9 @@
     state.edit.cropNorm = { x: 0, y: 0, w: 1, h: 1 };
     state.edit.speed = SSKPlatform.requireValue(cfg, 'defaultSpeed');
     state.edit.preservePitch = SSKPlatform.requireValue(cfg, 'defaultPreservePitch');
+    state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
+    state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
+    state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
     state.edit.audioPreset = SSKPlatform.requireValue(cfg, 'defaultAudioPreset');
     state.edit.normalizeAudio = false;
     state.edit.reverseAudio = false;
@@ -1151,6 +1210,9 @@
         crf: Number(tierDef.crf),
         speed: Number(state.edit.speed),
         preservePitch: Boolean(state.edit.preservePitch),
+        voiceProfile: state.edit.voiceProfile,
+        pitchSemitones: Number(state.edit.pitchSemitones),
+        voiceThickness: Number(state.edit.voiceThickness),
         audioPreset: state.edit.audioPreset,
         normalizeAudio: Boolean(state.edit.normalizeAudio),
         reverseAudio: Boolean(state.edit.reverseAudio),
@@ -1174,6 +1236,72 @@
       SSKPlatform.toast(tr('resultTitle'), 'success');
     } catch (err) {
       state.job.running = false;
+      renderWorkspace();
+      SSKPlatform.toast(err.message, 'error');
+    }
+  }
+
+  async function handlePreviewVoiceSample() {
+    if (!state.source || !state.source.hasAudio || state.voicePreview.running || state.job.running) return;
+    const mediaEl = document.getElementById('msVideoEl') || document.getElementById('msAudioEl');
+    if (mediaEl && !mediaEl.paused) {
+      mediaEl.pause();
+    }
+
+    const previewMaxDur = SSKPlatform.requireValue(cfg, 'voicePreviewDurationSec');
+    const cur = state.playback.currentTime || 0;
+    const startSec = (cur >= state.edit.trimStart && cur <= state.edit.trimEnd - 0.8)
+      ? cur
+      : state.edit.trimStart;
+    const endSec = Math.min(state.edit.trimEnd, startSec + previewMaxDur);
+    if (endSec - startSec < 0.2) return;
+
+    state.voicePreview.running = true;
+    const previewBtn = document.getElementById('msPreviewVoiceBtn');
+    if (previewBtn) {
+      previewBtn.disabled = true;
+      previewBtn.textContent = tr('previewingVoiceStatus');
+    }
+
+    try {
+      const wasmCfg = SSKPlatform.requireValue(cfg, 'wasmEngine');
+      const exportPrefix = SSKPlatform.requireValue(cfg, 'exportFilePrefix');
+      const res = await SSKBrowserFFmpeg.transcode(wasmCfg, {
+        sourceFile: state.source.sourceFile,
+        hasVideo: false,
+        hasAudio: true,
+        sourceWidth: 0,
+        sourceHeight: 0,
+        exportPrefix: `${exportPrefix}-PREVIEW`,
+        trimStart: Number(startSec.toFixed(3)),
+        trimEnd: Number(endSec.toFixed(3)),
+        outputFormat: 'wav',
+        speed: Number(state.edit.speed),
+        preservePitch: Boolean(state.edit.preservePitch),
+        voiceProfile: state.edit.voiceProfile,
+        pitchSemitones: Number(state.edit.pitchSemitones),
+        voiceThickness: Number(state.edit.voiceThickness),
+        audioPreset: state.edit.audioPreset,
+        normalizeAudio: Boolean(state.edit.normalizeAudio),
+        reverseAudio: false,
+        volume: Number(state.edit.volume),
+        fadeIn: 0,
+        fadeOut: 0,
+        mp3Bitrate: 192
+      });
+
+      if (state.voicePreview.url) {
+        URL.revokeObjectURL(state.voicePreview.url);
+      }
+      state.voicePreview.url = res.previewUrl;
+      state.voicePreview.running = false;
+      renderWorkspace();
+      const prevEl = document.getElementById('msVoicePreviewAudio');
+      if (prevEl) {
+        prevEl.play().catch(() => {});
+      }
+    } catch (err) {
+      state.voicePreview.running = false;
       renderWorkspace();
       SSKPlatform.toast(err.message, 'error');
     }
@@ -1460,6 +1588,51 @@
       </button>
     `).join('');
 
+    const pitchRangeCfg = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange');
+    const thickRangeCfg = SSKPlatform.requireValue(cfg, 'thicknessRange');
+    const voiceProfilePillsHtml = cfg.voiceProfiles.map(vp => `
+      <button type="button" class="ms-pill ${state.edit.voiceProfile === vp.id ? 'active' : ''}" data-voice-profile="${vp.id}">
+        ${SSKPlatform.localize(vp.label)}
+      </button>
+    `).join('');
+
+    const voiceChangerBodyHtml = `
+      <div class="ms-field" style="margin-bottom:12px">
+        <label>${tr('lblVoiceProfile')}</label>
+        <div class="ms-pill-grid">${voiceProfilePillsHtml}</div>
+      </div>
+
+      <div class="ms-grid-2" style="margin-bottom:10px">
+        <div class="ms-field">
+          <div class="ms-range-head">
+            <span>${tr('lblThickness')}</span>
+            <span class="ms-range-val" id="msThicknessVal">${formatThicknessReadout(state.edit.voiceThickness)}</span>
+          </div>
+          <input type="range" id="msThicknessRange" min="${thickRangeCfg.min}" max="${thickRangeCfg.max}" step="${thickRangeCfg.step}" value="${state.edit.voiceThickness}" />
+        </div>
+        <div class="ms-field">
+          <div class="ms-range-head">
+            <span>${tr('lblPitchSemitones')}</span>
+            <span class="ms-range-val" id="msPitchVal" dir="ltr">${formatPitchReadout(state.edit.pitchSemitones)}</span>
+          </div>
+          <input type="range" id="msPitchRange" min="${pitchRangeCfg.min}" max="${pitchRangeCfg.max}" step="${pitchRangeCfg.step}" value="${state.edit.pitchSemitones}" />
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <button type="button" id="msPreviewVoiceBtn" class="ssk-btn ssk-btn-sm" ${state.voicePreview.running || state.job.running ? 'disabled' : ''}>
+          ${state.voicePreview.running ? tr('previewingVoiceStatus') : tr('btnPreviewVoice')}
+        </button>
+        <button type="button" id="msResetVoiceBtn" class="ssk-btn ssk-btn-sm">${tr('btnResetVoice')}</button>
+      </div>
+
+      ${state.voicePreview.url ? `
+        <div style="margin-top:10px">
+          <audio id="msVoicePreviewAudio" src="${state.voicePreview.url}" controls style="width:100%;height:36px"></audio>
+        </div>
+      ` : ''}
+    `;
+
     const bitratePillsHtml = cfg.mp3Bitrates.map(br => `
       <button type="button" class="ms-pill ${Number(state.edit.mp3Bitrate) === Number(br.value) ? 'active' : ''}" data-bitrate="${br.value}">
         ${br.label}
@@ -1666,7 +1839,15 @@
               <div style="font-size:12px;color:var(--muted)">${tr('pitchShiftHint')}</div>
             </section>
 
-            <!-- Audio Editor 03. Volume, Fades & Effects -->
+            <!-- Audio Editor 03. Voice Changer & Sound Thickness -->
+            <section class="ssk-card">
+              <div class="ms-sec-head">
+                <h2>${tr('secVoiceChangerTitle')}</h2>
+              </div>
+              ${voiceChangerBodyHtml}
+            </section>
+
+            <!-- Audio Editor 04. Volume, Fades & Tone -->
             <section class="ssk-card">
               <div class="ms-sec-head">
                 <h2>${tr('secAudioFxTitle')}</h2>
@@ -1987,6 +2168,10 @@
                 ` : ''}
 
                 <div class="${fmt === 'mp4' && state.edit.mute ? 'hidden' : ''}">
+                  <div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--line)">
+                    ${voiceChangerBodyHtml}
+                  </div>
+
                   <div class="ms-field" style="margin-bottom:10px">
                     <div class="ms-range-head">
                       <span>${tr('lblVolume')}</span>
@@ -2807,6 +2992,69 @@
         state.edit.preservePitch = preservePitchChk.checked;
         applyLiveMediaPlaybackSettings(mediaEl);
       });
+    }
+
+    const syncVoiceSlidersDom = () => {
+      const thRange = document.getElementById('msThicknessRange');
+      const thVal = document.getElementById('msThicknessVal');
+      const pRange = document.getElementById('msPitchRange');
+      const pVal = document.getElementById('msPitchVal');
+      if (thRange) thRange.value = String(state.edit.voiceThickness);
+      if (thVal) thVal.textContent = formatThicknessReadout(state.edit.voiceThickness);
+      if (pRange) pRange.value = String(state.edit.pitchSemitones);
+      if (pVal) pVal.textContent = formatPitchReadout(state.edit.pitchSemitones);
+      mount.querySelectorAll('[data-voice-profile]').forEach(b => {
+        b.classList.toggle('active', b.dataset.voiceProfile === state.edit.voiceProfile);
+      });
+      applyLiveMediaPlaybackSettings(mediaEl);
+    };
+
+    mount.querySelectorAll('[data-voice-profile]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prof = cfg.voiceProfiles.find(p => p.id === btn.dataset.voiceProfile);
+        if (!prof) return;
+        state.edit.voiceProfile = prof.id;
+        state.edit.pitchSemitones = Number(prof.pitch) || 0;
+        state.edit.voiceThickness = Number(prof.thickness) || 0;
+        syncVoiceSlidersDom();
+      });
+    });
+
+    const thicknessRange = document.getElementById('msThicknessRange');
+    if (thicknessRange) {
+      thicknessRange.addEventListener('input', () => {
+        state.edit.voiceThickness = parseInt(thicknessRange.value, 10) || 0;
+        syncVoiceSlidersDom();
+      });
+    }
+
+    const pitchRange = document.getElementById('msPitchRange');
+    if (pitchRange) {
+      pitchRange.addEventListener('input', () => {
+        state.edit.pitchSemitones = parseFloat(pitchRange.value) || 0;
+        syncVoiceSlidersDom();
+      });
+    }
+
+    const resetVoiceBtn = document.getElementById('msResetVoiceBtn');
+    if (resetVoiceBtn) {
+      resetVoiceBtn.addEventListener('click', () => {
+        state.edit.voiceProfile = SSKPlatform.requireValue(cfg, 'defaultVoiceProfile');
+        state.edit.pitchSemitones = SSKPlatform.requireValue(cfg, 'pitchSemitoneRange.default');
+        state.edit.voiceThickness = SSKPlatform.requireValue(cfg, 'thicknessRange.default');
+        if (state.voicePreview.url) {
+          URL.revokeObjectURL(state.voicePreview.url);
+          state.voicePreview.url = null;
+          renderWorkspace();
+          return;
+        }
+        syncVoiceSlidersDom();
+      });
+    }
+
+    const previewVoiceBtn = document.getElementById('msPreviewVoiceBtn');
+    if (previewVoiceBtn) {
+      previewVoiceBtn.addEventListener('click', handlePreviewVoiceSample);
     }
 
     mount.querySelectorAll('[data-audio-preset]').forEach(btn => {
