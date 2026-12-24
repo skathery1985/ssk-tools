@@ -88,8 +88,8 @@
       "icon": "oidc",
       "status": "active",
       "name": {
-        "ar": "استوديو OIDC والهوية",
-        "en": "OIDC & Identity"
+        "ar": "استوديو الهوية والوصول (IAM)",
+        "en": "IAM Studio"
       },
       "navLabel": {
         "ar": "IAM",

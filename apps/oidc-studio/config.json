@@ -43,8 +43,8 @@
       "code": "MOD-02",
       "icon": "sdks",
       "title": {
-        "ar": "قوالب SDK الجاهزة (14)",
-        "en": "SDK Blueprints (14)"
+        "ar": "قوالب SDK الجاهزة",
+        "en": "SDK Blueprints"
       },
       "desc": {
         "ar": "أكواد Public PKCE جاهزة للنسخ للموبايل والمتصفح والخوادم.",
@@ -472,9 +472,9 @@
   },
   "i18n": {
     "ar": {
-      "headerCode": "APP-04 // OIDC & IDENTITY",
-      "heroTitle": "استوديو OIDC والهوية",
-      "heroSub": "تدفق Public PKCE، قوالب 14 SDK، وفاحص الهوية السعودية.",
+      "headerCode": "APP-04 // IAM",
+      "heroTitle": "استوديو الهوية والوصول (IAM)",
+      "heroSub": "تدفقات OAuth 2.0 و OIDC، قوالب SDK، وفاحص الهوية السعودية.",
       "openModuleLabel": "فتح",
       "backToCardsLabel": "رجوع",
       "backToFlowsLabel": "كل تدفقات OAuth / OIDC",
@@ -663,9 +663,9 @@
       "saidLangsTitle": "تطبيقات جاهزة بـ 15 لغة برمجة (validateSAID)"
     },
     "en": {
-      "headerCode": "APP-04 // OIDC & IDENTITY",
-      "heroTitle": "OIDC & Identity",
-      "heroSub": "Public PKCE flow, 14 SDK templates, and Saudi ID validator.",
+      "headerCode": "APP-04 // IAM",
+      "heroTitle": "IAM Studio",
+      "heroSub": "OAuth 2.0 & OIDC flows, SDK blueprints, and Saudi ID validator.",
       "openModuleLabel": "Open",
       "backToCardsLabel": "Back",
       "backToFlowsLabel": "All OAuth / OIDC Flows",

@@ -72,7 +72,6 @@
     selectedFlowType: null,
     activeFlowStep: 1,
     discoveryDrawerOpen: false,
-    matrixDrawerOpen: false,
     tokenChecklistOpen: false,
     securityChecklistOpen: false,
     checkedItems: {},
@@ -458,8 +457,6 @@
       `;
       const discDrawer = document.getElementById('oidcDiscDrawer');
       if (discDrawer) discDrawer.addEventListener('toggle', () => { state.discoveryDrawerOpen = discDrawer.open; });
-      const matrixDrawer = document.getElementById('oidcMatrixDrawer');
-      if (matrixDrawer) matrixDrawer.addEventListener('toggle', () => { state.matrixDrawerOpen = matrixDrawer.open; });
       bindChecklistDrawers();
       return;
     }
@@ -641,21 +638,14 @@
           </div>
         </div>
 
-        <div class="oidc-grid-2" style="margin-bottom:10px; gap:10px;">
-          <div class="oidc-kv-box">
-            <div class="oidc-kv-head"><span>${esc(t('stateLabel'))}</span></div>
-            <div class="oidc-mono-val" dir="ltr">${esc(state.oauthState)}</div>
-          </div>
-          <div class="oidc-kv-box">
-            <div class="oidc-kv-head"><span>${esc(t('nonceLabel'))}</span></div>
-            <div class="oidc-mono-val" dir="ltr">${esc(state.nonce)}</div>
-          </div>
-        </div>
-
         <div class="oidc-kv-box" style="margin-bottom:12px;">
           <div class="oidc-kv-head">
             <span>${esc(t('authUrlLabel'))}</span>
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
+            <div class="oidc-row-actions">
+              <span class="ssk-code-pill" dir="ltr">state: ${esc(state.oauthState.slice(0, 10))}…</span>
+              <span class="ssk-code-pill" dir="ltr">nonce: ${esc(state.nonce.slice(0, 10))}…</span>
+              <button type="button" class="ssk-btn ssk-btn-sm" data-act="copy-auth-url">${esc(t('copyBtn'))}</button>
+            </div>
           </div>
           <div class="oidc-mono-val" id="oidcAuthUrlPreview" dir="ltr" style="max-height:74px; overflow-y:auto;">${esc(authUrl)}</div>
         </div>
@@ -829,7 +819,6 @@
       ${step2Html}
       ${step3Html}
       ${step4Html}
-      ${renderDiscoveryAndMatrixDrawers()}
     `;
 
     const verifierIn = document.getElementById('oidcVerifierIn');
@@ -849,21 +838,6 @@
         if (urlPreview) urlPreview.textContent = buildAuthUrl();
       });
     }
-
-    const discDrawer = document.getElementById('oidcDiscDrawer');
-    if (discDrawer) {
-      discDrawer.addEventListener('toggle', () => {
-        state.discoveryDrawerOpen = discDrawer.open;
-      });
-    }
-
-    const matrixDrawer = document.getElementById('oidcMatrixDrawer');
-    if (matrixDrawer) {
-      matrixDrawer.addEventListener('toggle', () => {
-        state.matrixDrawerOpen = matrixDrawer.open;
-      });
-    }
-    bindChecklistDrawers();
   }
 
   function bindChecklistDrawers() {
@@ -897,7 +871,6 @@
   }
 
   function renderDiscoveryAndMatrixDrawers() {
-    const matrix = req(state.cfg, 'securityMatrix');
     const tokChk = req(state.cfg, 'tokenValidationChecklist');
     const secChk = req(state.cfg, 'oidcSecurityChecklist');
     const disc = state.inspectorResult;
@@ -949,39 +922,6 @@
             <button type="button" class="ssk-btn ssk-btn-pri" data-act="inspect-issuer" style="white-space:nowrap;">${esc(t('discFetchBtn'))}</button>
           </div>
           ${discBody}
-        </div>
-      </details>
-
-      <!-- COLLAPSIBLE PUBLIC OAUTH 2.1 SECURITY & TOKEN STORAGE MATRIX -->
-      <details class="oidc-collapse-card" id="oidcMatrixDrawer" ${state.matrixDrawerOpen ? 'open' : ''}>
-        <summary>${esc(t('matrixTitle'))}</summary>
-        <div class="oidc-collapse-body">
-          <div class="oidc-table-wrap">
-            <table class="oidc-table">
-              <thead>
-                <tr>
-                  <th>${esc(t('colPlatform'))}</th>
-                  <th>${esc(t('colClientType'))}</th>
-                  <th>${esc(t('colStorage'))}</th>
-                  <th>${esc(t('colXss'))}</th>
-                  <th>${esc(t('colCsrf'))}</th>
-                  <th>${esc(t('colPattern'))}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${matrix.map((row) => `
-                  <tr>
-                    <td><strong>${esc(loc(row.platform))}</strong></td>
-                    <td><span class="ssk-code-pill" dir="ltr">${esc(row.clientType)}</span></td>
-                    <td><code dir="ltr" style="font-family:var(--font-mono); font-size:12px;">${esc(row.storage)}</code></td>
-                    <td>${esc(loc(row.xssRisk))}</td>
-                    <td>${esc(loc(row.csrfRisk))}</td>
-                    <td>${esc(loc(row.pattern))}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
         </div>
       </details>
 
