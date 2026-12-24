@@ -176,6 +176,8 @@
       `;
     }
 
+    const hasDiscovery = Boolean(pg.discovery);
+
     return `
       <section class="oidc-card">
         <div class="oidc-card-head">
@@ -183,75 +185,74 @@
             <span class="ssk-tag">EXTERNAL IDP</span>
             <h2>${L('إعداد مزود OIDC عبر Well-Known', 'External OIDC Provider Setup (Well-Known)')}</h2>
           </div>
-          ${pg.discovery ? `<span class="oidc-status-pill ok">${L('تم جلب نقاط النهاية', 'Endpoints Loaded')}</span>` : ''}
+          ${hasDiscovery ? `<span class="oidc-status-pill ok">${L('تم جلب نقاط النهاية', 'Endpoints Loaded')}</span>` : ''}
         </div>
 
-        <div class="oidc-field" style="margin-bottom:12px;">
-          <label class="oidc-label">Well-Known Discovery URL (/.well-known/openid-configuration)</label>
+        <div class="oidc-field" style="margin-bottom:${hasDiscovery ? '14px' : '0'};">
+          <label class="oidc-label">01. Well-Known Discovery URL (/.well-known/openid-configuration)</label>
           <div class="oidc-input-action-row">
             <input type="url" class="oidc-mono-input" dir="ltr" data-pg-bind="wellKnownUrl" placeholder="https://your-idp.com/.well-known/openid-configuration" value="${esc(pg.wellKnownUrl)}" />
             <button type="button" class="ssk-btn ssk-btn-pri" data-pg-act="discover" style="white-space:nowrap;">${L('جلب نقاط النهاية', 'Fetch Endpoints')}</button>
           </div>
         </div>
 
-        <div class="oidc-grid-2" style="margin-bottom:12px;">
-          <div class="oidc-field">
-            <label class="oidc-label">Client ID</label>
-            <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="clientId" value="${esc(pg.clientId)}" />
-          </div>
-          <div class="oidc-field">
-            <label class="oidc-label">Client Secret (${L('اختياري — للعميل السري / M2M', 'Optional — Confidential / M2M')})</label>
-            <input type="password" class="oidc-mono-input" dir="ltr" data-pg-bind="clientSecret" value="${esc(pg.clientSecret)}" />
-          </div>
-        </div>
-
-        <div class="oidc-grid-2" style="margin-bottom:12px;">
-          <div class="oidc-field">
-            <label class="oidc-label">Redirect URI</label>
-            <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="redirectUri" value="${esc(pg.redirectUri)}" />
-          </div>
-          <div class="oidc-field">
-            <label class="oidc-label">Scopes</label>
-            <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="scope" value="${esc(pg.scope)}" />
-          </div>
-        </div>
-
-        <div class="oidc-endpoints-strip">
-          <div class="oidc-label" style="margin-bottom:8px;">${L('نقاط النهاية (تُعبأ تلقائياً وقابلة للتعديل)', 'Endpoints (Auto-filled from Well-Known · All Editable)')}</div>
-          <div class="oidc-grid-2" style="gap:10px;margin-bottom:10px;">
-            <div class="oidc-field">
-              <label class="oidc-label">Authorization Endpoint (GET /authorize)</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="authorization_endpoint" value="${esc(pg.endpoints.authorization_endpoint)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">Token Endpoint (POST /token)</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="token_endpoint" value="${esc(pg.endpoints.token_endpoint)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">UserInfo Endpoint (GET /userinfo)</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="userinfo_endpoint" value="${esc(pg.endpoints.userinfo_endpoint)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">JWKS URI (GET JWKS)</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="jwks_uri" value="${esc(pg.endpoints.jwks_uri)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">Device Authorization Endpoint</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="device_authorization_endpoint" value="${esc(pg.endpoints.device_authorization_endpoint)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">Revocation / End Session Endpoint</label>
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="revocation_endpoint" value="${esc(pg.endpoints.revocation_endpoint)}" />
-            </div>
-          </div>
-        </div>
-
         ${pg.error ? `<div class="oidc-error-box"><code dir="ltr">${esc(pg.error)}</code></div>` : ''}
 
-        <div class="oidc-row-actions" style="margin-top:14px;justify-content:flex-end;">
-          ${pg.configured ? `<button type="button" class="ssk-btn" data-pg-act="cancel-setup">${L('إلغاء', 'Cancel')}</button>` : ''}
-          <button type="button" class="ssk-btn ssk-btn-pri" data-pg-act="save-setup">${L('حفظ ومتابعة', 'Save & Continue')}</button>
-        </div>
+        ${hasDiscovery ? `
+          <div class="oidc-endpoints-strip">
+            <div class="oidc-label" style="margin-bottom:10px;">02. ${L('بيانات العميل ونقاط النهاية (قابلة للتعديل)', 'Client Credentials & Discovered Endpoints (All Editable)')}</div>
+            <div class="oidc-grid-2" style="margin-bottom:12px;">
+              <div class="oidc-field">
+                <label class="oidc-label">Client ID</label>
+                <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="clientId" value="${esc(pg.clientId)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Client Secret (${L('اختياري — للعميل السري / M2M', 'Optional — Confidential / M2M')})</label>
+                <input type="password" class="oidc-mono-input" dir="ltr" data-pg-bind="clientSecret" value="${esc(pg.clientSecret)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Redirect URI</label>
+                <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="redirectUri" value="${esc(pg.redirectUri)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Scopes</label>
+                <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="scope" value="${esc(pg.scope)}" />
+              </div>
+            </div>
+
+            <div class="oidc-grid-2" style="gap:10px;">
+              <div class="oidc-field">
+                <label class="oidc-label">Authorization Endpoint (GET /authorize)</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="authorization_endpoint" value="${esc(pg.endpoints.authorization_endpoint)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Token Endpoint (POST /token)</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="token_endpoint" value="${esc(pg.endpoints.token_endpoint)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">UserInfo Endpoint (GET /userinfo)</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="userinfo_endpoint" value="${esc(pg.endpoints.userinfo_endpoint)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">JWKS URI (GET JWKS)</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="jwks_uri" value="${esc(pg.endpoints.jwks_uri)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Device Authorization Endpoint</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="device_authorization_endpoint" value="${esc(pg.endpoints.device_authorization_endpoint)}" />
+              </div>
+              <div class="oidc-field">
+                <label class="oidc-label">Revocation / End Session Endpoint</label>
+                <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="revocation_endpoint" value="${esc(pg.endpoints.revocation_endpoint)}" />
+              </div>
+            </div>
+          </div>
+
+          <div class="oidc-row-actions" style="margin-top:14px;justify-content:flex-end;">
+            ${pg.configured ? `<button type="button" class="ssk-btn" data-pg-act="cancel-setup">${L('إلغاء', 'Cancel')}</button>` : ''}
+            <button type="button" class="ssk-btn ssk-btn-pri" data-pg-act="save-setup">${L('حفظ ومتابعة', 'Save & Continue')}</button>
+          </div>
+        ` : ''}
       </section>
     `;
   }
