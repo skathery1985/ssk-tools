@@ -22,8 +22,25 @@
   },
   "modules": [
     {
-      "id": "flow",
+      "id": "saudi-id",
       "code": "MOD-01",
+      "icon": "saudi",
+      "title": {
+        "ar": "فاحص الهوية السعودية",
+        "en": "Saudi ID & Iqama Validator"
+      },
+      "desc": {
+        "ar": "فحص وتوليد أرقام الهوية الوطنية والإقامة مع الفحص الجماعي وأكواد 15 لغة.",
+        "en": "Validate and generate Saudi IDs & Iqamas with bulk CSV and 15 languages."
+      },
+      "meta": {
+        "ar": "فحص · توليد · 15 لغة",
+        "en": "Validate · Generate · 15 Langs"
+      }
+    },
+    {
+      "id": "flow",
+      "code": "MOD-02",
       "icon": "flow",
       "title": {
         "ar": "تدفقات OAuth 2.0 و OIDC",
@@ -40,7 +57,7 @@
     },
     {
       "id": "playground",
-      "code": "MOD-02",
+      "code": "MOD-03",
       "icon": "playground",
       "title": {
         "ar": "OAuth 2.0 & OIDC Flows Playground",
@@ -57,7 +74,7 @@
     },
     {
       "id": "sdks",
-      "code": "MOD-03",
+      "code": "MOD-04",
       "icon": "sdks",
       "title": {
         "ar": "قوالب SDK الجاهزة",
@@ -70,23 +87,6 @@
       "meta": {
         "ar": "Flutter · iOS · Android · Web",
         "en": "4 Mobile · 3 SPA · 7 Server"
-      }
-    },
-    {
-      "id": "saudi-id",
-      "code": "MOD-04",
-      "icon": "saudi",
-      "title": {
-        "ar": "فاحص الهوية السعودية",
-        "en": "Saudi ID & Iqama Validator"
-      },
-      "desc": {
-        "ar": "فحص وتوليد أرقام الهوية الوطنية والإقامة مع الفحص الجماعي وأكواد 15 لغة.",
-        "en": "Validate and generate Saudi IDs & Iqamas with bulk CSV and 15 languages."
-      },
-      "meta": {
-        "ar": "فحص · توليد · 15 لغة",
-        "en": "Validate · Generate · 15 Langs"
       }
     }
   ],
