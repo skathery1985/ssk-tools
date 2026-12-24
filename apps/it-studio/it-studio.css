@@ -248,6 +248,65 @@
   color: var(--ink);
 }
 
+/* Password Generator Display & Strength Meter */
+.it-pw-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.it-pw-display {
+  background: var(--bg);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  padding: 16px 14px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+  color: var(--ink);
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+}
+
+.it-pw-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.it-pw-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.it-pw-meter {
+  flex: 1;
+  min-width: 160px;
+  height: 10px;
+  background: var(--sub);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.it-pw-bar {
+  height: 100%;
+  width: 0%;
+  transition: width 0.16s ease, background 0.16s ease;
+}
+
+.it-pw-stats {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 .it-err-box {
   background: var(--danger-soft);
   color: var(--danger);

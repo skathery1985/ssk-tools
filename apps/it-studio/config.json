@@ -24,6 +24,13 @@
       "desc": { "ar": "حساب MD5 و SHA1 و SHA256 و SHA512 و SHA3 و RIPEMD160.", "en": "Compute MD5, SHA1, SHA256, SHA512, SHA3, and RIPEMD160 digests." }
     },
     {
+      "id": "password-generator",
+      "cat": "crypto",
+      "icon": "password",
+      "name": { "ar": "مولد كلمات المرور", "en": "Password Generator" },
+      "desc": { "ar": "توليد كلمات مرور قوية عشوائياً مع مقياس القوة ومعدل العشوائية.", "en": "Generate strong random passwords with strength & entropy meter." }
+    },
+    {
       "id": "uuid-generator",
       "cat": "crypto",
       "icon": "uuid",
@@ -145,6 +152,21 @@
       "scope": { "ar": "النطاقات المسموحة (Scope)", "en": "Authorized Scopes" }
     },
     "sampleJwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzc2stbGFicy0wMSIsIm5hbWUiOiJTYWxlaCBTYWFlZCBBbC1LYXRoZXJpIiwiaXNzIjoic3NrbGFicy5kZXYiLCJpYXQiOjE3MzU2ODk2MDAsImV4cCI6MTkyNDk5MjAwMH0.7_k4vW2zC_x9nF6qP8rL5sM3tJ1yH0wG4bV2cX8zN6Q"
+  },
+  "passwordOptions": {
+    "minLength": 4,
+    "maxLength": 128,
+    "defaultLength": 16,
+    "quickLengths": [12, 16, 24, 32],
+    "defaultCount": 1,
+    "maxCount": 50,
+    "charsets": {
+      "uppercase": "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "lowercase": "abcdefghijklmnopqrstuvwxyz",
+      "numbers": "0123456789",
+      "symbols": "!@#$%^&*()-_=+[]{}|;:,.<>?"
+    },
+    "ambiguousChars": "0Oo1lI|"
   },
   "dateFormats": [
     { "value": "auto", "label": { "ar": "اكتشاف تلقائي", "en": "Auto-Detect" } },
@@ -365,7 +387,7 @@
       "pageTitle": "أدوات المطورين",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "أدوات المطورين",
-      "heroSub": "14 أداة سريعة للتشفير والتحويلات ومقارنة النصوص و JSON.",
+      "heroSub": "15 أداة سريعة للتشفير وكلمات المرور والتحويلات ومقارنة النصوص و JSON.",
       "search": "ابحث في الأدوات…",
       "all": "الكل",
       "cat_crypto": "تشفير",
@@ -383,7 +405,7 @@
       "pageTitle": "IT & Dev Tools",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "IT & Dev Tools",
-      "heroSub": "14 fast tools for QR, crypto, converters, text diff, and JSON.",
+      "heroSub": "15 fast tools for QR, passwords, crypto, converters, text diff, and JSON.",
       "search": "Search tools…",
       "all": "All",
       "cat_crypto": "Crypto",

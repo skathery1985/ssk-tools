@@ -50,7 +50,7 @@ ssk-tools/
 
 ## Included Workspaces
 
-### 1. IT & Developer Studio (`apps/it-studio/`) — *100% Client-Side (14 Utilities)*
+### 1. IT & Developer Studio (`apps/it-studio/`) — *100% Client-Side (15 Utilities)*
 1. **QR Code Studio (`#qr-studio`)**: 6 payload schemas (URL, Text, Wi-Fi, Email, Phone, vCard), 8 curated presets led by **SSK Blueprint**, custom dot/corner geometry, gradients, center logo/social icons, and `512px`–`2048px` PNG & vector SVG export.
 2. **Hash Text (`#hash-text`)**: Live `MD5`, `SHA1`, `SHA256`, `SHA224`, `SHA512`, `SHA384`, `SHA3`, and `RIPEMD160` digests in Hex (lower/upper), Base64, Base64url, or Binary.
 3. **UUIDs Generator (`#uuid-generator`)**: Bulk generation (`1`–`100`) across `NIL`, `v1`, `v3` (MD5 Namespace), `v4` (Random), `v5` (SHA-1 Namespace), and `v7` (Sortable Epoch) with formatting toggles.
@@ -65,6 +65,7 @@ ssk-tools/
 12. **JWT Parser & Verifier (`#jwt-parser`)**: Colorized token breakdown, decoded Header & RFC 7519 Payload claims with human-readable timestamps, live expiration status, and local WebCrypto `HS256`/`HS384`/`HS512` signature verification.
 13. **String Diff Checker (`#diff-checker`)**: Split (side-by-side) and Unified diff views with line + inline word highlighting, word/character modes, and whitespace/case filters.
 14. **JSON Prettify & Minify (`#json-studio`)**: Format (`2`/`4` spaces or Tab), minify to 1 line, recursively sort keys `A→Z`, and pinpoint exact syntax error line/column numbers.
+15. **Password Generator (`#password-generator`)**: Unbiased Web Crypto (`crypto.getRandomValues`) password generator with length (`4`–`128`), quick length presets (`12`/`16`/`24`/`32`), character-set toggles, ambiguous-character exclusion, bulk mode (`1`–`50`), and live strength & Shannon entropy meter.
 
 ### 2. PDF Suite (`apps/pdf-suite/`) — *100% Client-Side*
 - **25 Specialized Utilities**: Merge, Split, Remove/Extract/Organize/Rotate Pages, Compress, Repair, PDF ↔ Word / Excel / Images / PowerPoint / Text, Page Numbers, Watermark, Crop, AES-256 Password Protection, Unlock, Redaction, Metadata Editor, and a full **Arabic BiDi WYSIWYG PDF & Signature Editor**.

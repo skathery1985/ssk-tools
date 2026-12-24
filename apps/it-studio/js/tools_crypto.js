@@ -726,4 +726,217 @@
 
     parseAndRender();
   });
+
+  /* ========================================================================
+     Tool 15: Password Generator (Web Crypto CSPRNG — Unbiased Rejection Sampling)
+     ======================================================================== */
+  function cryptoRandomInt(maxExclusive) {
+    if (maxExclusive <= 1) return 0;
+    const limit = Math.floor(0x100000000 / maxExclusive) * maxExclusive;
+    const buf = new Uint32Array(1);
+    let val = 0;
+    do {
+      crypto.getRandomValues(buf);
+      val = buf[0];
+    } while (val >= limit);
+    return val % maxExclusive;
+  }
+
+  function buildSecurePassword(length, pools) {
+    const combined = pools.join('');
+    const chars = [];
+    if (length >= pools.length) {
+      pools.forEach(pool => {
+        chars.push(pool[cryptoRandomInt(pool.length)]);
+      });
+    }
+    while (chars.length < length) {
+      chars.push(combined[cryptoRandomInt(combined.length)]);
+    }
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = cryptoRandomInt(i + 1);
+      const tmp = chars[i];
+      chars[i] = chars[j];
+      chars[j] = tmp;
+    }
+    return chars.join('');
+  }
+
+  const pwState = {
+    length: null,
+    count: null,
+    uppercase: true,
+    lowercase: true,
+    numbers: true,
+    symbols: true,
+    excludeAmbiguous: false,
+    output: ''
+  };
+
+  ITStudio.registerTool('password-generator', async container => {
+    const pOpts = SSKPlatform.requireValue(window.IT_CFG, 'passwordOptions');
+    if (pwState.length === null) pwState.length = pOpts.defaultLength;
+    if (pwState.count === null) pwState.count = pOpts.defaultCount;
+
+    const quickPills = pOpts.quickLengths.map(n =>
+      `<button type="button" class="chip ${pwState.length === n ? 'on' : ''}" data-pw-len="${n}">${n}</button>`
+    ).join('');
+
+    container.innerHTML = `
+      <section class="ssk-card" style="margin-bottom:16px">
+        <div class="it-pw-box">
+          <div id="pwSingleOut" class="it-pw-display it-mono" dir="ltr"></div>
+          <textarea id="pwMultiOut" class="it-mono hidden" rows="6" readonly></textarea>
+          <div class="it-pw-actions">
+            <button type="button" id="pwRegenBtn" class="ssk-btn">${svg('refresh')}<span>${tr('refresh')}</span></button>
+            <button type="button" id="pwCopyBtn" class="ssk-btn ssk-btn-pri">${svg('copy')}<span>${tr('copy')}</span></button>
+          </div>
+        </div>
+
+        <div class="it-pw-meter-row">
+          <div class="it-pw-meter"><div id="pwBar" class="it-pw-bar"></div></div>
+          <div class="it-pw-stats">
+            <span id="pwStrengthLbl" class="ssk-code-pill"></span>
+            <span id="pwEntropyLbl" class="ssk-code-pill" dir="ltr"></span>
+          </div>
+        </div>
+        <div id="pwErr" class="it-err-box hidden" style="margin-top:10px"></div>
+      </section>
+
+      <section class="ssk-card">
+        <div class="it-two-col" style="align-items:end;margin-bottom:14px">
+          <div class="it-field" style="margin-bottom:0">
+            <label for="pwLenRange">
+              <span>${L('طول كلمة المرور', 'Password Length')}: <strong id="pwLenVal" dir="ltr">${pwState.length}</strong></span>
+            </label>
+            <input id="pwLenRange" type="range" min="${pOpts.minLength}" max="${pOpts.maxLength}" value="${pwState.length}" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px" id="pwQuickLens">${quickPills}</div>
+          </div>
+
+          <div class="it-field" style="margin-bottom:0">
+            <label for="pwQtyIn">${L('العدد (1 – 50)', 'Quantity (1 – 50)')}</label>
+            <input id="pwQtyIn" type="number" min="1" max="${pOpts.maxCount}" value="${pwState.count}" dir="ltr" class="it-mono" />
+          </div>
+        </div>
+
+        <div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)">
+          <label class="check"><input type="checkbox" id="pwUpper" ${pwState.uppercase ? 'checked' : ''} /><span>${L('أحرف كبيرة (A-Z)', 'Uppercase (A-Z)')}</span></label>
+          <label class="check"><input type="checkbox" id="pwLower" ${pwState.lowercase ? 'checked' : ''} /><span>${L('أحرف صغيرة (a-z)', 'Lowercase (a-z)')}</span></label>
+          <label class="check"><input type="checkbox" id="pwNums" ${pwState.numbers ? 'checked' : ''} /><span>${L('أرقام (0-9)', 'Numbers (0-9)')}</span></label>
+          <label class="check"><input type="checkbox" id="pwSyms" ${pwState.symbols ? 'checked' : ''} /><span>${L('رموز (!@#$)', 'Symbols (!@#$)')}</span></label>
+          <label class="check"><input type="checkbox" id="pwNoAmb" ${pwState.excludeAmbiguous ? 'checked' : ''} /><span>${L('استبعاد الأحرف المتشابهة (0 O 1 l I)', 'Exclude ambiguous (0 O 1 l I)')}</span></label>
+        </div>
+      </section>
+    `;
+
+    const generate = () => {
+      const errEl = document.getElementById('pwErr');
+      const singleEl = document.getElementById('pwSingleOut');
+      const multiEl = document.getElementById('pwMultiOut');
+      const barEl = document.getElementById('pwBar');
+      const strengthEl = document.getElementById('pwStrengthLbl');
+      const entropyEl = document.getElementById('pwEntropyLbl');
+
+      const ambSet = new Set(pOpts.ambiguousChars.split(''));
+      const filterAmb = str => pwState.excludeAmbiguous
+        ? str.split('').filter(c => !ambSet.has(c)).join('')
+        : str;
+
+      const pools = [];
+      if (pwState.uppercase) pools.push(filterAmb(pOpts.charsets.uppercase));
+      if (pwState.lowercase) pools.push(filterAmb(pOpts.charsets.lowercase));
+      if (pwState.numbers) pools.push(filterAmb(pOpts.charsets.numbers));
+      if (pwState.symbols) pools.push(filterAmb(pOpts.charsets.symbols));
+
+      const activePools = pools.filter(p => p.length > 0);
+      if (!activePools.length) {
+        errEl.textContent = L('اختر مجموعة أحرف واحدة على الأقل لتوليد كلمة المرور.', 'Select at least one character set to generate a password.');
+        errEl.classList.remove('hidden');
+        pwState.output = '';
+        singleEl.textContent = '';
+        multiEl.value = '';
+        barEl.style.width = '0%';
+        strengthEl.textContent = '—';
+        entropyEl.textContent = '0 bits';
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      const len = Math.max(pOpts.minLength, Math.min(pOpts.maxLength, parseInt(pwState.length, 10) || pOpts.defaultLength));
+      const qty = Math.max(1, Math.min(pOpts.maxCount, parseInt(pwState.count, 10) || 1));
+      const list = [];
+      for (let i = 0; i < qty; i++) {
+        list.push(buildSecurePassword(len, activePools));
+      }
+      pwState.output = list.join('\n');
+
+      if (qty === 1) {
+        singleEl.classList.remove('hidden');
+        multiEl.classList.add('hidden');
+        singleEl.textContent = list[0];
+      } else {
+        singleEl.classList.add('hidden');
+        multiEl.classList.remove('hidden');
+        multiEl.value = pwState.output;
+      }
+
+      const poolSize = new Set(activePools.join('').split('')).size;
+      const entropy = Math.round(len * Math.log2(Math.max(2, poolSize)));
+      entropyEl.textContent = `${entropy} bits`;
+
+      let pct = Math.min(100, Math.round((entropy / 128) * 100));
+      let color = '#dc2626';
+      let label = L('ضعيفة', 'Weak');
+      if (entropy >= 96) {
+        color = '#16a34a';
+        label = L('قوية جداً', 'Very Strong');
+      } else if (entropy >= 64) {
+        color = '#22c55e';
+        label = L('قوية', 'Strong');
+      } else if (entropy >= 42) {
+        color = '#ea580c';
+        label = L('متوسطة', 'Fair');
+      }
+      barEl.style.width = `${Math.max(12, pct)}%`;
+      barEl.style.background = color;
+      strengthEl.textContent = label;
+
+      container.querySelectorAll('[data-pw-len]').forEach(btn => {
+        btn.classList.toggle('on', parseInt(btn.dataset.pwLen, 10) === len);
+      });
+    };
+
+    const lenRange = document.getElementById('pwLenRange');
+    const lenVal = document.getElementById('pwLenVal');
+    lenRange.addEventListener('input', () => {
+      pwState.length = parseInt(lenRange.value, 10);
+      lenVal.textContent = String(pwState.length);
+      generate();
+    });
+
+    container.querySelectorAll('[data-pw-len]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pwState.length = parseInt(btn.dataset.pwLen, 10);
+        lenRange.value = String(pwState.length);
+        lenVal.textContent = String(pwState.length);
+        generate();
+      });
+    });
+
+    document.getElementById('pwQtyIn').addEventListener('input', e => {
+      pwState.count = parseInt(e.target.value, 10) || 1;
+      generate();
+    });
+
+    document.getElementById('pwUpper').addEventListener('change', e => { pwState.uppercase = e.target.checked; generate(); });
+    document.getElementById('pwLower').addEventListener('change', e => { pwState.lowercase = e.target.checked; generate(); });
+    document.getElementById('pwNums').addEventListener('change', e => { pwState.numbers = e.target.checked; generate(); });
+    document.getElementById('pwSyms').addEventListener('change', e => { pwState.symbols = e.target.checked; generate(); });
+    document.getElementById('pwNoAmb').addEventListener('change', e => { pwState.excludeAmbiguous = e.target.checked; generate(); });
+
+    document.getElementById('pwRegenBtn').addEventListener('click', generate);
+    document.getElementById('pwCopyBtn').addEventListener('click', () => copyText(pwState.output));
+
+    generate();
+  });
 })();
