@@ -100,12 +100,12 @@
         "en": "Live Public PKCE flow tester, 14 SDK code templates, and Saudi ID validator."
       },
       "metrics": {
-        "ar": "3 أدوات",
-        "en": "3 Modules"
+        "ar": "4 أدوات",
+        "en": "4 Modules"
       },
       "highlights": {
-        "ar": ["تدفق PKCE و Discovery", "14 قالب SDK", "الهوية السعودية"],
-        "en": ["PKCE & Discovery", "14 SDKs", "Saudi ID"]
+        "ar": ["تدفقات OAuth/OIDC", "Playground خارجي", "قوالب SDK", "الهوية السعودية"],
+        "en": ["OAuth/OIDC Flows", "External Playground", "SDK Blueprints", "Saudi ID"]
       }
     }
   ]

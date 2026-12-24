@@ -30,8 +30,8 @@
         "en": "OAuth 2.0 & OIDC Flows"
       },
       "desc": {
-        "ar": "اختبار تفاعلي لكل التدفقات: PKCE Public، Confidential، M2M، Device Code، Implicit و Hybrid.",
-        "en": "Interactive step-by-step tester for PKCE Public, Confidential, Client Credentials, Device Code, Implicit & Hybrid."
+        "ar": "محاكاة تفاعلية فورية لجميع التدفقات الستة عبر المزود المدمج مع Postman وقوائم التحقق.",
+        "en": "Interactive sandbox for all 6 flows with built-in RS256 IdP, Postman exports & checklists."
       },
       "meta": {
         "ar": "PKCE · M2M · Device · Hybrid",
@@ -39,8 +39,25 @@
       }
     },
     {
-      "id": "sdks",
+      "id": "playground",
       "code": "MOD-02",
+      "icon": "playground",
+      "title": {
+        "ar": "OAuth 2.0 & OIDC Flows Playground",
+        "en": "OAuth 2.0 & OIDC Flows Playground"
+      },
+      "desc": {
+        "ar": "اختبار حي لجميع التدفقات الستة مع أي مزود OIDC خارجي (Auth0، Keycloak، Entra ID، Okta).",
+        "en": "Test all 6 flows live against any external OIDC provider (Auth0, Keycloak, Entra ID, Okta)."
+      },
+      "meta": {
+        "ar": "External IdP · 6 Flows",
+        "en": "External IdP · 6 Flows"
+      }
+    },
+    {
+      "id": "sdks",
+      "code": "MOD-03",
       "icon": "sdks",
       "title": {
         "ar": "قوالب SDK الجاهزة",
@@ -57,7 +74,7 @@
     },
     {
       "id": "saudi-id",
-      "code": "MOD-03",
+      "code": "MOD-04",
       "icon": "saudi",
       "title": {
         "ar": "فاحص الهوية السعودية",

@@ -37,6 +37,8 @@
       var search = new URLSearchParams(window.location.search);
       var hash = new URLSearchParams(window.location.hash ? window.location.hash.slice(1) : '');
       var code = search.get('code') || hash.get('code') || '';
+      var accessToken = hash.get('access_token') || search.get('access_token') || '';
+      var idToken = hash.get('id_token') || search.get('id_token') || '';
       var state = search.get('state') || hash.get('state') || '';
       var error = search.get('error') || hash.get('error') || '';
       var errorDescription = search.get('error_description') || hash.get('error_description') || '';
@@ -44,6 +46,8 @@
       var payload = {
         type: 'SSK_OIDC_CALLBACK',
         code: code,
+        access_token: accessToken,
+        id_token: idToken,
         state: state,
         error: error,
         error_description: errorDescription

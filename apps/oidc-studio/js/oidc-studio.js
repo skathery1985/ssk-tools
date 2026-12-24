@@ -22,6 +22,7 @@
 
   const MODULE_ICONS = {
     flow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    playground: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
     sdks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>',
     saudi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>',
     sdk_mobile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
@@ -493,103 +494,12 @@
       return;
     }
 
+    state.providerMode = 'virtual';
     const authUrl = buildAuthUrl();
-    const isVirtual = state.providerMode === 'virtual';
-    const isEditingExternal = !isVirtual && (!state.externalConfigured || state.externalEditing);
+    const isVirtual = true;
     const hasTokens = Boolean(state.tokenResponse);
     const activeAccessToken = hasTokens ? (state.tokenResponse.access_token || '') : '';
     const activeRefreshToken = hasTokens ? (state.tokenResponse.refresh_token || '') : '';
-
-    const providerCardHtml = `
-      <!-- PROVIDER SWITCHER BAR -->
-      <section class="oidc-card" style="${isEditingExternal ? 'margin-bottom:0;' : ''}">
-        <div class="oidc-card-head" style="${!isEditingExternal ? 'margin-bottom:0; padding-bottom:0; border-bottom:0;' : ''}">
-          <div class="oidc-card-title">
-            <h2>${esc(t('providerBarTitle'))}</h2>
-            <div class="oidc-seg" role="tablist">
-              <button type="button" class="oidc-seg-btn ${isVirtual ? 'active' : ''}" data-act="set-provider" data-provider="virtual">${esc(t('modeVirtual'))}</button>
-              <button type="button" class="oidc-seg-btn ${!isVirtual ? 'active' : ''}" data-act="set-provider" data-provider="external">${esc(t('modeExternal'))}</button>
-            </div>
-          </div>
-          ${!isVirtual ? `
-            <div class="oidc-row-actions">
-              ${!isEditingExternal ? `
-                <span class="ssk-code-pill" dir="ltr">${esc(state.externalIssuer)}</span>
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="edit-external-config">${esc(t('editExternalBtn'))}</button>
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="reset-flow">${esc(t('resetFlowBtn'))}</button>
-              ` : (state.externalDiscovery ? `<span class="oidc-status-pill ok">${esc(t('discoverOk'))}</span>` : '')}
-            </div>
-          ` : ''}
-        </div>
-
-        ${isEditingExternal ? `
-          <div class="oidc-grid-2" style="margin-bottom:12px;">
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('issuerLabel'))}</label>
-              <div class="oidc-input-action-row">
-                <input type="url" class="oidc-mono-input" dir="ltr" data-bind="externalIssuer" placeholder="${esc(t('issuerPlaceholder'))}" value="${esc(state.externalIssuer)}" />
-                <button type="button" class="ssk-btn ssk-btn-pri" data-act="discover-external" style="white-space:nowrap;">${esc(t('discoverBtn'))}</button>
-              </div>
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('redirectUriLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="redirectUri" value="${esc(state.redirectUri)}" />
-            </div>
-          </div>
-          <div class="oidc-grid-2">
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('clientIdLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="clientId" value="${esc(state.clientId)}" />
-            </div>
-            <div class="oidc-field">
-              <label class="oidc-label">${esc(t('scopeLabel'))}</label>
-              <input type="text" class="oidc-mono-input" dir="ltr" data-bind="scope" value="${esc(state.scope)}" />
-            </div>
-          </div>
-
-          <div class="oidc-endpoints-strip">
-            <div class="oidc-label" style="margin-bottom:8px;">${esc(t('activeEndpointsLabel'))}</div>
-            <div class="oidc-grid-4">
-              <div class="oidc-ep-box">
-                <span>${esc(t('epAuthorize'))}</span>
-                <code id="oidcEpAuth" dir="ltr">${esc(getAuthorizationEndpoint())}</code>
-              </div>
-              <div class="oidc-ep-box">
-                <span>${esc(t('epToken'))}</span>
-                <code id="oidcEpToken" dir="ltr">${esc(getTokenEndpoint() || '—')}</code>
-              </div>
-              <div class="oidc-ep-box">
-                <span>${esc(t('epUserInfo'))}</span>
-                <code id="oidcEpUserInfo" dir="ltr">${esc(getUserInfoEndpoint() || '—')}</code>
-              </div>
-              <div class="oidc-ep-box">
-                <span>${esc(t('epJwks'))}</span>
-                <code id="oidcEpJwks" dir="ltr">${esc(getJwksEndpoint())}</code>
-              </div>
-            </div>
-          </div>
-
-          ${state.lastProtocolError ? `
-            <div class="oidc-error-box">
-              <h4>${esc(t('errorBoxTitle'))}</h4>
-              <code dir="ltr">${esc(state.lastProtocolError)}</code>
-            </div>
-          ` : ''}
-
-          <div class="oidc-row-actions" style="margin-top:14px; justify-content:flex-end;">
-            ${state.externalConfigured ? `
-              <button type="button" class="ssk-btn" data-act="cancel-external-edit">${esc(t('cancelExternalBtn'))}</button>
-            ` : ''}
-            <button type="button" class="ssk-btn ssk-btn-pri" data-act="save-external-config">${esc(t('saveExternalBtn'))}</button>
-          </div>
-        ` : ''}
-      </section>
-    `;
-
-    if (isEditingExternal) {
-      host.innerHTML = `${subBackBar}${providerCardHtml}`;
-      return;
-    }
 
     const step = state.activeFlowStep || 1;
 
@@ -817,7 +727,6 @@
 
     host.innerHTML = `
       ${subBackBar}
-      ${providerCardHtml}
       ${step1Html}
       ${step2Html}
       ${step3Html}
@@ -1447,7 +1356,11 @@
   function renderActiveWorkspace() {
     const host = document.getElementById('oidcWorkspace');
     if (!host || !state.activeMode) return;
-    if (state.activeMode === 'sdks') {
+    if (state.activeMode === 'playground') {
+      if (window.OIDCPlayground) {
+        window.OIDCPlayground.mount(host, state.cfg, state.virtualRedirectUri);
+      }
+    } else if (state.activeMode === 'sdks') {
       renderSdksWorkspace(host);
     } else if (state.activeMode === 'saudi-id') {
       renderSaudiIdWorkspace(host);
@@ -1664,6 +1577,11 @@
     });
 
     document.getElementById('oidcBackBtn').addEventListener('click', () => {
+      if (state.activeMode === 'playground' && window.OIDCPlayground && window.OIDCPlayground.hasSubView()) {
+        window.OIDCPlayground.closeSubView();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (state.activeMode === 'flow' && state.selectedFlowType) {
         state.selectedFlowType = null;
         renderActiveWorkspace();
@@ -1951,6 +1869,10 @@
       if (event.origin !== window.location.origin) return;
       const msg = event.data;
       if (!msg || msg.type !== 'SSK_OIDC_CALLBACK') return;
+
+      if (state.activeMode === 'playground' && window.OIDCPlayground && window.OIDCPlayground.handleCallback(msg)) {
+        return;
+      }
 
       if (msg.error) {
         state.lastProtocolError = `${msg.error}: ${msg.error_description || ''}`;
