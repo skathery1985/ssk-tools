@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from server.config import settings
 from server.logger import logger
 from server.routers.media import router as media_router
+from server.routers.network import router as network_router
 from server.routers.oidc import router as oidc_router, virtual_idp_router
 from server.services.storage_service import cleanup_expired_jobs, ensure_workspace_root
 
@@ -88,6 +89,7 @@ async def health_check() -> dict:
 
 # Mount Backend API Routers
 app.include_router(media_router)
+app.include_router(network_router)
 app.include_router(oidc_router)
 app.include_router(virtual_idp_router)
 

@@ -61,7 +61,7 @@ ssk-tools/
 8. **Text to Unicode (`#text-to-unicode`)**: Bidirectional converter for HTML decimal/hex entities, `\uXXXX` JS escapes, and `U+XXXX` code points.
 9. **URL Encoder / Decoder (`#url-encoder`)**: Component & full-URI encoding/decoding plus an automatic URL & query parameter inspector.
 10. **Escape HTML Entities (`#html-entities`)**: Escape & unescape named and numeric HTML entities (with optional non-ASCII escaping).
-11. **Device Info & User-Agent Parser (`#device-info`)**: Live screen, viewport, DPR, color gamut/HDR, CPU cores, RAM, WebGL GPU vendor/renderer, battery, storage quota, network profile, and an editable User-Agent string parser on one page.
+11. **Device Info & User-Agent Parser (`#device-info`)**: Live public IP address (IPv4/IPv6 + Copy), screen, viewport, DPR, color gamut/HDR, CPU cores, RAM, WebGL GPU vendor/renderer, battery, storage quota, network profile, and an editable User-Agent string parser on one page.
 12. **JWT Parser & Verifier (`#jwt-parser`)**: Colorized token breakdown, decoded Header & RFC 7519 Payload claims with human-readable timestamps, live expiration status, and local WebCrypto `HS256`/`HS384`/`HS512` signature verification.
 13. **String Diff Checker (`#diff-checker`)**: Split (side-by-side) and Unified diff views with line + inline word highlighting, word/character modes, and whitespace/case filters.
 14. **JSON Prettify & Minify (`#json-studio`)**: Format (`2`/`4` spaces or Tab), minify to 1 line, recursively sort keys `A→Z`, and pinpoint exact syntax error line/column numbers.

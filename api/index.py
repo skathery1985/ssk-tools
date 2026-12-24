@@ -18,6 +18,7 @@ from pydantic import BaseModel, HttpUrl
 
 from server.config import settings
 from server.logger import logger
+from server.routers.network import router as network_router
 from server.routers.oidc import router as oidc_router, virtual_idp_router
 from server.services.ytdlp_service import open_stateless_social_stream
 
@@ -79,6 +80,7 @@ async def health_check() -> dict:
     return {"status": "ok", "runtime": "vercel-serverless"}
 
 
+app.include_router(network_router)
 app.include_router(oidc_router)
 app.include_router(virtual_idp_router)
 

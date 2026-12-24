@@ -43,6 +43,9 @@
 
     let batteryText = L('غير متاح في هذا المتصفح', 'Not exposed by browser');
     let storageQuotaText = L('جارٍ الفحص…', 'Estimating…');
+    let publicIpText = L('جارٍ الجلب…', 'Detecting…');
+    let publicIpRaw = '';
+    let ipLocationText = '';
 
     container.innerHTML = `
       <!-- Part A: Interactive User-Agent Parser -->
@@ -76,7 +79,10 @@
 
       <!-- Part C: Network, Locale & Storage -->
       <section class="ssk-card">
-        <h3 style="margin:0 0 12px;font-size:16.5px;font-weight:800">${L('الشبكة والنظام', 'Network & Locale')}</h3>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:16.5px;font-weight:800">${L('الشبكة والنظام', 'Network & Locale')}</h3>
+          <button type="button" id="devCopyIpBtn" class="ssk-btn ssk-btn-sm hidden">${svg('copy')}<span>${L('نسخ IP', 'Copy IP')}</span></button>
+        </div>
         <div id="devNetGrid" class="it-stat-grid"></div>
       </section>
     `;
@@ -153,6 +159,8 @@
         : L('غير معلن من المتصفح', 'Not exposed');
 
       const netItems = [
+        [L('عنوان IP العام', 'Public IP Address'), publicIpText],
+        ...(ipLocationText ? [[L('الموقع التقريبي (IP)', 'IP Location'), ipLocationText]] : []),
         [L('حالة الاتصال', 'Connection State'), navigator.onLine ? 'Online' : 'Offline'],
         [L('جودة وسرعة الشبكة', 'Network Profile'), connDesc],
         [L('المنطقة الزمنية', 'Timezone'), `${tz} (${utcOff})`],
@@ -168,6 +176,34 @@
       fullReportObj.hardware = Object.fromEntries(hwItems);
       fullReportObj.networkAndLocale = Object.fromEntries(netItems);
     };
+
+    const ipEndpoint = SSKPlatform.resolveApiUrl(SSKPlatform.requireValue(window.IT_CFG, 'api.publicIp'));
+    fetch(ipEndpoint)
+      .then(res => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(data => {
+        if (data && data.ip) {
+          publicIpRaw = data.ip;
+          publicIpText = data.version ? `${data.ip} (${data.version})` : data.ip;
+          const locParts = [data.city, data.country].filter(Boolean);
+          ipLocationText = locParts.join(', ');
+          const copyIpBtn = document.getElementById('devCopyIpBtn');
+          if (copyIpBtn) copyIpBtn.classList.remove('hidden');
+        } else {
+          publicIpText = L('غير متاح', 'Unavailable');
+        }
+        renderDiagnostics();
+      })
+      .catch(() => {
+        publicIpText = L('غير متاح', 'Unavailable');
+        renderDiagnostics();
+      });
+
+    const copyIpBtnEl = document.getElementById('devCopyIpBtn');
+    if (copyIpBtnEl) {
+      copyIpBtnEl.addEventListener('click', () => {
+        if (publicIpRaw) copyText(publicIpRaw);
+      });
+    }
 
     if (navigator.getBattery) {
       navigator.getBattery().then(b => {

@@ -1,5 +1,8 @@
 {
   "appId": "it-studio",
+  "api": {
+    "publicIp": "/api/network/ip"
+  },
   "libraries": {
     "qrCodeStyling": "https://cdn.jsdelivr.net/npm/qr-code-styling@1.5.0/lib/qr-code-styling.js",
     "cryptoJs": "https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.min.js",
@@ -91,7 +94,7 @@
       "cat": "web",
       "icon": "device",
       "name": { "ar": "معلومات الجهاز و User-Agent", "en": "Device & User-Agent" },
-      "desc": { "ar": "تفاصيل الشاشة والمعالج والشبكة ومحلل User-Agent.", "en": "Screen, hardware, network details, and User-Agent parser." }
+      "desc": { "ar": "عنوان IP العام وتفاصيل الشاشة والمعالج والشبكة ومحلل User-Agent.", "en": "Public IP, screen, hardware, network details, and User-Agent parser." }
     },
     {
       "id": "jwt-parser",
