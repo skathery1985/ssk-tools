@@ -26,16 +26,16 @@
       "code": "MOD-01",
       "icon": "flow",
       "title": {
-        "ar": "تدفق PKCE وفاحص Discovery",
-        "en": "Live PKCE Flow & Discovery"
+        "ar": "تدفقات OAuth 2.0 و OIDC (6)",
+        "en": "OAuth 2.0 & OIDC Flows (6)"
       },
       "desc": {
-        "ar": "اختبار /authorize و /token و /userinfo وتدوير Refresh Token مع حاسبة S256 وفاحص Discovery/JWKS.",
-        "en": "Test /authorize, /token, /userinfo, and Refresh Token rotation with live S256 & Discovery/JWKS."
+        "ar": "اختبار تفاعلي لكل التدفقات: PKCE Public، Confidential، M2M، Device Code، Implicit و Hybrid.",
+        "en": "Interactive step-by-step tester for PKCE Public, Confidential, Client Credentials, Device Code, Implicit & Hybrid."
       },
       "meta": {
-        "ar": "PKCE · Discovery · JWKS",
-        "en": "PKCE · Discovery · JWKS"
+        "ar": "PKCE · M2M · Device · Hybrid",
+        "en": "PKCE · M2M · Device · Hybrid"
       }
     },
     {
@@ -70,6 +70,110 @@
       "meta": {
         "ar": "فحص · توليد · 15 لغة",
         "en": "Validate · Generate · 15 Langs"
+      }
+    }
+  ],
+  "flowCards": [
+    {
+      "id": "pkce-public",
+      "code": "FLOW-01",
+      "icon": "flow",
+      "title": {
+        "ar": "تدفق الرمز مع PKCE (عميل عام)",
+        "en": "Code Flow with PKCE Public"
+      },
+      "desc": {
+        "ar": "الأكثر أماناً للمتصفح والموبايل (بدون client_secret) مع S256 و Refresh Rotation.",
+        "en": "Recommended for SPA & Mobile (no client_secret) with S256, /userinfo & Refresh Rotation."
+      },
+      "meta": {
+        "ar": "OAuth 2.1 · بدون Secret",
+        "en": "OAuth 2.1 · Public Client"
+      }
+    },
+    {
+      "id": "code-confidential",
+      "code": "FLOW-02",
+      "icon": "sdks",
+      "title": {
+        "ar": "تدفق الرمز (عميل سري — Confidential)",
+        "en": "Code Flow (Confidential)"
+      },
+      "desc": {
+        "ar": "للخوادم التقليدية التي تحفظ client_secret بأمان عند استبدال الرمز في POST /token.",
+        "en": "Server-side web apps authenticating at POST /token using client_secret (Basic or Post)."
+      },
+      "meta": {
+        "ar": "Server · client_secret",
+        "en": "Server · client_secret"
+      }
+    },
+    {
+      "id": "client-credentials",
+      "code": "FLOW-03",
+      "icon": "sdk_backend",
+      "title": {
+        "ar": "بيانات اعتماد العميل (Client Credentials / M2M)",
+        "en": "Client Credentials (M2M)"
+      },
+      "desc": {
+        "ar": "اتصال خدمة بخدمة (Machine-to-Machine) لإصدار Access Token بدون تدخل مستخدم.",
+        "en": "Machine-to-machine service auth issuing an Access Token with no user login."
+      },
+      "meta": {
+        "ar": "M2M · بدون مستخدم",
+        "en": "M2M · No User"
+      }
+    },
+    {
+      "id": "device-code",
+      "code": "FLOW-04",
+      "icon": "sdk_mobile",
+      "title": {
+        "ar": "تدفق تفويض الأجهزة (Device Code)",
+        "en": "Device Authorization Flow"
+      },
+      "desc": {
+        "ar": "للتلفاز الذكي و CLI وأجهزة IoT: عرض user_code والموافقة من شاشة أخرى (RFC 8628).",
+        "en": "For Smart TVs, CLI & IoT: show a short user_code and approve on a secondary screen."
+      },
+      "meta": {
+        "ar": "RFC 8628 · TV / CLI",
+        "en": "RFC 8628 · TV / CLI"
+      }
+    },
+    {
+      "id": "implicit",
+      "code": "FLOW-05",
+      "icon": "sdk_spa",
+      "title": {
+        "ar": "التدفق الضمني (Implicit — قديم)",
+        "en": "Implicit Flow (Legacy)"
+      },
+      "desc": {
+        "ar": "يعيد التوكنات مباشرة في #fragment بدون نقطة /token (مهمل في OAuth 2.1).",
+        "en": "Returns id_token & access_token directly in URL #fragment (deprecated in OAuth 2.1)."
+      },
+      "meta": {
+        "ar": "Legacy · #fragment",
+        "en": "Legacy · #fragment"
+      }
+    },
+    {
+      "id": "hybrid",
+      "code": "FLOW-06",
+      "icon": "flow",
+      "title": {
+        "ar": "التدفق الهجين (OIDC Hybrid)",
+        "en": "Hybrid Flow (OIDC)"
+      },
+      "desc": {
+        "ar": "يعيد id_token أمامي فوري (مع c_hash) مع code يُستبدل لاحقاً من الخادم.",
+        "en": "Returns an immediate front-channel id_token (with c_hash) plus a back-channel code."
+      },
+      "meta": {
+        "ar": "OIDC · code id_token",
+        "en": "OIDC · code id_token"
       }
     }
   ],
@@ -284,6 +388,7 @@
       "heroSub": "تدفق Public PKCE، قوالب 14 SDK، وفاحص الهوية السعودية.",
       "openModuleLabel": "فتح",
       "backToCardsLabel": "رجوع",
+      "backToFlowsLabel": "كل تدفقات OAuth / OIDC",
 
       "providerBarTitle": "مزود الهوية",
       "modeVirtual": "مزود RS256 مدمج (فوري)",
@@ -472,6 +577,7 @@
       "heroSub": "Public PKCE flow, 14 SDK templates, and Saudi ID validator.",
       "openModuleLabel": "Open",
       "backToCardsLabel": "Back",
+      "backToFlowsLabel": "All OAuth / OIDC Flows",
 
       "providerBarTitle": "Identity Provider",
       "modeVirtual": "Built-in RS256 Virtual IdP (Instant)",

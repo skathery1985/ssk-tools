@@ -69,6 +69,7 @@
     rotationCount: 0,
     lastProtocolError: '',
     activeTokenTab: 'claims',
+    selectedFlowType: null,
     activeFlowStep: 1,
     discoveryDrawerOpen: false,
     matrixDrawerOpen: false,
@@ -381,6 +382,7 @@
     }
     state.activeMode = mod.id;
     if (!preserveSub) {
+      if (mod.id === 'flow') state.selectedFlowType = null;
       if (mod.id === 'sdks') state.selectedSdkId = null;
       if (mod.id === 'saudi-id') state.saidSubTab = null;
     }
@@ -421,9 +423,72 @@
   }
 
   /* ========================================================================
-     WORKSPACE 1: LIVE PUBLIC PKCE FLOW (4 EXPLICIT STEPS)
+     WORKSPACE 1: OAUTH 2.0 / OIDC FLOWS (6 INTERACTIVE GRANT TYPES)
      ======================================================================== */
   function renderFlowWorkspace(host) {
+    const flowCards = req(state.cfg, 'flowCards');
+    const activeFlowCard = state.selectedFlowType
+      ? flowCards.find((f) => f.id === state.selectedFlowType)
+      : null;
+
+    if (!activeFlowCard) {
+      state.selectedFlowType = null;
+      const arrowIcon = window.SSKPlatform.getIcon('arrow');
+      host.innerHTML = `
+        <div class="oidc-sdk-cards-grid">
+          ${flowCards.map((card) => `
+            <button type="button" class="oidc-mod-card" data-act="select-flow-type" data-flow="${esc(card.id)}">
+              <div class="oidc-mod-top">
+                <div class="ic">${req(MODULE_ICONS, card.icon)}</div>
+                <span class="ssk-tag" dir="ltr">${esc(card.code)}</span>
+              </div>
+              <h3>${esc(loc(card.title))}</h3>
+              <p>${esc(loc(card.desc))}</p>
+              <div class="oidc-mod-foot">
+                <span class="ssk-code-pill">${esc(loc(card.meta))}</span>
+                <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+        ${renderDiscoveryAndMatrixDrawers()}
+      `;
+      const discDrawer = document.getElementById('oidcDiscDrawer');
+      if (discDrawer) discDrawer.addEventListener('toggle', () => { state.discoveryDrawerOpen = discDrawer.open; });
+      const matrixDrawer = document.getElementById('oidcMatrixDrawer');
+      if (matrixDrawer) matrixDrawer.addEventListener('toggle', () => { state.matrixDrawerOpen = matrixDrawer.open; });
+      return;
+    }
+
+    const subBackBar = `
+      <div class="oidc-sub-backbar">
+        <button type="button" class="ssk-btn ssk-btn-sm oidc-back-inline" data-act="back-to-flows">
+          <svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>${esc(t('backToFlowsLabel'))}</span>
+        </button>
+        <div class="oidc-row-actions">
+          <span class="ssk-tag" dir="ltr">${esc(activeFlowCard.code)}</span>
+          <strong style="font-size:14px;">${esc(loc(activeFlowCard.title))}</strong>
+        </div>
+      </div>
+    `;
+
+    if (activeFlowCard.id !== 'pkce-public') {
+      host.innerHTML = `${subBackBar}<div id="oidcExtraFlowMount"></div>`;
+      if (window.OIDCExtraFlows) {
+        window.OIDCExtraFlows.render(
+          document.getElementById('oidcExtraFlowMount'),
+          activeFlowCard.id,
+          {
+            virtualOp: state.virtualOp,
+            virtualIssuer: state.virtualIssuer,
+            redirectUri: getActiveRedirectUri()
+          }
+        );
+      }
+      return;
+    }
+
     const authUrl = buildAuthUrl();
     const isVirtual = state.providerMode === 'virtual';
     const isEditingExternal = !isVirtual && (!state.externalConfigured || state.externalEditing);
@@ -518,7 +583,7 @@
     `;
 
     if (isEditingExternal) {
-      host.innerHTML = providerCardHtml;
+      host.innerHTML = `${subBackBar}${providerCardHtml}`;
       return;
     }
 
@@ -754,6 +819,7 @@
     ` : renderMinStep(4, t('step4Badge'), t('step4Title'), state.rotationCount > 0 ? `${t('rotationCountLabel')} ${state.rotationCount}` : '', state.rotationCount > 0);
 
     host.innerHTML = `
+      ${subBackBar}
       ${providerCardHtml}
       ${step1Html}
       ${step2Html}
@@ -1583,6 +1649,12 @@
     });
 
     document.getElementById('oidcBackBtn').addEventListener('click', () => {
+      if (state.activeMode === 'flow' && state.selectedFlowType) {
+        state.selectedFlowType = null;
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (state.activeMode === 'sdks' && state.selectedSdkId) {
         state.selectedSdkId = null;
         renderActiveWorkspace();
@@ -1638,7 +1710,14 @@
       if (!btn) return;
       const act = btn.getAttribute('data-act');
 
-      if (act === 'set-provider') {
+      if (act === 'select-flow-type') {
+        state.selectedFlowType = btn.getAttribute('data-flow');
+        renderActiveWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (act === 'back-to-flows') {
+        state.selectedFlowType = null;
+        renderActiveWorkspace();
+      } else if (act === 'set-provider') {
         state.providerMode = btn.getAttribute('data-provider');
         if (state.providerMode === 'external' && !state.externalConfigured) {
           state.externalEditing = true;
@@ -1956,6 +2035,7 @@
             } else {
               state.authCode = cb.code;
               state.lastProtocolError = '';
+              state.selectedFlowType = 'pkce-public';
               state.activeFlowStep = 2;
               window.SSKPlatform.toast(t('codeIssuedToast'));
             }
@@ -1963,7 +2043,12 @@
         }
       } catch (_) {}
 
-      syncRouteFromHash();
+      const preserveForCallback = Boolean(state.selectedFlowType);
+      if (preserveForCallback) {
+        openModuleView('flow', false, true);
+      } else {
+        syncRouteFromHash();
+      }
 
       // Generate RSA-2048 keypair asynchronously without blocking first paint
       state.virtualOp.init().then(() => {

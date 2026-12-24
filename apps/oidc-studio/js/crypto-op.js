@@ -97,6 +97,7 @@
       this.authCodes = new Map();
       this.consumedVirtualJtis = new Set();
       this.customUsers = new Map();
+      this.deviceCodes = new Map();
       this.refreshTokens = new Map();
     }
 
@@ -391,6 +392,172 @@
         email_verified: persona.email_verified,
         roles: persona.roles
       };
+    }
+
+    /* ----- Confidential Authorization Code Flow (with client_secret) ----- */
+    issueConfidentialCode({ clientId, redirectUri, scope, nonce, expectedSecret }) {
+      const code = `ssk_conf_${randomUrlSafe(24)}`;
+      this.authCodes.set(code, {
+        clientId,
+        redirectUri,
+        scope,
+        nonce,
+        expectedSecret,
+        persona: this.personas[0],
+        consumed: false,
+        expiresAt: Date.now() + this.codeTtlMs
+      });
+      return code;
+    }
+
+    async exchangeConfidentialCode({ code, clientId, clientSecret, redirectUri }) {
+      await this.init();
+      const record = this.authCodes.get(code);
+      if (!record) throw new Error('invalid_grant: Unknown or invalid authorization code.');
+      if (record.consumed) throw new Error('invalid_grant: Authorization code was already used once.');
+      if (Date.now() > record.expiresAt) throw new Error('invalid_grant: Authorization code expired.');
+      if (record.clientId !== clientId) throw new Error('invalid_grant: client_id mismatch.');
+      if (record.redirectUri !== redirectUri) throw new Error('invalid_grant: redirect_uri mismatch.');
+      if (!clientSecret || clientSecret !== record.expectedSecret) {
+        throw new Error('invalid_client: Client authentication failed (wrong client_secret).');
+      }
+      record.consumed = true;
+      return this._mintTokenBundle({
+        clientId: record.clientId,
+        scope: record.scope,
+        nonce: record.nonce,
+        persona: record.persona,
+        codeForHash: code
+      });
+    }
+
+    /* ----- Client Credentials Flow (M2M — No User, No ID Token) ----- */
+    async issueClientCredentialsToken({ clientId, clientSecret, expectedSecret, scope }) {
+      await this.init();
+      if (!clientId || !clientSecret || clientSecret !== expectedSecret) {
+        throw new Error('invalid_client: Invalid client_id or client_secret.');
+      }
+      const now = Math.floor(Date.now() / 1000);
+      const exp = now + this.tokenExpiresInSec;
+      const accessToken = await this.signJwt({
+        iss: this.issuerUrl,
+        sub: clientId,
+        aud: `${this.issuerUrl}/api`,
+        azp: clientId,
+        gty: 'client-credentials',
+        iat: now,
+        exp,
+        jti: `m2m_${randomUrlSafe(12)}`,
+        scope
+      });
+      return {
+        token_type: 'Bearer',
+        expires_in: this.tokenExpiresInSec,
+        scope,
+        access_token: accessToken
+      };
+    }
+
+    /* ----- Device Authorization Flow (RFC 8628) ----- */
+    startDeviceAuthorization({ clientId, scope }) {
+      const deviceCode = `ssk_dev_${randomUrlSafe(24)}`;
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const digits = '23456789';
+      const bytes = new Uint8Array(8);
+      crypto.getRandomValues(bytes);
+      let userCode = '';
+      for (let i = 0; i < 4; i++) userCode += letters[bytes[i] % letters.length];
+      userCode += '-';
+      for (let i = 4; i < 8; i++) userCode += digits[bytes[i] % digits.length];
+
+      this.deviceCodes.set(deviceCode, {
+        clientId,
+        scope,
+        userCode,
+        status: 'pending', // 'pending' | 'approved' | 'denied' | 'consumed'
+        persona: this.personas[0],
+        expiresAt: Date.now() + this.codeTtlMs
+      });
+
+      return {
+        device_code: deviceCode,
+        user_code: userCode,
+        verification_uri: `${this.issuerUrl}/device`,
+        verification_uri_complete: `${this.issuerUrl}/device?user_code=${userCode}`,
+        expires_in: Math.floor(this.codeTtlMs / 1000),
+        interval: 5
+      };
+    }
+
+    setDeviceDecision(deviceCode, decision) {
+      const rec = this.deviceCodes.get(deviceCode);
+      if (!rec) throw new Error('invalid_grant: Unknown device_code.');
+      rec.status = decision === 'approve' ? 'approved' : 'denied';
+    }
+
+    async pollDeviceToken({ deviceCode, clientId }) {
+      await this.init();
+      const rec = this.deviceCodes.get(deviceCode);
+      if (!rec) throw new Error('invalid_grant: Unknown device_code.');
+      if (rec.clientId !== clientId) throw new Error('invalid_grant: client_id mismatch.');
+      if (Date.now() > rec.expiresAt) throw new Error('expired_token: Device code expired.');
+      if (rec.status === 'pending') {
+        throw new Error('authorization_pending: User has not approved the device yet (complete Step 02 first).');
+      }
+      if (rec.status === 'denied') {
+        throw new Error('access_denied: User denied the device authorization request.');
+      }
+      if (rec.status === 'consumed') {
+        throw new Error('invalid_grant: Device code was already exchanged.');
+      }
+      rec.status = 'consumed';
+      return this._mintTokenBundle({
+        clientId: rec.clientId,
+        scope: rec.scope,
+        nonce: null,
+        persona: rec.persona,
+        codeForHash: null
+      });
+    }
+
+    /* ----- Implicit Flow (Legacy: response_type=id_token token) ----- */
+    async issueImplicitTokens({ clientId, scope, nonce }) {
+      await this.init();
+      const bundle = await this._mintTokenBundle({
+        clientId,
+        scope,
+        nonce,
+        persona: this.personas[0],
+        codeForHash: null
+      });
+      return {
+        token_type: 'Bearer',
+        expires_in: bundle.expires_in,
+        scope: bundle.scope,
+        access_token: bundle.access_token,
+        id_token: bundle.id_token
+      };
+    }
+
+    /* ----- Hybrid Flow (OIDC: response_type=code id_token) ----- */
+    async issueHybridFrontChannel({ clientId, redirectUri, scope, nonce, expectedSecret }) {
+      await this.init();
+      const code = this.issueConfidentialCode({ clientId, redirectUri, scope, nonce, expectedSecret });
+      const persona = this.personas[0];
+      const now = Math.floor(Date.now() / 1000);
+      const cHash = await computeLeftHalfHash(code);
+      const idToken = await this.signJwt({
+        iss: this.issuerUrl,
+        sub: persona.sub,
+        aud: clientId,
+        iat: now,
+        exp: now + this.tokenExpiresInSec,
+        nonce,
+        c_hash: cHash,
+        name: persona.name,
+        email: persona.email
+      });
+      return { code, id_token: idToken };
     }
   }
 
