@@ -66,8 +66,45 @@
         "ar": "MP3 · WAV · M4A · FLAC",
         "en": "MP3 · WAV · M4A · FLAC"
       }
+    },
+    {
+      "id": "image",
+      "code": "MOD-04",
+      "icon": "image",
+      "title": {
+        "ar": "استوديو الصور",
+        "en": "Image Studio"
+      },
+      "desc": {
+        "ar": "تحويل الصيغ (JPG / PNG / WebP / BMP / SVG / ICO)، قص، إزالة الخلفية ومنتقي الألوان.",
+        "en": "Convert JPG, PNG, WebP, BMP, SVG, ICO with quality, crop, BG remover & color picker."
+      },
+      "meta": {
+        "ar": "JPG · PNG · WebP · BMP · SVG",
+        "en": "JPG · PNG · WebP · BMP · SVG"
+      }
     }
   ],
+  "imageStudio": {
+    "acceptedTypes": "image/*,.jpg,.jpeg,.png,.webp,.bmp,.svg,.gif,.avif,.ico",
+    "formats": [
+      { "id": "png", "label": "PNG" },
+      { "id": "jpeg", "label": "JPG" },
+      { "id": "webp", "label": "WebP" },
+      { "id": "bmp", "label": "BMP" },
+      { "id": "svg", "label": "SVG" },
+      { "id": "ico", "label": "ICO" }
+    ],
+    "aspectPresets": [
+      { "id": "none", "label": { "ar": "الأصلي", "en": "Original" } },
+      { "id": "free", "label": { "ar": "حر", "en": "Free" } },
+      { "id": "1:1", "label": { "ar": "1:1", "en": "1:1" } },
+      { "id": "16:9", "label": { "ar": "16:9", "en": "16:9" } },
+      { "id": "9:16", "label": { "ar": "9:16", "en": "9:16" } },
+      { "id": "4:5", "label": { "ar": "4:5", "en": "4:5" } },
+      { "id": "4:3", "label": { "ar": "4:3", "en": "4:3" } }
+    ]
+  },
   "extraction": {
     "qualities": [
       { "value": "max", "label": { "ar": "أقصى دقة متاحة (MAX)", "en": "Max Available" } },

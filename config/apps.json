@@ -69,16 +69,16 @@
         "en": "Media"
       },
       "summary": {
-        "ar": "تنزيل وقص الفيديو، محرر الصوت (تسريع وتبطيئ 0.25x–4x)، كروما، علامة مائية و MP4/MP3/WAV.",
-        "en": "Video & audio editor: social links, waveform audio trimmer & speed (0.25x–4x), crop, green screen, watermark."
+        "ar": "تنزيل وقص الفيديو، محرر الصوت (0.25x–4x)، واستوديو الصور (تحويل الصيغ، قص، إزالة الخلفية ومنتقي الألوان).",
+        "en": "Video, audio & image studio: social links, audio trimmer (0.25x–4x), image converter (JPG/PNG/WebP/BMP/SVG), BG remover & color picker."
       },
       "metrics": {
-        "ar": "فيديو وصوت",
-        "en": "Video & Audio"
+        "ar": "فيديو وصوت وصور",
+        "en": "Video, Audio & Image"
       },
       "highlights": {
-        "ar": ["روابط وملفات", "محرر الصوت 0.25x–4x", "كروما وشعار", "MP4 / MP3 / WAV"],
-        "en": ["Links & Files", "Audio Editor 0.25x–4x", "Green Screen", "MP4 / MP3 / WAV"]
+        "ar": ["روابط وفيديو", "محرر الصوت 0.25x–4x", "تحويل وإزالة خلفية الصور", "MP4 / MP3 / PNG / WebP"],
+        "en": ["Video & Links", "Audio Editor 0.25x–4x", "Image Studio & BG Remover", "MP4 / MP3 / PNG / WebP"]
       }
     },
     {
