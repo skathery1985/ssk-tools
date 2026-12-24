@@ -17,42 +17,25 @@
   },
   "modules": [
     {
-      "id": "social",
+      "id": "video",
       "code": "MOD-01",
-      "icon": "link",
+      "icon": "video",
       "title": {
-        "ar": "تنزيل من رابط",
-        "en": "Paste Social Link"
+        "ar": "محرر الفيديو",
+        "en": "Video Editor"
       },
       "desc": {
-        "ar": "جلب فيديو أو صوت من روابط التواصل للتنزيل أو التعديل.",
-        "en": "Download or edit video & audio from social links."
+        "ar": "رابط مباشر أو ملف من جهازك: قص، اقتصاص، كروما، علامة مائية وتصدير MP4 أو MP3 أو GIF.",
+        "en": "Paste a link or upload a file: trim, crop, green screen, watermark, and export MP4, MP3, or GIF."
       },
       "meta": {
-        "ar": "X · Instagram · TikTok · YouTube",
-        "en": "X · Instagram · TikTok · YouTube"
-      }
-    },
-    {
-      "id": "local",
-      "code": "MOD-02",
-      "icon": "upload",
-      "title": {
-        "ar": "ملف من جهازك",
-        "en": "Local Device File"
-      },
-      "desc": {
-        "ar": "قص، اقتصاص، كروما، علامة مائية وتصدير MP4 أو MP3 أو GIF.",
-        "en": "Trim, crop, green screen, watermark, and export MP4, MP3, or GIF."
-      },
-      "meta": {
-        "ar": "MP4 · MOV · WEBM · MP3 · WAV",
-        "en": "MP4 · MOV · WEBM · MP3 · WAV"
+        "ar": "URL · MP4 · MOV · WEBM · GIF",
+        "en": "URL · MP4 · MOV · WEBM · GIF"
       }
     },
     {
       "id": "audio",
-      "code": "MOD-03",
+      "code": "MOD-02",
       "icon": "waveform",
       "title": {
         "ar": "محرر الصوت",
@@ -69,7 +52,7 @@
     },
     {
       "id": "image",
-      "code": "MOD-04",
+      "code": "MOD-03",
       "icon": "image",
       "title": {
         "ar": "استوديو الصور",
@@ -309,11 +292,9 @@
       "headerSub": "قص، اقتصاص، كروما، علامة مائية، وتحويل الفيديو والصوت.",
       "openCardLabel": "فتح",
       "backToCardsLabel": "رجوع",
-      "tabSocial": "تنزيل من رابط",
+      "tabSocial": "رابط",
       "tabLocal": "ملف من جهازك",
-      "lblSocialUrl": "رابط الفيديو أو المنشور",
-      "phSocialUrl": "https://x.com/... أو https://instagram.com/reel/...",
-      "detectedPlatform": "المنصة:",
+      "lblSocialUrl": "الرابط (URL)",
       "unknownPlatform": "رابط ويب",
       "lblFetchMode": "النوع",
       "lblFetchQuality": "الدقة",
@@ -438,11 +419,9 @@
       "headerSub": "Trim, crop, green screen, watermark, and convert video & audio.",
       "openCardLabel": "Open",
       "backToCardsLabel": "Back",
-      "tabSocial": "Paste Social Link",
-      "tabLocal": "Local Device File",
-      "lblSocialUrl": "Video or Post URL",
-      "phSocialUrl": "https://x.com/... or https://instagram.com/reel/...",
-      "detectedPlatform": "Platform:",
+      "tabSocial": "Paste Link",
+      "tabLocal": "Local File",
+      "lblSocialUrl": "URL",
       "unknownPlatform": "Web URL",
       "lblFetchMode": "Mode",
       "lblFetchQuality": "Quality",

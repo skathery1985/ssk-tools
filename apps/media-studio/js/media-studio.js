@@ -21,6 +21,7 @@
     waveform: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 4v16"/><path d="M14 7v10"/><path d="M18 5v14"/><path d="M22 12h-2"/></svg>',
     mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>',
     stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
   };
 
@@ -29,7 +30,8 @@
   const chromaWorkCanvas = document.createElement('canvas');
 
   const state = {
-    sourceTab: null, // null (3-card directory) | 'social' | 'local' | 'audio'
+    sourceTab: null, // null (3-card directory) | 'video' | 'audio' | 'image'
+    videoSourceMode: 'link', // 'link' | 'file'
     acquiring: false,
     acquireStatus: '',
     uploadProgress: null,
@@ -1716,7 +1718,7 @@
 
   function renderActiveCardHeader() {
     const modules = SSKPlatform.requireValue(cfg, 'modules');
-    const activeId = state.sourceTab || 'social';
+    const activeId = state.sourceTab || 'video';
     const mod = modules.find(m => m.id === activeId) || modules[0];
 
     return `
@@ -1738,24 +1740,25 @@
 
   function renderSourceAcquisition() {
     const extCfg = SSKPlatform.requireValue(cfg, 'extraction');
-    const detected = detectSocialPlatform(state.social.url);
+    const isVideo = state.sourceTab === 'video';
+    const showLinkForm = isVideo && state.videoSourceMode === 'link';
 
     return `
       <section class="ssk-card">
-        ${state.sourceTab === 'social' ? `
+        ${isVideo ? `
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+            <button type="button" class="chip ${state.videoSourceMode === 'link' ? 'on' : ''}" data-vid-src="link" ${state.acquiring ? 'disabled' : ''}>${tr('tabSocial')}</button>
+            <button type="button" class="chip ${state.videoSourceMode === 'file' ? 'on' : ''}" data-vid-src="file" ${state.acquiring ? 'disabled' : ''}>${tr('tabLocal')}</button>
+          </div>
+        ` : ''}
+
+        ${showLinkForm ? `
           <div class="ms-field">
             <label for="msSocialUrl">${tr('lblSocialUrl')}</label>
             <div class="ms-url-row">
               <div class="ms-url-input-wrap">
-                <input id="msSocialUrl" type="url" value="${escapeAttr(state.social.url)}" placeholder="${escapeAttr(tr('phSocialUrl'))}" ${state.acquiring ? 'disabled' : ''} />
+                <input id="msSocialUrl" type="url" dir="ltr" value="${escapeAttr(state.social.url)}" ${state.acquiring ? 'disabled' : ''} />
               </div>
-            </div>
-          </div>
-
-          <div class="ms-platform-bar">
-            <div>
-              <span style="color:var(--muted)">${tr('detectedPlatform')}</span>
-              <span class="ssk-tag" id="msDetectedBadge">${escapeHtml(detected || 'YouTube · X · Instagram · TikTok')}</span>
             </div>
           </div>
 
@@ -2763,6 +2766,16 @@
       closeToDirectory(false);
       return;
     }
+    if (raw === 'social') {
+      state.videoSourceMode = 'link';
+      openSourceCard('video', false);
+      return;
+    }
+    if (raw === 'local') {
+      state.videoSourceMode = 'file';
+      openSourceCard('video', false);
+      return;
+    }
     openSourceCard(raw, false);
   }
 
@@ -2770,6 +2783,13 @@
     mount.querySelectorAll('[data-open-src]').forEach(card => {
       card.addEventListener('click', () => {
         openSourceCard(card.dataset.openSrc, true);
+      });
+    });
+
+    mount.querySelectorAll('[data-vid-src]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.videoSourceMode = btn.dataset.vidSrc;
+        renderWorkspace();
       });
     });
 
@@ -2784,10 +2804,6 @@
     if (socialUrlIn) {
       socialUrlIn.addEventListener('input', () => {
         state.social.url = socialUrlIn.value;
-        const badge = document.getElementById('msDetectedBadge');
-        if (badge) {
-          badge.textContent = detectSocialPlatform(state.social.url) || 'YouTube · X · Instagram · TikTok';
-        }
       });
       socialUrlIn.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !state.acquiring) {
@@ -3513,11 +3529,13 @@
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => {
     e.preventDefault();
+    if (state.sourceTab === 'image') return;
     if (!state.source && !state.acquiring && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
       const dropped = e.dataTransfer.files[0];
-      if (state.sourceTab !== 'local' && state.sourceTab !== 'audio') {
+      if (state.sourceTab !== 'video' && state.sourceTab !== 'audio') {
         const isPureAudio = /^audio\//i.test(dropped.type || '') || /\.(mp3|wav|m4a|aac|ogg|flac|opus)$/i.test(dropped.name || '');
-        state.sourceTab = isPureAudio ? 'audio' : 'local';
+        state.sourceTab = isPureAudio ? 'audio' : 'video';
+        if (state.sourceTab === 'video') state.videoSourceMode = 'file';
         if (window.location.hash !== `#${state.sourceTab}`) {
           history.pushState(null, '', `#${state.sourceTab}`);
         }

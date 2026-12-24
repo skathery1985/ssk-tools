@@ -2,14 +2,14 @@
    SSK Labs — Media & Video Studio Stylesheet (Blueprint Mono)
    ========================================================================== */
 
-/* 4-Card Directory (2x2 balanced grid on desktop) */
+/* 3-Card Directory (Video Editor, Audio Editor, Image Studio) */
 .ms-cards-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 960px) {
   .ms-cards-grid {
     grid-template-columns: 1fr;
   }
