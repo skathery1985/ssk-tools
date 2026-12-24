@@ -20,8 +20,18 @@
   const pg = {
     cfg: null,
     host: null,
+    wellKnownUrl: '',
     issuer: '',
     discovery: null,
+    endpoints: {
+      authorization_endpoint: '',
+      token_endpoint: '',
+      userinfo_endpoint: '',
+      jwks_uri: '',
+      device_authorization_endpoint: '',
+      revocation_endpoint: '',
+      end_session_endpoint: ''
+    },
     configured: false,
     editing: true,
     clientId: '',
@@ -60,9 +70,19 @@
   }
 
   function ep(name, fallbackSuffix) {
+    if (pg.endpoints[name] && pg.endpoints[name].trim()) return pg.endpoints[name].trim();
     if (pg.discovery && pg.discovery[name]) return pg.discovery[name];
-    const base = pg.issuer.trim().replace(/\/+$/, '');
+    const base = (pg.issuer || '').trim().replace(/\/+$/, '');
     return base ? `${base}${fallbackSuffix}` : '';
+  }
+
+  function applyDiscoveryToEndpoints(doc) {
+    if (!doc) return;
+    pg.discovery = doc;
+    if (doc.issuer) pg.issuer = doc.issuer;
+    Object.keys(pg.endpoints).forEach(k => {
+      if (doc[k]) pg.endpoints[k] = doc[k];
+    });
   }
 
   async function apiPost(pathKey, bodyObj) {
@@ -145,7 +165,7 @@
           <div class="oidc-card-head" style="margin-bottom:0;padding-bottom:0;border-bottom:0;">
             <div class="oidc-card-title">
               <span class="ssk-tag">EXTERNAL IDP</span>
-              <span class="ssk-code-pill" dir="ltr">${esc(pg.issuer)}</span>
+              <span class="ssk-code-pill" dir="ltr">${esc(pg.issuer || pg.wellKnownUrl)}</span>
               <span class="ssk-code-pill" dir="ltr">${esc(pg.clientId)}</span>
             </div>
             <div class="oidc-row-actions">
@@ -161,26 +181,20 @@
         <div class="oidc-card-head">
           <div class="oidc-card-title">
             <span class="ssk-tag">EXTERNAL IDP</span>
-            <h2>${L('إعداد مزود OIDC الخارجي', 'External OIDC Provider Setup')}</h2>
+            <h2>${L('إعداد مزود OIDC عبر Well-Known', 'External OIDC Provider Setup (Well-Known)')}</h2>
           </div>
-          ${pg.discovery ? `<span class="oidc-status-pill ok">${L('تم اكتشاف نقاط النهاية', 'Endpoints Discovered')}</span>` : ''}
+          ${pg.discovery ? `<span class="oidc-status-pill ok">${L('تم جلب نقاط النهاية', 'Endpoints Loaded')}</span>` : ''}
+        </div>
+
+        <div class="oidc-field" style="margin-bottom:12px;">
+          <label class="oidc-label">Well-Known Discovery URL (/.well-known/openid-configuration)</label>
+          <div class="oidc-input-action-row">
+            <input type="url" class="oidc-mono-input" dir="ltr" data-pg-bind="wellKnownUrl" placeholder="https://your-idp.com/.well-known/openid-configuration" value="${esc(pg.wellKnownUrl)}" />
+            <button type="button" class="ssk-btn ssk-btn-pri" data-pg-act="discover" style="white-space:nowrap;">${L('جلب نقاط النهاية', 'Fetch Endpoints')}</button>
+          </div>
         </div>
 
         <div class="oidc-grid-2" style="margin-bottom:12px;">
-          <div class="oidc-field">
-            <label class="oidc-label">Issuer URL</label>
-            <div class="oidc-input-action-row">
-              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-bind="issuer" placeholder="https://your-tenant.auth0.com" value="${esc(pg.issuer)}" />
-              <button type="button" class="ssk-btn ssk-btn-pri" data-pg-act="discover" style="white-space:nowrap;">${L('اكتشاف تلقائي', 'Auto-Discover')}</button>
-            </div>
-          </div>
-          <div class="oidc-field">
-            <label class="oidc-label">Redirect URI</label>
-            <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="redirectUri" value="${esc(pg.redirectUri)}" />
-          </div>
-        </div>
-
-        <div class="oidc-grid-3" style="margin-bottom:12px;">
           <div class="oidc-field">
             <label class="oidc-label">Client ID</label>
             <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="clientId" value="${esc(pg.clientId)}" />
@@ -189,6 +203,13 @@
             <label class="oidc-label">Client Secret (${L('اختياري — للعميل السري / M2M', 'Optional — Confidential / M2M')})</label>
             <input type="password" class="oidc-mono-input" dir="ltr" data-pg-bind="clientSecret" value="${esc(pg.clientSecret)}" />
           </div>
+        </div>
+
+        <div class="oidc-grid-2" style="margin-bottom:12px;">
+          <div class="oidc-field">
+            <label class="oidc-label">Redirect URI</label>
+            <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="redirectUri" value="${esc(pg.redirectUri)}" />
+          </div>
           <div class="oidc-field">
             <label class="oidc-label">Scopes</label>
             <input type="text" class="oidc-mono-input" dir="ltr" data-pg-bind="scope" value="${esc(pg.scope)}" />
@@ -196,11 +217,32 @@
         </div>
 
         <div class="oidc-endpoints-strip">
-          <div class="oidc-grid-4">
-            <div class="oidc-ep-box"><span>GET /authorize</span><code dir="ltr">${esc(ep('authorization_endpoint', '/authorize') || '—')}</code></div>
-            <div class="oidc-ep-box"><span>POST /token</span><code dir="ltr">${esc(ep('token_endpoint', '/token') || '—')}</code></div>
-            <div class="oidc-ep-box"><span>GET /userinfo</span><code dir="ltr">${esc(ep('userinfo_endpoint', '/userinfo') || '—')}</code></div>
-            <div class="oidc-ep-box"><span>GET JWKS</span><code dir="ltr">${esc(ep('jwks_uri', '/.well-known/jwks.json') || '—')}</code></div>
+          <div class="oidc-label" style="margin-bottom:8px;">${L('نقاط النهاية (تُعبأ تلقائياً وقابلة للتعديل)', 'Endpoints (Auto-filled from Well-Known · All Editable)')}</div>
+          <div class="oidc-grid-2" style="gap:10px;margin-bottom:10px;">
+            <div class="oidc-field">
+              <label class="oidc-label">Authorization Endpoint (GET /authorize)</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="authorization_endpoint" value="${esc(pg.endpoints.authorization_endpoint)}" />
+            </div>
+            <div class="oidc-field">
+              <label class="oidc-label">Token Endpoint (POST /token)</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="token_endpoint" value="${esc(pg.endpoints.token_endpoint)}" />
+            </div>
+            <div class="oidc-field">
+              <label class="oidc-label">UserInfo Endpoint (GET /userinfo)</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="userinfo_endpoint" value="${esc(pg.endpoints.userinfo_endpoint)}" />
+            </div>
+            <div class="oidc-field">
+              <label class="oidc-label">JWKS URI (GET JWKS)</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="jwks_uri" value="${esc(pg.endpoints.jwks_uri)}" />
+            </div>
+            <div class="oidc-field">
+              <label class="oidc-label">Device Authorization Endpoint</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="device_authorization_endpoint" value="${esc(pg.endpoints.device_authorization_endpoint)}" />
+            </div>
+            <div class="oidc-field">
+              <label class="oidc-label">Revocation / End Session Endpoint</label>
+              <input type="url" class="oidc-mono-input" dir="ltr" data-pg-ep="revocation_endpoint" value="${esc(pg.endpoints.revocation_endpoint)}" />
+            </div>
           </div>
         </div>
 
@@ -402,7 +444,13 @@
       el.addEventListener('input', () => {
         const k = el.getAttribute('data-pg-bind');
         pg[k] = el.value;
-        if (k === 'issuer') pg.discovery = null;
+        if (k === 'wellKnownUrl') pg.discovery = null;
+      });
+    });
+
+    pg.host.querySelectorAll('[data-pg-ep]').forEach(el => {
+      el.addEventListener('input', () => {
+        pg.endpoints[el.getAttribute('data-pg-ep')] = el.value;
       });
     });
 
@@ -412,23 +460,33 @@
         pg.error = '';
         try {
           if (act === 'discover') {
-            const d = await apiPost('discover', { issuer: pg.issuer.trim() });
-            pg.discovery = d.configuration;
-            window.SSKPlatform.toast(L('تم اكتشاف نقاط النهاية', 'Endpoints discovered'));
+            const target = pg.wellKnownUrl.trim();
+            if (!/^https?:\/\/.+/i.test(target)) {
+              window.SSKPlatform.toast(L('أدخل رابط Well-Known صحيح أولاً', 'Enter a valid Well-Known URL first'), 'error');
+              return;
+            }
+            const d = await apiPost('discover', { issuer: target });
+            applyDiscoveryToEndpoints(d.configuration);
+            window.SSKPlatform.toast(L('تم جلب وتعبئة جميع نقاط النهاية', 'All endpoints fetched & filled'));
           } else if (act === 'save-setup') {
-            if (!/^https?:\/\/.+/i.test(pg.issuer.trim())) {
-              window.SSKPlatform.toast(L('أدخل رابط المزود أولاً', 'Enter a valid Issuer URL first'), 'error');
+            const hasManualEp = Boolean(pg.endpoints.authorization_endpoint.trim() || pg.endpoints.token_endpoint.trim());
+            const wk = pg.wellKnownUrl.trim();
+            if (!hasManualEp && !/^https?:\/\/.+/i.test(wk)) {
+              window.SSKPlatform.toast(L('أدخل رابط Well-Known أو عبّئ نقاط النهاية أولاً', 'Enter a Well-Known URL or fill endpoints first'), 'error');
               return;
             }
             if (!pg.clientId.trim()) {
               window.SSKPlatform.toast(L('أدخل Client ID أولاً', 'Enter a Client ID first'), 'error');
               return;
             }
-            if (!pg.discovery) {
+            if (!hasManualEp && !pg.discovery && /^https?:\/\/.+/i.test(wk)) {
               try {
-                const d = await apiPost('discover', { issuer: pg.issuer.trim() });
-                pg.discovery = d.configuration;
+                const d = await apiPost('discover', { issuer: wk });
+                applyDiscoveryToEndpoints(d.configuration);
               } catch (_) {}
+            }
+            if (!pg.issuer && wk) {
+              pg.issuer = wk.replace(/\/\.well-known\/openid-configuration\/?$/i, '');
             }
             pg.configured = true;
             pg.editing = false;
