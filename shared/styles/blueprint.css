@@ -982,3 +982,135 @@ input[type="range"] {
     max-width: none;
   }
 }
+
+/* ---------- Liked Tools / Favorites Shortcut Bar & Heart Button ---------- */
+.ssk-fav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 0.1s ease, color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ssk-fav-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ssk-fav-btn:hover {
+  border-color: var(--border);
+  color: var(--pri);
+  transform: scale(1.06);
+}
+
+.ssk-fav-btn.liked {
+  border-color: var(--pri);
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.ssk-fav-corner {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+}
+
+.ssk-fav-bar {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.ssk-fav-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ssk-fav-bar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.ssk-fav-heart {
+  display: inline-grid;
+  place-items: center;
+  color: var(--pri);
+}
+
+.ssk-fav-heart svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ssk-fav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ssk-fav-pill {
+  display: inline-flex;
+  align-items: center;
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  background: var(--bg);
+  box-shadow: 2px 2px 0px var(--border);
+  overflow: hidden;
+  transition: transform 0.1s ease;
+}
+
+.ssk-fav-pill:hover {
+  transform: translate(-1px, -1px);
+}
+
+.ssk-fav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.ssk-fav-link:hover {
+  color: var(--pri);
+}
+
+.ssk-fav-rm {
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  width: 28px;
+  height: 100%;
+  min-height: 30px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.ssk-fav-rm:hover {
+  background: var(--sub);
+  color: #dc2626;
+}

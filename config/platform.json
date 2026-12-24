@@ -7,6 +7,7 @@
   "storageKeys": {
     "lang": "ssk_labs_lang",
     "theme": "ssk_labs_theme",
+    "favorites": "ssk_labs_favorites",
     "pdfSignatures": "ssk_labs_pdf_signatures",
     "logs": "ssk_labs_diagnostic_logs"
   },
@@ -62,7 +63,13 @@
       "heroTitle": "أدوات رقمية عملية في مكان واحد.",
       "heroSubtitle": "اختر الأداة وابدأ فوراً — بدون تسجيل وبدون تعقيد.",
       "launchAction": "فتح",
-      "footerCrafted": "بواسطة"
+      "footerCrafted": "بواسطة",
+      "favTitle": "الأدوات المفضلة",
+      "favAddTitle": "إضافة للمفضلة",
+      "favRemoveTitle": "إزالة من المفضلة",
+      "favAddedToast": "تمت الإضافة للمفضلة",
+      "favRemovedToast": "تمت الإزالة من المفضلة",
+      "favClearAll": "مسح الكل"
     },
     "en": {
       "brand": "SSK Labs",
@@ -76,7 +83,13 @@
       "heroTitle": "Practical Web Tools in One Place.",
       "heroSubtitle": "Pick a tool and start right away — fast, private, no sign-up.",
       "launchAction": "Open",
-      "footerCrafted": "AI-Orchestrated by"
+      "footerCrafted": "AI-Orchestrated by",
+      "favTitle": "Liked Tools",
+      "favAddTitle": "Add to Liked Tools",
+      "favRemoveTitle": "Remove from Liked Tools",
+      "favAddedToast": "Added to Liked Tools",
+      "favRemovedToast": "Removed from Liked Tools",
+      "favClearAll": "Clear All"
     }
   }
 }

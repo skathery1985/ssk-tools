@@ -1702,7 +1702,14 @@
           <button type="button" class="ms-mod-card" data-open-src="${escapeAttr(mod.id)}">
             <div class="ms-mod-top">
               <div class="ic">${SSKPlatform.requireValue(UI_ICONS, mod.icon)}</div>
-              <span class="ssk-tag" dir="ltr">${escapeHtml(mod.code)}</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="ssk-tag" dir="ltr">${escapeHtml(mod.code)}</span>
+                ${SSKPlatform.renderFavButton({
+                  id: `media-studio:${mod.id}`,
+                  route: `apps/media-studio/index.html#${mod.id}`,
+                  title: mod.title
+                })}
+              </div>
             </div>
             <h3>${escapeHtml(SSKPlatform.localize(mod.title))}</h3>
             <p>${escapeHtml(SSKPlatform.localize(mod.desc))}</p>
@@ -2781,10 +2788,12 @@
 
   function bindEvents(mount) {
     mount.querySelectorAll('[data-open-src]').forEach(card => {
-      card.addEventListener('click', () => {
+      card.addEventListener('click', e => {
+        if (e.target.closest('[data-ssk-fav]')) return;
         openSourceCard(card.dataset.openSrc, true);
       });
     });
+    SSKPlatform.bindFavButtons(mount);
 
     mount.querySelectorAll('[data-vid-src]').forEach(btn => {
       btn.addEventListener('click', () => {

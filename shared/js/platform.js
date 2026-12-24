@@ -77,7 +77,9 @@
     theme: null,
     headerObserverAttached: false,
     langListeners: [],
-    themeListeners: []
+    themeListeners: [],
+    favListeners: [],
+    favorites: []
   };
 
   function syncHeaderOffset(headerHost) {
@@ -342,6 +344,7 @@
       requireValue(platformCfg, 'defaultTheme')
     );
 
+    loadFavorites();
     applyDocumentAttributes();
     renderShell();
     state.initialized = true;
@@ -351,6 +354,153 @@
     });
 
     return SSKPlatform;
+  }
+
+  const HEART_OUTLINE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+  const HEART_FILLED_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+  function favEsc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function loadFavorites() {
+    try {
+      const key = requireValue(state.platformConfig, 'storageKeys.favorites');
+      const raw = localStorage.getItem(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.favorites = Array.isArray(parsed) ? parsed.filter(x => x && x.id && x.route && x.title) : [];
+    } catch (_) {
+      state.favorites = [];
+    }
+  }
+
+  function persistFavorites() {
+    try {
+      const key = requireValue(state.platformConfig, 'storageKeys.favorites');
+      localStorage.setItem(key, JSON.stringify(state.favorites));
+    } catch (_) {}
+    state.favListeners.forEach(fn => {
+      try { fn(state.favorites); } catch (_) {}
+    });
+  }
+
+  function isFavorite(id) {
+    return state.favorites.some(f => f.id === id);
+  }
+
+  function toggleFavorite(item) {
+    if (!item || !item.id) return false;
+    const idx = state.favorites.findIndex(f => f.id === item.id);
+    if (idx !== -1) {
+      state.favorites.splice(idx, 1);
+      persistFavorites();
+      toast(translateShell('favRemovedToast'));
+      return false;
+    }
+    state.favorites.unshift({
+      id: item.id,
+      route: item.route,
+      title: item.title
+    });
+    persistFavorites();
+    toast(translateShell('favAddedToast'), 'success');
+    return true;
+  }
+
+  function removeFavorite(id) {
+    const idx = state.favorites.findIndex(f => f.id === id);
+    if (idx === -1) return;
+    state.favorites.splice(idx, 1);
+    persistFavorites();
+  }
+
+  function clearFavorites() {
+    state.favorites = [];
+    persistFavorites();
+  }
+
+  function renderFavButton(item, extraClass) {
+    const liked = isFavorite(item.id);
+    const titleText = liked ? translateShell('favRemoveTitle') : translateShell('favAddTitle');
+    const encoded = encodeURIComponent(JSON.stringify(item));
+    const cls = `ssk-fav-btn${liked ? ' liked' : ''}${extraClass ? ' ' + extraClass : ''}`;
+    return `<button type="button" class="${cls}" data-ssk-fav="${encoded}" aria-pressed="${liked}" title="${favEsc(titleText)}" aria-label="${favEsc(titleText)}">${liked ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</button>`;
+  }
+
+  function bindFavButtons(root) {
+    if (!root) return;
+    root.querySelectorAll('[data-ssk-fav]').forEach(btn => {
+      if (btn.dataset.sskFavBound) return;
+      btn.dataset.sskFavBound = '1';
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+          const item = JSON.parse(decodeURIComponent(btn.dataset.sskFav));
+          const nowLiked = toggleFavorite(item);
+          btn.classList.toggle('liked', nowLiked);
+          btn.setAttribute('aria-pressed', String(nowLiked));
+          const titleText = nowLiked ? translateShell('favRemoveTitle') : translateShell('favAddTitle');
+          btn.setAttribute('title', titleText);
+          btn.setAttribute('aria-label', titleText);
+          btn.innerHTML = nowLiked ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
+        } catch (_) {}
+      });
+    });
+  }
+
+  function renderFavoritesBarHtml() {
+    if (!state.favorites.length) return '';
+    const pills = state.favorites.map(f => {
+      const href = resolveFromRoot(f.route);
+      const label = typeof f.title === 'object' ? localize(f.title) : String(f.title);
+      return `
+        <div class="ssk-fav-pill">
+          <a href="${favEsc(href)}" class="ssk-fav-link">
+            <span class="ssk-fav-heart">${HEART_FILLED_SVG}</span>
+            <span>${favEsc(label)}</span>
+          </a>
+          <button type="button" class="ssk-fav-rm" data-ssk-fav-rm="${favEsc(f.id)}" title="${favEsc(translateShell('favRemoveTitle'))}" aria-label="${favEsc(translateShell('favRemoveTitle'))}">×</button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <section class="ssk-fav-bar" aria-label="${favEsc(translateShell('favTitle'))}">
+        <div class="ssk-fav-bar-head">
+          <div class="ssk-fav-bar-title">
+            <span class="ssk-fav-heart">${HEART_FILLED_SVG}</span>
+            <strong>${favEsc(translateShell('favTitle'))}</strong>
+            <span class="ssk-code-pill" dir="ltr">${state.favorites.length}</span>
+          </div>
+          <button type="button" class="ssk-btn ssk-btn-sm" data-ssk-fav-clear="1">${favEsc(translateShell('favClearAll'))}</button>
+        </div>
+        <div class="ssk-fav-pills">${pills}</div>
+      </section>
+    `;
+  }
+
+  function bindFavoritesBar(root, onChangeRender) {
+    if (!root) return;
+    root.querySelectorAll('[data-ssk-fav-rm]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeFavorite(btn.getAttribute('data-ssk-fav-rm'));
+        if (typeof onChangeRender === 'function') onChangeRender();
+      });
+    });
+    const clearBtn = root.querySelector('[data-ssk-fav-clear]');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        clearFavorites();
+        if (typeof onChangeRender === 'function') onChangeRender();
+      });
+    }
   }
 
   const SSKPlatform = {
@@ -383,6 +533,20 @@
     },
     onThemeChange(fn) {
       state.themeListeners.push(fn);
+    },
+    isFavorite,
+    getFavorites() {
+      return state.favorites.slice();
+    },
+    toggleFavorite,
+    removeFavorite,
+    clearFavorites,
+    renderFavButton,
+    bindFavButtons,
+    renderFavoritesBarHtml,
+    bindFavoritesBar,
+    onFavoritesChange(fn) {
+      state.favListeners.push(fn);
     }
   };
 

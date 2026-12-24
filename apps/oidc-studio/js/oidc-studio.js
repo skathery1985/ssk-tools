@@ -364,7 +364,14 @@
       <button type="button" class="oidc-mod-card" data-open-mod="${esc(mod.id)}">
         <div class="oidc-mod-top">
           <div class="ic">${req(MODULE_ICONS, mod.icon)}</div>
-          <span class="ssk-tag" dir="ltr">${esc(mod.code)}</span>
+          <div class="oidc-row-actions">
+            <span class="ssk-tag" dir="ltr">${esc(mod.code)}</span>
+            ${window.SSKPlatform.renderFavButton({
+              id: `oidc-studio:${mod.id}`,
+              route: `apps/oidc-studio/index.html#${mod.id}`,
+              title: mod.title
+            })}
+          </div>
         </div>
         <h3>${esc(loc(mod.title))}</h3>
         <p>${esc(loc(mod.desc))}</p>
@@ -374,6 +381,7 @@
         </div>
       </button>
     `).join('');
+    window.SSKPlatform.bindFavButtons(grid);
   }
 
   function openModuleView(modId, updateHash, preserveSub) {
@@ -1571,6 +1579,7 @@
      ======================================================================== */
   function attachEvents() {
     document.getElementById('oidcCardsGrid').addEventListener('click', (e) => {
+      if (e.target.closest('[data-ssk-fav]')) return;
       const card = e.target.closest('[data-open-mod]');
       if (!card) return;
       openModuleView(card.getAttribute('data-open-mod'), true);

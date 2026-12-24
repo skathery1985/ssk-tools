@@ -150,12 +150,18 @@
 
     gridEl.innerHTML = tools.map(t => `
       <a href="#${t.id}" class="it-tool-card" data-open-tool="${t.id}">
+        ${SSKPlatform.renderFavButton({
+          id: `it-studio:${t.id}`,
+          route: `apps/it-studio/index.html#${t.id}`,
+          title: t.name
+        }, 'ssk-fav-corner')}
         <div class="ic">${svg(t.icon)}</div>
         <h3>${escapeHtml(SSKPlatform.localize(t.name))}</h3>
         <p>${escapeHtml(SSKPlatform.localize(t.desc))}</p>
-        ${t.badge ? `<span class="it-tool-badge">${escapeHtml(t.badge)}</span>` : ''}
+        ${t.badge ? `<span class="it-tool-badge" style="inset-inline-end:50px">${escapeHtml(t.badge)}</span>` : ''}
       </a>
     `).join('');
+    SSKPlatform.bindFavButtons(gridEl);
   }
 
   async function openToolView(id) {

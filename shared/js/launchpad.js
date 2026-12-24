@@ -58,12 +58,16 @@
         <p>${SSKPlatform.translateShell('heroSubtitle')}</p>
       </section>
 
+      ${SSKPlatform.renderFavoritesBarHtml()}
+
       <section aria-label="Applications">
         <div class="ssk-app-grid">
           ${appsHtml}
         </div>
       </section>
     `;
+
+    SSKPlatform.bindFavoritesBar(mount, renderLaunchpad);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -71,6 +75,7 @@
       await SSKPlatform.init();
       renderLaunchpad();
       SSKPlatform.onLangChange(renderLaunchpad);
+      SSKPlatform.onFavoritesChange(renderLaunchpad);
     } catch (err) {
       SSKLogger.error('Launchpad', 'Failed to initialize SSK Labs Launchpad', err.message);
     }

@@ -27,16 +27,30 @@ function renderHome() {
     (CAT === 'all' || d.cat === CAT) &&
     (!q || (d.name.ar + d.name.en + d.desc.ar + d.desc.en).toLowerCase().includes(q))
   ).forEach(d => {
-    grid.append(h('a', {
+    const favWrap = document.createElement('span');
+    favWrap.innerHTML = SSKPlatform.renderFavButton({
+      id: `pdf-suite:${d.id}`,
+      route: `apps/pdf-suite/index.html#${d.id}`,
+      title: d.name
+    }, 'ssk-fav-corner');
+    const card = h('a', {
       class: 'tool',
+      style: 'position:relative',
       href: '#' + d.id,
-      onclick: e => { e.preventDefault(); location.hash = d.id; }
+      onclick: e => {
+        if (e.target.closest('[data-ssk-fav]')) return;
+        e.preventDefault();
+        location.hash = d.id;
+      }
     },
+      favWrap.firstElementChild,
       h('div', { class: 'ic', html: svg(d.icon) }),
       h('h3', null, tt(d.name)),
       h('p', null, tt(d.desc))
-    ));
+    );
+    grid.append(card);
   });
+  SSKPlatform.bindFavButtons(grid);
 
   if (!grid.children.length) {
     grid.append(h('p', { style: 'color:var(--muted);grid-column:1/-1;text-align:center;padding:24px 0' }, t('noResults')));
