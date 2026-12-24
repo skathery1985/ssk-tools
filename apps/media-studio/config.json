@@ -55,8 +55,8 @@
       "code": "MOD-03",
       "icon": "image",
       "title": {
-        "ar": "استوديو الصور",
-        "en": "Image Studio"
+        "ar": "محرر الصور",
+        "en": "Image Editor"
       },
       "desc": {
         "ar": "تحويل الصيغ (JPG / PNG / WebP / BMP / SVG / ICO)، قص، إزالة الخلفية ومنتقي الألوان.",

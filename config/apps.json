@@ -69,16 +69,16 @@
         "en": "Media"
       },
       "summary": {
-        "ar": "تنزيل وقص الفيديو، محرر الصوت (0.25x–4x)، واستوديو الصور (تحويل الصيغ، قص، إزالة الخلفية ومنتقي الألوان).",
-        "en": "Video, audio & image studio: social links, audio trimmer (0.25x–4x), image converter (JPG/PNG/WebP/BMP/SVG), BG remover & color picker."
+        "ar": "محرر الفيديو (رابط أو ملف)، محرر الصوت (0.25x–4x)، ومحرر الصور (تحويل الصيغ، قص، إزالة الخلفية ومنتقي الألوان).",
+        "en": "Video editor (link or file), audio editor (0.25x–4x), and image editor (JPG/PNG/WebP/BMP/SVG, BG remover & color picker)."
       },
       "metrics": {
         "ar": "فيديو وصوت وصور",
         "en": "Video, Audio & Image"
       },
       "highlights": {
-        "ar": ["روابط وفيديو", "محرر الصوت 0.25x–4x", "تحويل وإزالة خلفية الصور", "MP4 / MP3 / PNG / WebP"],
-        "en": ["Video & Links", "Audio Editor 0.25x–4x", "Image Studio & BG Remover", "MP4 / MP3 / PNG / WebP"]
+        "ar": ["محرر الفيديو", "محرر الصوت 0.25x–4x", "محرر الصور وإزالة الخلفية", "MP4 / MP3 / PNG / WebP"],
+        "en": ["Video Editor", "Audio Editor 0.25x–4x", "Image Editor & BG Remover", "MP4 / MP3 / PNG / WebP"]
       }
     },
     {
