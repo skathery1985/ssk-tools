@@ -775,4 +775,240 @@
 
     processJson();
   });
+
+  /* ========================================================================
+     Tool 16: XML Prettify, Format, Minify & Validator
+     ======================================================================== */
+  const xmlState = {
+    input: null,
+    mode: 'prettify',       // 'prettify' | 'minify'
+    indent: '2',            // '2' | '4' | 'tab'
+    collapseEmpty: true,
+    stripComments: false
+  };
+
+  function escapeXmlText(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeXmlAttr(str) {
+    return escapeXmlText(str).replace(/"/g, '&quot;');
+  }
+
+  function serializeXmlNode(node, depth, indentUnit, minify, collapseEmpty, stripComments) {
+    const pad = minify ? '' : indentUnit.repeat(depth);
+    const nl = minify ? '' : '\n';
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      const txt = node.nodeValue || '';
+      const trimmed = txt.trim();
+      return trimmed ? escapeXmlText(trimmed) : '';
+    }
+
+    if (node.nodeType === Node.CDATA_SECTION_NODE) {
+      return `${pad}<![CDATA[${node.nodeValue || ''}]]>`;
+    }
+
+    if (node.nodeType === Node.COMMENT_NODE) {
+      if (stripComments) return '';
+      return `${pad}<!--${node.nodeValue || ''}-->`;
+    }
+
+    if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+      return `${pad}<?${node.target}${node.data ? ' ' + node.data : ''}?>`;
+    }
+
+    if (node.nodeType === Node.DOCUMENT_TYPE_NODE) {
+      const pub = node.publicId ? ` PUBLIC "${node.publicId}"` : '';
+      const sys = node.systemId ? `${pub ? '' : ' SYSTEM'} "${node.systemId}"` : '';
+      return `<!DOCTYPE ${node.name}${pub}${sys}>`;
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return '';
+    }
+
+    const attrs = Array.from(node.attributes || [])
+      .map(a => ` ${a.name}="${escapeXmlAttr(a.value)}"`)
+      .join('');
+
+    const rawChildren = Array.from(node.childNodes || []).filter(ch => {
+      if (ch.nodeType === Node.TEXT_NODE) return (ch.nodeValue || '').trim().length > 0;
+      if (ch.nodeType === Node.COMMENT_NODE) return !stripComments;
+      return true;
+    });
+
+    if (rawChildren.length === 0) {
+      return collapseEmpty
+        ? `${pad}<${node.tagName}${attrs}/>`
+        : `${pad}<${node.tagName}${attrs}></${node.tagName}>`;
+    }
+
+    if (rawChildren.length === 1 && rawChildren[0].nodeType === Node.TEXT_NODE) {
+      const textVal = escapeXmlText((rawChildren[0].nodeValue || '').trim());
+      return `${pad}<${node.tagName}${attrs}>${textVal}</${node.tagName}>`;
+    }
+
+    const innerParts = rawChildren
+      .map(ch => {
+        if (ch.nodeType === Node.TEXT_NODE) {
+          return `${minify ? '' : indentUnit.repeat(depth + 1)}${escapeXmlText((ch.nodeValue || '').trim())}`;
+        }
+        return serializeXmlNode(ch, depth + 1, indentUnit, minify, collapseEmpty, stripComments);
+      })
+      .filter(Boolean);
+
+    return `${pad}<${node.tagName}${attrs}>${nl}${innerParts.join(nl)}${nl}${pad}</${node.tagName}>`;
+  }
+
+  function formatXmlDocument(raw, opts) {
+    const trimmed = raw.trim();
+    const prologMatch = trimmed.match(/^<\?xml\s+[\s\S]*?\?>/i);
+    const prolog = prologMatch ? prologMatch[0] : '';
+
+    const doc = new DOMParser().parseFromString(trimmed, 'application/xml');
+    const parseErr = doc.querySelector('parsererror');
+    if (parseErr) {
+      const msg = (parseErr.textContent || 'Invalid XML syntax').replace(/\s+/g, ' ').trim();
+      throw new Error(msg);
+    }
+
+    const indentUnit = opts.indent === 'tab' ? '\t' : ' '.repeat(parseInt(opts.indent, 10) || 2);
+    const minify = opts.mode === 'minify';
+    const nl = minify ? '' : '\n';
+
+    const topParts = [];
+    if (prolog) topParts.push(prolog);
+
+    Array.from(doc.childNodes).forEach(node => {
+      const out = serializeXmlNode(node, 0, indentUnit, minify, opts.collapseEmpty, opts.stripComments);
+      if (out) topParts.push(out);
+    });
+
+    return topParts.join(nl);
+  }
+
+  ITStudio.registerTool('xml-studio', container => {
+    const sample = SSKPlatform.requireValue(window.IT_CFG, 'xmlSample');
+    if (xmlState.input === null) xmlState.input = sample;
+
+    container.innerHTML = `
+      <section class="ssk-card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="chip ${xmlState.mode === 'prettify' ? 'on' : ''}" data-xml-mode="prettify">${L('تنسيق', 'Prettify')}</button>
+            <button type="button" class="chip ${xmlState.mode === 'minify' ? 'on' : ''}" data-xml-mode="minify">${L('ضغط', 'Minify')}</button>
+            <select id="xmlIndentSel" class="${xmlState.mode === 'minify' ? 'hidden' : ''}" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px">
+              <option value="2" ${xmlState.indent === '2' ? 'selected' : ''}>${L('مسافتين', '2 Spaces')}</option>
+              <option value="4" ${xmlState.indent === '4' ? 'selected' : ''}>${L('4 مسافات', '4 Spaces')}</option>
+              <option value="tab" ${xmlState.indent === 'tab' ? 'selected' : ''}>Tab</option>
+            </select>
+            <label class="check" style="margin:0;font-size:12.5px">
+              <input type="checkbox" id="xmlCollapseChk" ${xmlState.collapseEmpty ? 'checked' : ''} />
+              <span>${L('إغلاق الوسوم الفارغة (<tag/>)', 'Self-close empty')}</span>
+            </label>
+            <label class="check" style="margin:0;font-size:12.5px">
+              <input type="checkbox" id="xmlStripCommentsChk" ${xmlState.stripComments ? 'checked' : ''} />
+              <span>${L('إزالة التعليقات', 'Strip comments')}</span>
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" id="xmlSampleBtn" class="ssk-btn ssk-btn-sm">${L('مثال', 'Sample')}</button>
+            <button type="button" id="xmlClearBtn" class="ssk-btn ssk-btn-sm">${tr('clear')}</button>
+            <button type="button" id="xmlDlBtn" class="ssk-btn ssk-btn-sm">${svg('download')}<span>.xml</span></button>
+            <button type="button" id="xmlCopyBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">${svg('copy')}<span>${tr('copy')}</span></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="it-two-col">
+        <section class="ssk-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>${L('المدخل', 'Input XML')}</strong>
+            <span id="xmlInStat" class="ssk-code-pill"></span>
+          </div>
+          <textarea id="xmlInput" class="it-mono" rows="16">${escapeHtml(xmlState.input)}</textarea>
+          <div id="xmlErr" class="it-err-box hidden"></div>
+        </section>
+
+        <section class="ssk-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <strong>${L('المخرج', 'Output XML')}</strong>
+            <span id="xmlOutStat" class="ssk-tag"></span>
+          </div>
+          <textarea id="xmlOutput" class="it-mono" rows="16" readonly></textarea>
+        </section>
+      </div>
+    `;
+
+    let latestOut = '';
+
+    const processXml = () => {
+      const raw = xmlState.input;
+      const errEl = document.getElementById('xmlErr');
+      const outEl = document.getElementById('xmlOutput');
+      const inStat = document.getElementById('xmlInStat');
+      const outStat = document.getElementById('xmlOutStat');
+
+      const inBytes = new TextEncoder().encode(raw).byteLength;
+      inStat.textContent = `${inBytes} B`;
+      errEl.classList.add('hidden');
+
+      if (!raw.trim()) {
+        latestOut = '';
+        outEl.value = '';
+        outStat.textContent = '0 B';
+        return;
+      }
+
+      try {
+        latestOut = formatXmlDocument(raw, xmlState);
+        outEl.value = latestOut;
+        const outBytes = new TextEncoder().encode(latestOut).byteLength;
+        const deltaPct = inBytes > 0 ? Math.round(((outBytes - inBytes) / inBytes) * 100) : 0;
+        const deltaStr = deltaPct <= 0 ? `${deltaPct}%` : `+${deltaPct}%`;
+        outStat.textContent = `${outBytes} B (${deltaStr})`;
+      } catch (err) {
+        latestOut = '';
+        outEl.value = '';
+        outStat.textContent = L('خطأ نحوي', 'Invalid XML');
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    };
+
+    container.querySelectorAll('[data-xml-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        xmlState.mode = btn.dataset.xmlMode;
+        container.querySelectorAll('[data-xml-mode]').forEach(b => b.classList.toggle('on', b === btn));
+        document.getElementById('xmlIndentSel').classList.toggle('hidden', xmlState.mode === 'minify');
+        processXml();
+      });
+    });
+
+    document.getElementById('xmlIndentSel').addEventListener('change', e => { xmlState.indent = e.target.value; processXml(); });
+    document.getElementById('xmlCollapseChk').addEventListener('change', e => { xmlState.collapseEmpty = e.target.checked; processXml(); });
+    document.getElementById('xmlStripCommentsChk').addEventListener('change', e => { xmlState.stripComments = e.target.checked; processXml(); });
+    document.getElementById('xmlInput').addEventListener('input', e => { xmlState.input = e.target.value; processXml(); });
+    document.getElementById('xmlSampleBtn').addEventListener('click', () => {
+      xmlState.input = sample;
+      document.getElementById('xmlInput').value = sample;
+      processXml();
+    });
+    document.getElementById('xmlClearBtn').addEventListener('click', () => {
+      xmlState.input = '';
+      document.getElementById('xmlInput').value = '';
+      processXml();
+    });
+    document.getElementById('xmlCopyBtn').addEventListener('click', () => copyText(latestOut));
+    document.getElementById('xmlDlBtn').addEventListener('click', () => {
+      if (!latestOut) return;
+      downloadBlob(new Blob([latestOut], { type: 'application/xml' }), `ssk-labs-${xmlState.mode}.xml`);
+    });
+
+    processXml();
+  });
 })();
