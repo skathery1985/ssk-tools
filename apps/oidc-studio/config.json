@@ -369,42 +369,82 @@
     {
       "tag": "SIGNATURE",
       "ar": "التحقق من التوقيع الرقمي (RS256 / ES256) محلياً باستخدام المفتاح العام من JWKS المطابق لـ kid.",
-      "en": "Verify cryptographic signature (RS256 / ES256) locally against the matching JWKS public key (kid)."
+      "en": "Verify cryptographic signature (RS256 / ES256) locally against the matching JWKS public key (kid).",
+      "details": {
+        "ar": "1. اجلب jwks_uri مرة واحدة من /.well-known/openid-configuration وخزّن المفاتيح مؤقتاً (Cache) في الذاكرة — لا تستدعِ نقطة JWKS مع كل طلب!\n2. ابحث عن المفتاح المطابق لـ header.kid مع use=\"sig\".\n3. إذا لم تجد kid في الكاش (بسبب تدوير مفاتيح المزود)، نفّذ تحديثاً واحداً محدود المعدل (rate-limited refresh) لـ jwks_uri ثم أعد المحاولة.\n4. تحقق من التوقيع محلياً بمكتبة موثوقة (jose / PyJWT / Nimbus / IdentityModel) بدون الاتصال بـ /introspect.",
+        "en": "1. Fetch jwks_uri from /.well-known/openid-configuration and cache keys in memory (never call the JWKS/certs endpoint on every request).\n2. Match the key by header.kid (and use=\"sig\").\n3. If kid is not in cache (provider key rotation), do a single rate-limited JWKS refresh and retry.\n4. Verify locally with a vetted JWT library (jose, PyJWT, Nimbus, Microsoft.IdentityModel) — no network round-trip per request."
+      },
+      "snippet": "const jwks = createRemoteJWKSet(new URL(discovery.jwks_uri)); // cached + auto-rotates on unknown kid\nconst { payload } = await jwtVerify(token, jwks, { algorithms: ['RS256', 'ES256'] });"
     },
     {
       "tag": "ALG",
       "ar": "تقييد الخوارزميات المسموحة في الهيدر ورفض alg: none أو هجوم تبديل الخوارزمية (HS256 confusion).",
-      "en": "Enforce an explicit algorithm allowlist; reject alg: none and asymmetric-to-HMAC (HS256) confusion."
+      "en": "Enforce an explicit algorithm allowlist; reject alg: none and asymmetric-to-HMAC (HS256) confusion.",
+      "details": {
+        "ar": "لا تقرأ header.alg وتمرّره مباشرة إلى دالة التحقق! ثبّت قائمة صريحة بالخوارزميات غير المتماثلة فقط (مثل RS256 أو ES256) وارفض alg: none و HS256 لتجنّب هجوم توقيع التوكن باستخدام المفتاح العام كمفتاح HMAC.",
+        "en": "Never trust header.alg dynamically. Hard-pin an allowlist of asymmetric algorithms (e.g. RS256, ES256) in your verifier options and reject alg: \"none\" and HS256 to prevent key-confusion attacks."
+      },
+      "snippet": "allowedAlgs = ['RS256', 'ES256']\nif header.alg not in allowedAlgs: raise InvalidTokenError('Disallowed alg')"
     },
     {
       "tag": "ISS",
       "ar": "التحقق من التطابق التام لمطالبة iss مع رابط المزود المعتمد (Issuer URL).",
-      "en": "Verify exact match of iss claim against your configured OIDC Issuer URL."
+      "en": "Verify exact match of iss claim against your configured OIDC Issuer URL.",
+      "details": {
+        "ar": "قارن payload.iss بالمطابقة الحرفية التامة مع رابط المزود المضبوط لديك (انتبه للشرطة المائلة / في النهاية). لا تستخدم iss الموجود داخل التوكن لجلب JWKS ديناميكياً إلا إذا كان ضمن قائمة مسموحة صارمة (لمنع SSRF وتزوير المفاتيح).",
+        "en": "Check exact equality payload.iss === EXPECTED_ISSUER (watch trailing slashes). Never dynamically fetch JWKS from an untrusted token's iss claim unless it is in a strict allowlist (prevents SSRF & key spoofing)."
+      },
+      "snippet": "if (payload.iss !== EXPECTED_ISSUER) throw new Error('Invalid issuer');"
     },
     {
       "tag": "AUD",
       "ar": "التحقق من أن aud يحتوي على client_id (في ID Token) أو معرّف الـ API المستهدف (في Access Token)، و azp عند تعدد aud.",
-      "en": "Verify aud contains your client_id (ID Token) or API audience (Access Token), and check azp when aud is an array."
+      "en": "Verify aud contains your client_id (ID Token) or API audience (Access Token), and check azp when aud is an array.",
+      "details": {
+        "ar": "قد يكون aud نصاً واحداً أو مصفوفة. في ID Token يجب أن يتطابق مع client_id، وإذا كان مصفوفة متعددة القيم يجب التحقق أيضاً من payload.azp === client_id (وفق OIDC Core §3.1.3.7). في Access Token تحقّق أنه يطابق معرّف الـ API الخاص بك لمنع استخدام توكن خدمة أخرى.",
+        "en": "aud may be a string or an array. For ID Tokens, verify it includes your client_id (and if multi-valued, verify payload.azp === client_id per OIDC Core §3.1.3.7). For Access Tokens, verify it matches your API identifier to prevent cross-API token replay."
+      },
+      "snippet": "const auds = Array.isArray(payload.aud) ? payload.aud : [payload.aud];\nif (!auds.includes(EXPECTED_AUD)) throw new Error('Invalid audience');\nif (auds.length > 1 && payload.azp !== CLIENT_ID) throw new Error('Invalid azp');"
     },
     {
       "tag": "EXP / NBF",
       "ar": "فحص صلاحية exp و nbf مع هامش انحراف وقت صغير (30–60 ثانية كحد أقصى).",
-      "en": "Validate exp (not expired) and nbf (not before) with tight clock-skew tolerance (≤ 60s)."
+      "en": "Validate exp (not expired) and nbf (not before) with tight clock-skew tolerance (≤ 60s).",
+      "details": {
+        "ar": "ارفض التوكن فوراً إذا انتهت صلاحيته (now > exp + skew) أو لم يبدأ وقته بعد (nbf موجود و now + skew < nbf). حافظ على هامش skew صغيراً (30–60 ثانية) وتأكد أن ساعة الخادم متزامنة عبر NTP.",
+        "en": "Reject if current Unix time exceeds exp + skew, or (when nbf is present) is earlier than nbf - skew. Keep clock skew tight (30–60s max) and ensure server clocks are NTP-synced."
+      },
+      "snippet": "const now = Math.floor(Date.now() / 1000), skew = 60;\nif (now > payload.exp + skew) throw new Error('Token expired');\nif (payload.nbf && now + skew < payload.nbf) throw new Error('Token not yet valid');"
     },
     {
       "tag": "NONCE",
       "ar": "مطابقة nonce داخل ID Token مع القيمة العشوائية المخزّنة في جلسة تسجيل الدخول لمنع Replay.",
-      "en": "Match nonce in ID Token against the per-login random value stored before redirect to prevent replay."
+      "en": "Match nonce in ID Token against the per-login random value stored before redirect to prevent replay.",
+      "details": {
+        "ar": "خاص بـ ID Token عند تسجيل الدخول: قارن payload.nonce مع القيمة العشوائية التي أنشأتها قبل التوجيه إلى /authorize وخزّنتها في جلسة المستخدم، ثم احذفها فوراً بعد أول استخدام لمنع إعادة تشغيل التوكن.",
+        "en": "Applies to ID Tokens during login: compare payload.nonce against the per-login random value saved in the user's session before /authorize, then immediately consume/delete it so the ID Token cannot be replayed."
+      },
+      "snippet": "if (payload.nonce !== session.expectedNonce) throw new Error('Nonce mismatch');\ndelete session.expectedNonce;"
     },
     {
       "tag": "AT_HASH / C_HASH",
       "ar": "التحقق من at_hash و c_hash عند وجودهما لربط ID Token مع access_token و code.",
-      "en": "Verify at_hash / c_hash when present to bind ID Token cryptographically to access_token and code."
+      "en": "Verify at_hash / c_hash when present to bind ID Token cryptographically to access_token and code.",
+      "details": {
+        "ar": "عند وجود at_hash (أو c_hash في Hybrid Flow)، احسب SHA-256 لقيمة access_token (أو code) عند استخدام RS256/ES256، خذ النصف الأيسر (أول 16 بايت)، حوّله إلى Base64URL بدون = وقارنه مع at_hash في ID Token.",
+        "en": "When at_hash (or c_hash in Hybrid flows) is present: hash access_token (or code) with SHA-256 (for RS256/ES256), take the left-most 128 bits (16 bytes), Base64URL-encode without padding, and compare with payload.at_hash."
+      },
+      "snippet": "const expectedAtHash = base64url(sha256(accessToken).subarray(0, 16));\nif (payload.at_hash && payload.at_hash !== expectedAtHash) throw new Error('at_hash mismatch');"
     },
     {
       "tag": "SCOPES / ROLES",
       "ar": "عدم الاعتماد على وجود التوكن وحده — فحص scope و roles/permissions لكل نقطة API.",
-      "en": "Validate required scope and roles/permissions on every API endpoint (never trust token presence alone)."
+      "en": "Validate required scope and roles/permissions on every API endpoint (never trust token presence alone).",
+      "details": {
+        "ar": "صحة توقيع التوكن تعني فقط المصادقة (Authentication) ولا تعني الصلاحية (Authorization). افحص scope (مفصول بمسافات) أو roles/permissions المطلوبة في كل مسار API وتحقق أن sub يملك صلاحية الوصول للمورد المطلوب.",
+        "en": "A valid JWT signature proves authentication, not authorization. Parse space-delimited scope and roles/permissions on every protected route and enforce resource-level ownership against payload.sub."
+      },
+      "snippet": "const scopes = (payload.scope || '').split(' ');\nif (!scopes.includes('orders:write')) return res.status(403).json({ error: 'insufficient_scope' });"
     }
   ],
   "oidcSecurityChecklist": [

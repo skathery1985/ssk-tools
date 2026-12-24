@@ -858,6 +858,25 @@
         ${items.map((item, idx) => {
           const key = `${prefix}_${idx}`;
           const checked = Boolean(state.checkedItems[key]);
+          if (item.details) {
+            return `
+              <div class="oidc-chk-item ${checked ? 'is-done' : ''}">
+                <div class="oidc-chk-item-top">
+                  <input type="checkbox" data-chk-key="${esc(key)}" ${checked ? 'checked' : ''} aria-label="${esc(item.tag)}" />
+                  <details class="oidc-chk-detail">
+                    <summary>
+                      <span class="ssk-code-pill" dir="ltr">${esc(item.tag)}</span>
+                      <span class="oidc-chk-text">${esc(loc(item))}</span>
+                    </summary>
+                    <div class="oidc-chk-guide">
+                      <p class="oidc-chk-guide-text">${esc(loc(item.details)).replace(/\n/g, '<br/>')}</p>
+                      ${item.snippet ? `<pre class="oidc-pre oidc-chk-pre" dir="ltr"><code>${esc(item.snippet)}</code></pre>` : ''}
+                    </div>
+                  </details>
+                </div>
+              </div>
+            `;
+          }
           return `
             <label class="oidc-chk-row">
               <input type="checkbox" data-chk-key="${esc(key)}" ${checked ? 'checked' : ''} />

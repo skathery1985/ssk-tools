@@ -303,6 +303,84 @@
   color: var(--muted);
 }
 
+.oidc-chk-item {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sub);
+  padding: 10px 12px;
+}
+
+.oidc-chk-item-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.oidc-chk-item-top > input[type="checkbox"] {
+  margin-top: 4px;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pri);
+}
+
+.oidc-chk-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.oidc-chk-detail > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-inline-end: 20px;
+  position: relative;
+}
+
+.oidc-chk-detail > summary::-webkit-details-marker {
+  display: none;
+}
+
+.oidc-chk-detail > summary::after {
+  content: '+';
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--pri);
+}
+
+.oidc-chk-detail[open] > summary::after {
+  content: '−';
+}
+
+.oidc-chk-item:has(input:checked) .oidc-chk-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.oidc-chk-guide {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.oidc-chk-guide-text {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.oidc-chk-pre {
+  font-size: 11.5px !important;
+  padding: 10px 12px !important;
+  max-height: 160px !important;
+}
+
 .oidc-card-head {
   display: flex;
   align-items: flex-start;
