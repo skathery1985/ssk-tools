@@ -361,7 +361,7 @@
     const arrowIcon = window.SSKPlatform.getIcon('arrow');
 
     grid.innerHTML = modules.map((mod) => `
-      <button type="button" class="oidc-mod-card" data-open-mod="${esc(mod.id)}">
+      <div role="button" tabindex="0" class="oidc-mod-card" data-open-mod="${esc(mod.id)}">
         <div class="oidc-mod-top">
           <div class="ic">${req(MODULE_ICONS, mod.icon)}</div>
           <div class="oidc-row-actions">
@@ -379,7 +379,7 @@
           <span class="ssk-code-pill">${esc(loc(mod.meta))}</span>
           <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
         </div>
-      </button>
+      </div>
     `).join('');
     window.SSKPlatform.bindFavButtons(grid);
   }
@@ -1578,10 +1578,19 @@
      EVENT DELEGATION & POPUP CALLBACK LISTENER
      ======================================================================== */
   function attachEvents() {
-    document.getElementById('oidcCardsGrid').addEventListener('click', (e) => {
+    const oidcGrid = document.getElementById('oidcCardsGrid');
+    oidcGrid.addEventListener('click', (e) => {
       if (e.target.closest('[data-ssk-fav]')) return;
       const card = e.target.closest('[data-open-mod]');
       if (!card) return;
+      openModuleView(card.getAttribute('data-open-mod'), true);
+    });
+    oidcGrid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('[data-ssk-fav]')) return;
+      const card = e.target.closest('[data-open-mod]');
+      if (!card) return;
+      e.preventDefault();
       openModuleView(card.getAttribute('data-open-mod'), true);
     });
 

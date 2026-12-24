@@ -1699,7 +1699,7 @@
 
       <div class="ms-cards-grid">
         ${modules.map(mod => `
-          <button type="button" class="ms-mod-card" data-open-src="${escapeAttr(mod.id)}">
+          <div role="button" tabindex="0" class="ms-mod-card" data-open-src="${escapeAttr(mod.id)}">
             <div class="ms-mod-top">
               <div class="ic">${SSKPlatform.requireValue(UI_ICONS, mod.icon)}</div>
               <div style="display:flex;align-items:center;gap:6px">
@@ -1717,7 +1717,7 @@
               <span class="ssk-code-pill" dir="ltr">${escapeHtml(SSKPlatform.localize(mod.meta))}</span>
               <span class="ms-mod-open">${tr('openCardLabel')} ${arrowIcon}</span>
             </div>
-          </button>
+          </div>
         `).join('')}
       </div>
     `;
@@ -2790,6 +2790,12 @@
     mount.querySelectorAll('[data-open-src]').forEach(card => {
       card.addEventListener('click', e => {
         if (e.target.closest('[data-ssk-fav]')) return;
+        openSourceCard(card.dataset.openSrc, true);
+      });
+      card.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.target.closest('[data-ssk-fav]')) return;
+        e.preventDefault();
         openSourceCard(card.dataset.openSrc, true);
       });
     });
