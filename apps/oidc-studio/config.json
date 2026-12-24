@@ -26,8 +26,8 @@
       "code": "MOD-01",
       "icon": "flow",
       "title": {
-        "ar": "تدفقات OAuth 2.0 و OIDC (6)",
-        "en": "OAuth 2.0 & OIDC Flows (6)"
+        "ar": "تدفقات OAuth 2.0 و OIDC",
+        "en": "OAuth 2.0 & OIDC Flows"
       },
       "desc": {
         "ar": "اختبار تفاعلي لكل التدفقات: PKCE Public، Confidential، M2M، Device Code، Implicit و Hybrid.",
@@ -365,6 +365,95 @@
       }
     }
   ],
+  "tokenValidationChecklist": [
+    {
+      "tag": "SIGNATURE",
+      "ar": "التحقق من التوقيع الرقمي (RS256 / ES256) محلياً باستخدام المفتاح العام من JWKS المطابق لـ kid.",
+      "en": "Verify cryptographic signature (RS256 / ES256) locally against the matching JWKS public key (kid)."
+    },
+    {
+      "tag": "ALG",
+      "ar": "تقييد الخوارزميات المسموحة في الهيدر ورفض alg: none أو هجوم تبديل الخوارزمية (HS256 confusion).",
+      "en": "Enforce an explicit algorithm allowlist; reject alg: none and asymmetric-to-HMAC (HS256) confusion."
+    },
+    {
+      "tag": "ISS",
+      "ar": "التحقق من التطابق التام لمطالبة iss مع رابط المزود المعتمد (Issuer URL).",
+      "en": "Verify exact match of iss claim against your configured OIDC Issuer URL."
+    },
+    {
+      "tag": "AUD",
+      "ar": "التحقق من أن aud يحتوي على client_id (في ID Token) أو معرّف الـ API المستهدف (في Access Token)، و azp عند تعدد aud.",
+      "en": "Verify aud contains your client_id (ID Token) or API audience (Access Token), and check azp when aud is an array."
+    },
+    {
+      "tag": "EXP / NBF",
+      "ar": "فحص صلاحية exp و nbf مع هامش انحراف وقت صغير (30–60 ثانية كحد أقصى).",
+      "en": "Validate exp (not expired) and nbf (not before) with tight clock-skew tolerance (≤ 60s)."
+    },
+    {
+      "tag": "NONCE",
+      "ar": "مطابقة nonce داخل ID Token مع القيمة العشوائية المخزّنة في جلسة تسجيل الدخول لمنع Replay.",
+      "en": "Match nonce in ID Token against the per-login random value stored before redirect to prevent replay."
+    },
+    {
+      "tag": "AT_HASH / C_HASH",
+      "ar": "التحقق من at_hash و c_hash عند وجودهما لربط ID Token مع access_token و code.",
+      "en": "Verify at_hash / c_hash when present to bind ID Token cryptographically to access_token and code."
+    },
+    {
+      "tag": "SCOPES / ROLES",
+      "ar": "عدم الاعتماد على وجود التوكن وحده — فحص scope و roles/permissions لكل نقطة API.",
+      "en": "Validate required scope and roles/permissions on every API endpoint (never trust token presence alone)."
+    }
+  ],
+  "oidcSecurityChecklist": [
+    {
+      "tag": "PKCE S256",
+      "ar": "إلزام PKCE بطريقة S256 دائماً (ورفض plain) مع code_verifier عشوائي بطول 43–128 حرفاً.",
+      "en": "Require PKCE with S256 (reject plain) using a 43–128 char CSPRNG code_verifier."
+    },
+    {
+      "tag": "NO SECRET",
+      "ar": "عدم تضمين client_secret أبداً في تطبيقات SPA أو الموبايل (استخدم Public Client: auth_method=none).",
+      "en": "Never embed client_secret in SPA or Mobile apps (use Public Client with token_endpoint_auth_method: none)."
+    },
+    {
+      "tag": "REDIRECT_URI",
+      "ar": "تقييد redirect_uri بالمطابقة الحرفية التامة (بدون Wildcards) واستخدام HTTPS (أو Verified App/Universal Links).",
+      "en": "Enforce exact redirect_uri string matching (no wildcards) over HTTPS or Verified Universal/App Links."
+    },
+    {
+      "tag": "STATE / CSRF",
+      "ar": "توليد state عشوائي لكل عملية دخول والتحقق منه في callback لمنع هجمات CSRF و Login Injection.",
+      "en": "Generate a random per-request state and verify it on callback to prevent CSRF & login injection."
+    },
+    {
+      "tag": "SYSTEM BROWSER",
+      "ar": "على الموبايل استخدم متصفح النظام (ASWebAuthenticationSession / Chrome Custom Tabs) وليس WebView مدمج.",
+      "en": "On Mobile, always use System Browser sheets (ASWebAuthenticationSession / Chrome Custom Tabs), never embedded WebViews."
+    },
+    {
+      "tag": "REFRESH ROTATION",
+      "ar": "تفعيل Refresh Token Rotation مع كشف إعادة الاستخدام (Reuse Detection) لإبطال الجلسة فور سرقة التوكن.",
+      "en": "Enable Refresh Token Rotation with Reuse Detection to revoke the token family on replay."
+    },
+    {
+      "tag": "TOKEN STORAGE",
+      "ar": "تخزين التوكنات في الذاكرة أو HttpOnly Cookie (BFF) أو Keychain/Keystore وتجنّب localStorage.",
+      "en": "Store tokens in Memory, HttpOnly BFF Cookies, or OS Keychain/Keystore — avoid localStorage."
+    },
+    {
+      "tag": "JWKS CACHE",
+      "ar": "تخزين مفاتيح JWKS مؤقتاً مع التحديث التلقائي عند ظهور kid جديد لدعم تدوير مفاتيح المزود دون توقف.",
+      "en": "Cache JWKS keys with automatic refresh on unknown kid to support zero-downtime key rotation."
+    },
+    {
+      "tag": "LOGOUT & REVOKE",
+      "ar": "تنظيف الجلسة المحلية واستدعاء /revoke و end_session_endpoint عند تسجيل الخروج.",
+      "en": "Clear local session, revoke refresh tokens (/revoke), and invoke end_session_endpoint on logout."
+    }
+  ],
   "saidRules": {
     "ar": [
       "فحص البادئة والطول: يتكون الرقم من 10 خانات رقمية تماماً، ويبدأ بـ 1 للهوية الوطنية (مواطن) أو 2 لهوية مقيم (إقامة).",
@@ -514,6 +603,8 @@
       "discRawJwksLabel": "وثيقة JWKS الخام",
 
       "matrixTitle": "مصفوفة أمان العميل العام (Public OAuth 2.1 PKCE) وتخزين التوكنات",
+      "tokenChecklistTitle": "قائمة التحقق المحلي من التوكن (Local JWT Validation Checklist)",
+      "securityChecklistTitle": "قائمة التحقق الأمني لتطبيق OIDC (OIDC Security Checklist)",
       "colPlatform": "المنصة / المعمارية",
       "colClientType": "نوع العميل",
       "colStorage": "مكان تخزين التوكن",
@@ -703,6 +794,8 @@
       "discRawJwksLabel": "Raw JWKS JSON",
 
       "matrixTitle": "Public OAuth 2.1 PKCE Architecture & Token Storage Matrix",
+      "tokenChecklistTitle": "Local Token Validation Checklist (JWT)",
+      "securityChecklistTitle": "OIDC Security Implementation Checklist",
       "colPlatform": "Platform / Architecture",
       "colClientType": "Client Type",
       "colStorage": "Token Storage",

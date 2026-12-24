@@ -266,6 +266,43 @@
   color: var(--pri);
 }
 
+/* ---------- Interactive Checklists ---------- */
+.oidc-chk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oidc-chk-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--sub);
+  cursor: pointer;
+}
+
+.oidc-chk-row input[type="checkbox"] {
+  margin-top: 3px;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--pri);
+}
+
+.oidc-chk-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.oidc-chk-row:has(input:checked) .oidc-chk-text {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
 .oidc-card-head {
   display: flex;
   align-items: flex-start;

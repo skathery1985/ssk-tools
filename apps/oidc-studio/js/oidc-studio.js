@@ -73,6 +73,9 @@
     activeFlowStep: 1,
     discoveryDrawerOpen: false,
     matrixDrawerOpen: false,
+    tokenChecklistOpen: false,
+    securityChecklistOpen: false,
+    checkedItems: {},
     inspectorIssuerInput: '',
     inspectorResult: null,
     inspectorError: '',
@@ -457,6 +460,7 @@
       if (discDrawer) discDrawer.addEventListener('toggle', () => { state.discoveryDrawerOpen = discDrawer.open; });
       const matrixDrawer = document.getElementById('oidcMatrixDrawer');
       if (matrixDrawer) matrixDrawer.addEventListener('toggle', () => { state.matrixDrawerOpen = matrixDrawer.open; });
+      bindChecklistDrawers();
       return;
     }
 
@@ -859,10 +863,43 @@
         state.matrixDrawerOpen = matrixDrawer.open;
       });
     }
+    bindChecklistDrawers();
+  }
+
+  function bindChecklistDrawers() {
+    const tokDrawer = document.getElementById('oidcTokenChkDrawer');
+    if (tokDrawer) tokDrawer.addEventListener('toggle', () => { state.tokenChecklistOpen = tokDrawer.open; });
+    const secDrawer = document.getElementById('oidcSecChkDrawer');
+    if (secDrawer) secDrawer.addEventListener('toggle', () => { state.securityChecklistOpen = secDrawer.open; });
+    document.querySelectorAll('[data-chk-key]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        state.checkedItems[cb.getAttribute('data-chk-key')] = cb.checked;
+      });
+    });
+  }
+
+  function renderChecklistItems(prefix, items) {
+    return `
+      <div class="oidc-chk-list">
+        ${items.map((item, idx) => {
+          const key = `${prefix}_${idx}`;
+          const checked = Boolean(state.checkedItems[key]);
+          return `
+            <label class="oidc-chk-row">
+              <input type="checkbox" data-chk-key="${esc(key)}" ${checked ? 'checked' : ''} />
+              <span class="ssk-code-pill" dir="ltr">${esc(item.tag)}</span>
+              <span class="oidc-chk-text">${esc(loc(item))}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `;
   }
 
   function renderDiscoveryAndMatrixDrawers() {
     const matrix = req(state.cfg, 'securityMatrix');
+    const tokChk = req(state.cfg, 'tokenValidationChecklist');
+    const secChk = req(state.cfg, 'oidcSecurityChecklist');
     const disc = state.inspectorResult;
 
     let discBody = '';
@@ -945,6 +982,22 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </details>
+
+      <!-- COLLAPSIBLE LOCAL TOKEN VALIDATION CHECKLIST -->
+      <details class="oidc-collapse-card" id="oidcTokenChkDrawer" ${state.tokenChecklistOpen ? 'open' : ''}>
+        <summary>${esc(t('tokenChecklistTitle'))}</summary>
+        <div class="oidc-collapse-body">
+          ${renderChecklistItems('tok', tokChk)}
+        </div>
+      </details>
+
+      <!-- COLLAPSIBLE OIDC SECURITY IMPLEMENTATION CHECKLIST -->
+      <details class="oidc-collapse-card" id="oidcSecChkDrawer" ${state.securityChecklistOpen ? 'open' : ''}>
+        <summary>${esc(t('securityChecklistTitle'))}</summary>
+        <div class="oidc-collapse-body">
+          ${renderChecklistItems('sec', secChk)}
         </div>
       </details>
     `;

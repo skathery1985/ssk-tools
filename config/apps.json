@@ -92,8 +92,8 @@
         "en": "OIDC & Identity"
       },
       "navLabel": {
-        "ar": "OIDC",
-        "en": "OIDC"
+        "ar": "IAM",
+        "en": "IAM"
       },
       "summary": {
         "ar": "اختبار تدفق Public PKCE، قوالب جاهزة لـ 14 إطار عمل، وفاحص الهوية السعودية.",
