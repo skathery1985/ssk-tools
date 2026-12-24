@@ -518,6 +518,8 @@
       "openModuleLabel": "فتح",
       "backToCardsLabel": "رجوع",
       "backToFlowsLabel": "كل تدفقات OAuth / OIDC",
+      "downloadPostmanBtn": "تحميل Postman (.json)",
+      "postmanDownloadedToast": "تم تحميل ملف Postman Collection جاهز للاستيراد",
 
       "providerBarTitle": "مزود الهوية",
       "modeVirtual": "مزود RS256 مدمج (فوري)",
@@ -709,6 +711,8 @@
       "openModuleLabel": "Open",
       "backToCardsLabel": "Back",
       "backToFlowsLabel": "All OAuth / OIDC Flows",
+      "downloadPostmanBtn": "Postman (.json)",
+      "postmanDownloadedToast": "Postman Collection downloaded — ready to import",
 
       "providerBarTitle": "Identity Provider",
       "modeVirtual": "Built-in RS256 Virtual IdP (Instant)",

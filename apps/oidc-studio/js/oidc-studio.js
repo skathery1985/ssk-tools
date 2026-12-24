@@ -470,6 +470,9 @@
         <div class="oidc-row-actions">
           <span class="ssk-tag" dir="ltr">${esc(activeFlowCard.code)}</span>
           <strong style="font-size:14px;">${esc(loc(activeFlowCard.title))}</strong>
+          <button type="button" class="ssk-btn ssk-btn-sm" data-act="download-postman" data-flow="${esc(activeFlowCard.id)}">
+            ↓ ${esc(t('downloadPostmanBtn'))}
+          </button>
         </div>
       </div>
     `;
@@ -1729,6 +1732,26 @@
       } else if (act === 'back-to-flows') {
         state.selectedFlowType = null;
         renderActiveWorkspace();
+      } else if (act === 'download-postman') {
+        const fid = btn.getAttribute('data-flow') || state.selectedFlowType || 'pkce-public';
+        if (window.OIDCPostman) {
+          window.OIDCPostman.download(fid, {
+            issuer: getActiveIssuer(),
+            authorizationEndpoint: getAuthorizationEndpoint(),
+            tokenEndpoint: getTokenEndpoint(),
+            userinfoEndpoint: getUserInfoEndpoint(),
+            jwksUri: getJwksEndpoint(),
+            clientId: getActiveClientId(),
+            redirectUri: getActiveRedirectUri(),
+            scope: getActiveScope(),
+            verifier: state.verifier,
+            challenge: state.challenge,
+            oauthState: state.oauthState,
+            nonce: state.nonce,
+            authCode: state.authCode
+          });
+          window.SSKPlatform.toast(t('postmanDownloadedToast'));
+        }
       } else if (act === 'set-provider') {
         state.providerMode = btn.getAttribute('data-provider');
         if (state.providerMode === 'external' && !state.externalConfigured) {
