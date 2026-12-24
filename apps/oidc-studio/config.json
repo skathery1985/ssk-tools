@@ -79,15 +79,15 @@
       "code": "FLOW-01",
       "icon": "flow",
       "title": {
-        "ar": "تدفق الرمز مع PKCE (عميل عام)",
+        "ar": "Code Flow with PKCE Public",
         "en": "Code Flow with PKCE Public"
       },
       "desc": {
-        "ar": "الأكثر أماناً للمتصفح والموبايل (بدون client_secret) مع S256 و Refresh Rotation.",
+        "ar": "الأكثر أماناً للمتصفح والموبايل (بدون client_secret) مع S256 و /userinfo و Refresh Rotation.",
         "en": "Recommended for SPA & Mobile (no client_secret) with S256, /userinfo & Refresh Rotation."
       },
       "meta": {
-        "ar": "OAuth 2.1 · بدون Secret",
+        "ar": "OAuth 2.1 · Public Client",
         "en": "OAuth 2.1 · Public Client"
       }
     },
@@ -96,7 +96,7 @@
       "code": "FLOW-02",
       "icon": "sdks",
       "title": {
-        "ar": "تدفق الرمز (عميل سري — Confidential)",
+        "ar": "Code Flow (Confidential)",
         "en": "Code Flow (Confidential)"
       },
       "desc": {
@@ -113,7 +113,7 @@
       "code": "FLOW-03",
       "icon": "sdk_backend",
       "title": {
-        "ar": "بيانات اعتماد العميل (Client Credentials / M2M)",
+        "ar": "Client Credentials (M2M)",
         "en": "Client Credentials (M2M)"
       },
       "desc": {
@@ -121,7 +121,7 @@
         "en": "Machine-to-machine service auth issuing an Access Token with no user login."
       },
       "meta": {
-        "ar": "M2M · بدون مستخدم",
+        "ar": "M2M · No User",
         "en": "M2M · No User"
       }
     },
@@ -130,7 +130,7 @@
       "code": "FLOW-04",
       "icon": "sdk_mobile",
       "title": {
-        "ar": "تدفق تفويض الأجهزة (Device Code)",
+        "ar": "Device Authorization Flow",
         "en": "Device Authorization Flow"
       },
       "desc": {
@@ -147,7 +147,7 @@
       "code": "FLOW-05",
       "icon": "sdk_spa",
       "title": {
-        "ar": "التدفق الضمني (Implicit — قديم)",
+        "ar": "Implicit Flow (Legacy)",
         "en": "Implicit Flow (Legacy)"
       },
       "desc": {
@@ -164,7 +164,7 @@
       "code": "FLOW-06",
       "icon": "flow",
       "title": {
-        "ar": "التدفق الهجين (OIDC Hybrid)",
+        "ar": "Hybrid Flow (OIDC)",
         "en": "Hybrid Flow (OIDC)"
       },
       "desc": {
