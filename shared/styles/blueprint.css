@@ -671,7 +671,8 @@ input[type="range"] {
   padding: 20px 24px;
   margin-bottom: 20px;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
+  z-index: 20;
 }
 
 .ssk-hero::after {
@@ -682,6 +683,8 @@ input[type="range"] {
   bottom: 0;
   width: 6px;
   background: var(--pri);
+  border-start-end-radius: calc(var(--r) - 2px);
+  border-end-end-radius: calc(var(--r) - 2px);
 }
 
 .ssk-hero h1 {
