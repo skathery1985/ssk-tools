@@ -659,7 +659,7 @@
 
           <!-- CARD 02: BACKGROUND REMOVER -->
           <section class="ssk-card">
-            <div class="ms-card-head" style="justify-content:space-between">
+            <div class="ms-card-head" style="justify-content:space-between;${!st.bgRemove.enabled ? 'margin-bottom:0;padding-bottom:0;border-bottom:0;' : ''}">
               <div style="display:flex;align-items:center;gap:8px">
                 <span class="ssk-tag">02</span>
                 <h3>${L('إزالة الخلفية', 'Background Remover')}</h3>
@@ -670,33 +670,35 @@
               </label>
             </div>
 
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
-              <button type="button" class="chip ${st.bgRemove.mode === 'flood' ? 'on' : ''}" data-bg-mode="flood">${L('حواف ذكية (Flood)', 'Smart Edges')}</button>
-              <button type="button" class="chip ${st.bgRemove.mode === 'global' ? 'on' : ''}" data-bg-mode="global">${L('كل اللون (Global)', 'All Matching')}</button>
-            </div>
-
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-              <input id="imgBgColor" type="color" value="${esc(st.bgRemove.keyColor)}" style="width:40px;height:34px;padding:2px;cursor:pointer" />
-              <button type="button" id="imgBgPickBtn" class="ssk-btn ssk-btn-sm">${L('التقاط من الصورة', 'Pick from Image')}</button>
-              <button type="button" id="imgBgAutoBtn" class="ssk-btn ssk-btn-sm">${L('تلقائي (الزوايا)', 'Auto Corners')}</button>
-            </div>
-
-            <div class="ms-img-row-2">
-              <div class="ms-field" style="margin-bottom:0">
-                <label for="imgBgTol">${L('الحساسية', 'Tolerance')}: <strong id="imgBgTolVal" dir="ltr">${st.bgRemove.tolerance}</strong></label>
-                <input id="imgBgTol" type="range" min="1" max="120" value="${st.bgRemove.tolerance}" />
+            ${st.bgRemove.enabled ? `
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+                <button type="button" class="chip ${st.bgRemove.mode === 'flood' ? 'on' : ''}" data-bg-mode="flood">${L('حواف ذكية (Flood)', 'Smart Edges')}</button>
+                <button type="button" class="chip ${st.bgRemove.mode === 'global' ? 'on' : ''}" data-bg-mode="global">${L('كل اللون (Global)', 'All Matching')}</button>
               </div>
-              <div class="ms-field" style="margin-bottom:0">
-                <label for="imgBgFeather">${L('تنعيم الحواف', 'Edge Softness')}: <strong id="imgBgFeatherVal" dir="ltr">${st.bgRemove.feather}</strong></label>
-                <input id="imgBgFeather" type="range" min="0" max="30" value="${st.bgRemove.feather}" />
-              </div>
-            </div>
 
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
-              <button type="button" class="chip ${st.bgRemove.replaceMode === 'transparent' ? 'on' : ''}" data-bg-rep="transparent">${L('خلفية شفافة', 'Transparent')}</button>
-              <button type="button" class="chip ${st.bgRemove.replaceMode === 'color' ? 'on' : ''}" data-bg-rep="color">${L('لون بديل', 'Solid Color')}</button>
-              ${st.bgRemove.replaceMode === 'color' ? `<input id="imgBgRepColor" type="color" value="${esc(st.bgRemove.replaceColor)}" style="width:36px;height:30px;padding:2px" />` : ''}
-            </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+                <input id="imgBgColor" type="color" value="${esc(st.bgRemove.keyColor)}" style="width:40px;height:34px;padding:2px;cursor:pointer" />
+                <button type="button" id="imgBgPickBtn" class="ssk-btn ssk-btn-sm">${L('التقاط من الصورة', 'Pick from Image')}</button>
+                <button type="button" id="imgBgAutoBtn" class="ssk-btn ssk-btn-sm">${L('تلقائي (الزوايا)', 'Auto Corners')}</button>
+              </div>
+
+              <div class="ms-img-row-2">
+                <div class="ms-field" style="margin-bottom:0">
+                  <label for="imgBgTol">${L('الحساسية', 'Tolerance')}: <strong id="imgBgTolVal" dir="ltr">${st.bgRemove.tolerance}</strong></label>
+                  <input id="imgBgTol" type="range" min="1" max="120" value="${st.bgRemove.tolerance}" />
+                </div>
+                <div class="ms-field" style="margin-bottom:0">
+                  <label for="imgBgFeather">${L('تنعيم الحواف', 'Edge Softness')}: <strong id="imgBgFeatherVal" dir="ltr">${st.bgRemove.feather}</strong></label>
+                  <input id="imgBgFeather" type="range" min="0" max="30" value="${st.bgRemove.feather}" />
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+                <button type="button" class="chip ${st.bgRemove.replaceMode === 'transparent' ? 'on' : ''}" data-bg-rep="transparent">${L('خلفية شفافة', 'Transparent')}</button>
+                <button type="button" class="chip ${st.bgRemove.replaceMode === 'color' ? 'on' : ''}" data-bg-rep="color">${L('لون بديل', 'Solid Color')}</button>
+                ${st.bgRemove.replaceMode === 'color' ? `<input id="imgBgRepColor" type="color" value="${esc(st.bgRemove.replaceColor)}" style="width:36px;height:30px;padding:2px" />` : ''}
+              </div>
+            ` : ''}
           </section>
 
           <!-- CARD 03: CONVERT & EXPORT -->
@@ -954,7 +956,7 @@
     // Background Remover
     document.getElementById('imgBgEnable').addEventListener('change', e => {
       st.bgRemove.enabled = e.target.checked;
-      paintPreviewCanvas();
+      render();
     });
     mount.querySelectorAll('[data-bg-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -963,36 +965,44 @@
         render();
       });
     });
-    document.getElementById('imgBgColor').addEventListener('input', e => {
-      st.bgRemove.keyColor = e.target.value;
-      st.bgRemove.enabled = true;
-      document.getElementById('imgBgEnable').checked = true;
-      paintPreviewCanvas();
-    });
-    document.getElementById('imgBgPickBtn').addEventListener('click', () => {
-      st.canvasMode = 'bgpick';
-      render();
-    });
-    document.getElementById('imgBgAutoBtn').addEventListener('click', () => {
-      st.bgRemove.keyColor = sampleCornerColor();
-      st.bgRemove.seedPoint = null;
-      st.bgRemove.enabled = true;
-      render();
-    });
-    document.getElementById('imgBgTol').addEventListener('input', e => {
-      st.bgRemove.tolerance = parseInt(e.target.value, 10);
-      document.getElementById('imgBgTolVal').textContent = String(st.bgRemove.tolerance);
-      st.bgRemove.enabled = true;
-      document.getElementById('imgBgEnable').checked = true;
-      paintPreviewCanvas();
-    });
-    document.getElementById('imgBgFeather').addEventListener('input', e => {
-      st.bgRemove.feather = parseInt(e.target.value, 10);
-      document.getElementById('imgBgFeatherVal').textContent = String(st.bgRemove.feather);
-      st.bgRemove.enabled = true;
-      document.getElementById('imgBgEnable').checked = true;
-      paintPreviewCanvas();
-    });
+    const bgColEl = document.getElementById('imgBgColor');
+    if (bgColEl) {
+      bgColEl.addEventListener('input', e => {
+        st.bgRemove.keyColor = e.target.value;
+        paintPreviewCanvas();
+      });
+    }
+    const bgPickBtn = document.getElementById('imgBgPickBtn');
+    if (bgPickBtn) {
+      bgPickBtn.addEventListener('click', () => {
+        st.canvasMode = 'bgpick';
+        render();
+      });
+    }
+    const bgAutoBtn = document.getElementById('imgBgAutoBtn');
+    if (bgAutoBtn) {
+      bgAutoBtn.addEventListener('click', () => {
+        st.bgRemove.keyColor = sampleCornerColor();
+        st.bgRemove.seedPoint = null;
+        render();
+      });
+    }
+    const bgTolEl = document.getElementById('imgBgTol');
+    if (bgTolEl) {
+      bgTolEl.addEventListener('input', e => {
+        st.bgRemove.tolerance = parseInt(e.target.value, 10);
+        document.getElementById('imgBgTolVal').textContent = String(st.bgRemove.tolerance);
+        paintPreviewCanvas();
+      });
+    }
+    const bgFeatherEl = document.getElementById('imgBgFeather');
+    if (bgFeatherEl) {
+      bgFeatherEl.addEventListener('input', e => {
+        st.bgRemove.feather = parseInt(e.target.value, 10);
+        document.getElementById('imgBgFeatherVal').textContent = String(st.bgRemove.feather);
+        paintPreviewCanvas();
+      });
+    }
     mount.querySelectorAll('[data-bg-rep]').forEach(btn => {
       btn.addEventListener('click', () => {
         st.bgRemove.replaceMode = btn.dataset.bgRep;

@@ -995,3 +995,50 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Collapsible Optional Video Editor Cards ---------- */
+.ms-collapse-card {
+  background: var(--card);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+  overflow: hidden;
+}
+
+.ms-collapse-card > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  user-select: none;
+}
+
+.ms-collapse-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ms-collapse-card > summary::after {
+  content: '+';
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--pri);
+}
+
+.ms-collapse-card[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.ms-collapse-card[open] > summary::after {
+  content: '−';
+}
+
+.ms-collapse-body {
+  padding: 14px 16px;
+}

@@ -421,7 +421,6 @@
           ${flowCards.map(card => `
             <button type="button" class="oidc-mod-card" data-pg-act="pick-flow" data-flow="${esc(card.id)}">
               <div class="oidc-mod-top">
-                <span class="ssk-tag" dir="ltr">${esc(card.code)}</span>
                 <span class="ssk-code-pill" dir="ltr">${esc(window.SSKPlatform.localize(card.meta))}</span>
               </div>
               <h3>${esc(window.SSKPlatform.localize(card.title))}</h3>

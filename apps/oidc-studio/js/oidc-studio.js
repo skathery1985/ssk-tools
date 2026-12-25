@@ -364,14 +364,11 @@
       <div role="button" tabindex="0" class="oidc-mod-card" data-open-mod="${esc(mod.id)}">
         <div class="oidc-mod-top">
           <div class="ic">${req(MODULE_ICONS, mod.icon)}</div>
-          <div class="oidc-row-actions">
-            <span class="ssk-tag" dir="ltr">${esc(mod.code)}</span>
-            ${window.SSKPlatform.renderFavButton({
-              id: `oidc-studio:${mod.id}`,
-              route: `apps/oidc-studio/index.html#${mod.id}`,
-              title: mod.title
-            })}
-          </div>
+          ${window.SSKPlatform.renderFavButton({
+            id: `oidc-studio:${mod.id}`,
+            route: `apps/oidc-studio/index.html#${mod.id}`,
+            title: mod.title
+          })}
         </div>
         <h3>${esc(loc(mod.title))}</h3>
         <p>${esc(loc(mod.desc))}</p>
@@ -451,12 +448,12 @@
             <button type="button" class="oidc-mod-card" data-act="select-flow-type" data-flow="${esc(card.id)}">
               <div class="oidc-mod-top">
                 <div class="ic">${req(MODULE_ICONS, card.icon)}</div>
-                <span class="ssk-tag" dir="ltr">${esc(card.code)}</span>
+                <span class="ssk-code-pill" dir="ltr">${esc(loc(card.meta))}</span>
               </div>
               <h3>${esc(loc(card.title))}</h3>
               <p>${esc(loc(card.desc))}</p>
               <div class="oidc-mod-foot">
-                <span class="ssk-code-pill">${esc(loc(card.meta))}</span>
+                <span></span>
                 <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
               </div>
             </button>

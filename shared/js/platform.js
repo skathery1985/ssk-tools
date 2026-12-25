@@ -191,6 +191,13 @@
             ${navLinksHtml}
           </nav>
           <div class="ssk-nav-actions">
+            <div class="ssk-fav-nav-wrap">
+              <button type="button" id="sskFavNavBtn" class="ssk-btn ssk-btn-sm ${state.favorites.length ? 'has-favs' : ''}" title="${favEsc(translateShell('favTitle'))}" aria-label="${favEsc(translateShell('favTitle'))}" aria-expanded="false">
+                <span class="ssk-fav-heart">${state.favorites.length ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</span>
+                <span id="sskFavNavCount" class="${state.favorites.length ? '' : 'hidden'}" dir="ltr">${state.favorites.length}</span>
+              </button>
+              <div id="sskFavPopover" class="ssk-fav-popover hidden"></div>
+            </div>
             <button type="button" id="sskThemeBtn" class="ssk-btn ssk-btn-sm" title="${themeTitle}" aria-label="${themeTitle}">
               ${requireValue(SHELL_ICONS, themeCfg.switchIcon)}
             </button>
@@ -232,6 +239,30 @@
       const nextLang = state.lang === 'ar' ? 'en' : 'ar';
       setLang(nextLang);
     });
+
+    const favNavBtn = document.getElementById('sskFavNavBtn');
+    const favPopover = document.getElementById('sskFavPopover');
+    if (favNavBtn && favPopover) {
+      favNavBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const willOpen = favPopover.classList.contains('hidden');
+        if (willOpen) renderFavPopover();
+        favPopover.classList.toggle('hidden', !willOpen);
+        favNavBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+      if (!state.favDocClickBound) {
+        state.favDocClickBound = true;
+        document.addEventListener('click', e => {
+          const pop = document.getElementById('sskFavPopover');
+          const btn = document.getElementById('sskFavNavBtn');
+          if (!pop || pop.classList.contains('hidden')) return;
+          if (!e.target.closest('.ssk-fav-nav-wrap')) {
+            pop.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
 
     syncHeaderOffset(headerHost);
     if (!state.headerObserverAttached && typeof ResizeObserver === 'function') {
@@ -378,11 +409,59 @@
     }
   }
 
+  function syncFavNavBadge() {
+    const btn = document.getElementById('sskFavNavBtn');
+    const cnt = document.getElementById('sskFavNavCount');
+    if (!btn || !cnt) return;
+    const n = state.favorites.length;
+    btn.classList.toggle('has-favs', n > 0);
+    const heartSpan = btn.querySelector('.ssk-fav-heart');
+    if (heartSpan) heartSpan.innerHTML = n > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
+    cnt.textContent = String(n);
+    cnt.classList.toggle('hidden', n === 0);
+    const pop = document.getElementById('sskFavPopover');
+    if (pop && !pop.classList.contains('hidden')) {
+      renderFavPopover();
+    }
+  }
+
+  function renderFavPopover() {
+    const pop = document.getElementById('sskFavPopover');
+    if (!pop) return;
+    if (!state.favorites.length) {
+      pop.innerHTML = `<p class="ssk-fav-empty">${favEsc(translateShell('favEmptyHint'))}</p>`;
+      return;
+    }
+    pop.innerHTML = `
+      <div class="ssk-fav-pop-head">
+        <strong>${favEsc(translateShell('favTitle'))} (${state.favorites.length})</strong>
+        <button type="button" class="ssk-btn ssk-btn-sm" data-ssk-fav-clear="1">${favEsc(translateShell('favClearAll'))}</button>
+      </div>
+      <div class="ssk-fav-pop-list">
+        ${state.favorites.map(f => {
+          const href = resolveFromRoot(f.route);
+          const label = typeof f.title === 'object' ? localize(f.title) : String(f.title);
+          return `
+            <div class="ssk-fav-pop-row">
+              <a href="${favEsc(href)}" class="ssk-fav-pop-link">
+                <span class="ssk-fav-heart">${HEART_FILLED_SVG}</span>
+                <span>${favEsc(label)}</span>
+              </a>
+              <button type="button" class="ssk-fav-rm" data-ssk-fav-rm="${favEsc(f.id)}" aria-label="${favEsc(translateShell('favRemoveTitle'))}">×</button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+    bindFavoritesBar(pop, () => renderFavPopover());
+  }
+
   function persistFavorites() {
     try {
       const key = requireValue(state.platformConfig, 'storageKeys.favorites');
       localStorage.setItem(key, JSON.stringify(state.favorites));
     } catch (_) {}
+    syncFavNavBadge();
     state.favListeners.forEach(fn => {
       try { fn(state.favorites); } catch (_) {}
     });

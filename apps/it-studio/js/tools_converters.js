@@ -694,4 +694,47 @@
     runEsc();
     runUnesc();
   });
+
+  /* ========================================================================
+     Unified Tool: Web & Text Encoders (URL + HTML Entities + Text ↔ Unicode)
+     ======================================================================== */
+  let activeEncoderTab = 'url-encoder';
+
+  ITStudio.registerTool('web-encoders', async container => {
+    if (window.__itWebEncoderInitialTab) {
+      activeEncoderTab = window.__itWebEncoderInitialTab;
+      window.__itWebEncoderInitialTab = null;
+    }
+
+    const tabs = [
+      { id: 'url-encoder', label: L('ترميز URL', 'URL Encoder') },
+      { id: 'html-entities', label: L('كيانات HTML', 'HTML Entities') },
+      { id: 'text-to-unicode', label: L('النص ↔ Unicode', 'Text ↔ Unicode') }
+    ];
+
+    const renderTab = async () => {
+      container.innerHTML = `
+        <section class="ssk-card" style="margin-bottom:16px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${tabs.map(tb => `<button type="button" class="chip ${activeEncoderTab === tb.id ? 'on' : ''}" data-enc-tab="${tb.id}">${escapeHtml(tb.label)}</button>`).join('')}
+          </div>
+        </section>
+        <div id="itEncHost"></div>
+      `;
+
+      container.querySelectorAll('[data-enc-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeEncoderTab = btn.dataset.encTab;
+          renderTab();
+        });
+      });
+
+      const subFn = ITStudio.getHandler(activeEncoderTab);
+      if (subFn) {
+        await subFn(document.getElementById('itEncHost'));
+      }
+    };
+
+    await renderTab();
+  });
 })();

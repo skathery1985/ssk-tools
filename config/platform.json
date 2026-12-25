@@ -69,7 +69,10 @@
       "favRemoveTitle": "إزالة من المفضلة",
       "favAddedToast": "تمت الإضافة للمفضلة",
       "favRemovedToast": "تمت الإزالة من المفضلة",
-      "favClearAll": "مسح الكل"
+      "favClearAll": "مسح الكل",
+      "favEmptyHint": "اضغط على ♥ في أي أداة لإضافتها هنا كاختصار سريع.",
+      "globalSearchPlaceholder": "ابحث في جميع الأدوات (QR، كلمة مرور، PDF، صور، OIDC…)…",
+      "globalSearchNoResults": "لا توجد أداة مطابقة"
     },
     "en": {
       "brand": "SSK Labs",
@@ -89,7 +92,10 @@
       "favRemoveTitle": "Remove from Liked Tools",
       "favAddedToast": "Added to Liked Tools",
       "favRemovedToast": "Removed from Liked Tools",
-      "favClearAll": "Clear All"
+      "favClearAll": "Clear All",
+      "favEmptyHint": "Click ♥ on any tool card to pin it here for quick access.",
+      "globalSearchPlaceholder": "Search all tools (QR, password, PDF, image, OIDC…)…",
+      "globalSearchNoResults": "No matching tool found"
     }
   }
 }

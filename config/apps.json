@@ -19,8 +19,8 @@
         "en": "QR generator, hashing, ciphers, Base64, JWT, text diff, and JSON formatter."
       },
       "metrics": {
-        "ar": "16 أداة",
-        "en": "16 Tools"
+        "ar": "14 أداة",
+        "en": "14 Tools"
       },
       "highlights": {
         "ar": ["QR", "تشفير و JWT", "Base64 وتاريخ", "Diff و JSON"],

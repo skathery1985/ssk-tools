@@ -69,25 +69,11 @@
       "desc": { "ar": "ترميز وفك ترميز النصوص والملفات بصيغة Base64.", "en": "Encode and decode strings or files to and from Base64." }
     },
     {
-      "id": "text-to-unicode",
-      "cat": "converters",
-      "icon": "unicode",
-      "name": { "ar": "النص و Unicode", "en": "Text ↔ Unicode" },
-      "desc": { "ar": "تحويل النص إلى رموز Unicode والعكس.", "en": "Convert text to Unicode escapes/code points and back." }
-    },
-    {
-      "id": "url-encoder",
-      "cat": "web",
-      "icon": "link",
-      "name": { "ar": "ترميز روابط URL", "en": "URL Encoder / Decoder" },
-      "desc": { "ar": "ترميز وفك روابط URL مع تحليل معاملات الرابط.", "en": "Encode/decode URLs and inspect query parameters." }
-    },
-    {
-      "id": "html-entities",
+      "id": "web-encoders",
       "cat": "web",
       "icon": "code",
-      "name": { "ar": "كيانات HTML", "en": "HTML Entities" },
-      "desc": { "ar": "تحويل المحارف الخاصة إلى كيانات HTML وفكها.", "en": "Escape and unescape HTML special character entities." }
+      "name": { "ar": "ترميز الويب والنصوص", "en": "Web & Text Encoders" },
+      "desc": { "ar": "ترميز روابط URL وكيانات HTML والتحويل بين النص و Unicode.", "en": "URL encoder/decoder, HTML entities, and Text ↔ Unicode in one tool." }
     },
     {
       "id": "device-info",
@@ -398,7 +384,7 @@
       "pageTitle": "أدوات المطورين",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "أدوات المطورين",
-      "heroSub": "16 أداة سريعة للتشفير وكلمات المرور والتحويلات و JSON و XML.",
+      "heroSub": "14 أداة سريعة للتشفير وكلمات المرور والتحويلات و JSON و XML.",
       "search": "ابحث في الأدوات…",
       "all": "الكل",
       "cat_crypto": "تشفير",
@@ -416,7 +402,7 @@
       "pageTitle": "IT & Dev Tools",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "IT & Dev Tools",
-      "heroSub": "16 fast tools for QR, passwords, crypto, converters, diff, JSON, and XML.",
+      "heroSub": "14 fast tools for QR, passwords, crypto, converters, diff, JSON, and XML.",
       "search": "Search tools…",
       "all": "All",
       "cat_crypto": "Crypto",

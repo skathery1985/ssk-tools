@@ -125,10 +125,14 @@
     const q = (document.getElementById('itSearchIn').value || '').trim().toLowerCase();
 
     const cats = SSKPlatform.requireValue(global.IT_CFG, 'categories');
-    catsEl.innerHTML = cats.map(c => {
-      const label = c === 'all' ? tr('all') : tr(`cat_${c}`);
-      return `<button type="button" class="chip ${c === activeCategory ? 'on' : ''}" data-it-cat="${c}">${escapeHtml(label)}</button>`;
-    }).join('');
+    const favCount = SSKPlatform.getFavorites().filter(f => f.id.startsWith('it-studio:')).length;
+    catsEl.innerHTML = [
+      ...cats.map(c => {
+        const label = c === 'all' ? tr('all') : tr(`cat_${c}`);
+        return `<button type="button" class="chip ${c === activeCategory ? 'on' : ''}" data-it-cat="${c}">${escapeHtml(label)}</button>`;
+      }),
+      `<button type="button" class="chip ${activeCategory === 'fav' ? 'on' : ''}" data-it-cat="fav">♥ ${escapeHtml(L('المفضلة', 'Liked'))}${favCount ? ` (${favCount})` : ''}</button>`
+    ].join('');
 
     catsEl.querySelectorAll('[data-it-cat]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -138,7 +142,8 @@
     });
 
     const tools = SSKPlatform.requireValue(global.IT_CFG, 'toolsMeta').filter(t => {
-      if (activeCategory !== 'all' && t.cat !== activeCategory) return false;
+      if (activeCategory === 'fav' && !SSKPlatform.isFavorite(`it-studio:${t.id}`)) return false;
+      if (activeCategory !== 'all' && activeCategory !== 'fav' && t.cat !== activeCategory) return false;
       if (!q) return true;
       return (t.name.ar + ' ' + t.name.en + ' ' + t.desc.ar + ' ' + t.desc.en + ' ' + t.id).toLowerCase().includes(q);
     });
@@ -200,8 +205,18 @@
     renderDirectory();
   }
 
+  const LEGACY_ENCODER_TABS = {
+    'url-encoder': 'url-encoder',
+    'html-entities': 'html-entities',
+    'text-to-unicode': 'text-to-unicode'
+  };
+
   function route() {
-    const id = location.hash.slice(1);
+    const rawId = location.hash.slice(1);
+    const id = LEGACY_ENCODER_TABS[rawId] ? 'web-encoders' : rawId;
+    if (LEGACY_ENCODER_TABS[rawId]) {
+      global.__itWebEncoderInitialTab = LEGACY_ENCODER_TABS[rawId];
+    }
     const exists = SSKPlatform.requireValue(global.IT_CFG, 'toolsMeta').some(t => t.id === id);
     if (id && exists) {
       openToolView(id);
@@ -249,6 +264,9 @@
     downloadBlob,
     loadLib,
     registerTool,
+    getHandler(id) {
+      return handlers.get(id);
+    },
     start
   };
 })(window);

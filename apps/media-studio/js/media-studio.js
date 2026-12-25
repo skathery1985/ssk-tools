@@ -1702,14 +1702,11 @@
           <div role="button" tabindex="0" class="ms-mod-card" data-open-src="${escapeAttr(mod.id)}">
             <div class="ms-mod-top">
               <div class="ic">${SSKPlatform.requireValue(UI_ICONS, mod.icon)}</div>
-              <div style="display:flex;align-items:center;gap:6px">
-                <span class="ssk-tag" dir="ltr">${escapeHtml(mod.code)}</span>
-                ${SSKPlatform.renderFavButton({
-                  id: `media-studio:${mod.id}`,
-                  route: `apps/media-studio/index.html#${mod.id}`,
-                  title: mod.title
-                })}
-              </div>
+              ${SSKPlatform.renderFavButton({
+                id: `media-studio:${mod.id}`,
+                route: `apps/media-studio/index.html#${mod.id}`,
+                title: mod.title
+              })}
             </div>
             <h3>${escapeHtml(SSKPlatform.localize(mod.title))}</h3>
             <p>${escapeHtml(SSKPlatform.localize(mod.desc))}</p>
@@ -2267,11 +2264,10 @@
               <div style="font-size:12px;color:var(--muted)">${tr('cropHint')}</div>
             </section>
 
-            <!-- 03. Green Screen / Chroma Key Replacer -->
-            <section class="ssk-card">
-              <div class="ms-sec-head">
-                <h2>${tr('secChromaTitle')}</h2>
-              </div>
+            <!-- 03. Green Screen / Chroma Key Replacer (Collapsed until needed) -->
+            <details class="ms-collapse-card" ${state.chroma.enabled ? 'open' : ''}>
+              <summary>${tr('secChromaTitle')}</summary>
+              <div class="ms-collapse-body">
 
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
                 <label class="check" style="margin:0">
@@ -2359,13 +2355,13 @@
                   `}
                 </div>
               ` : ''}
-            </section>
-
-            <!-- 04. Watermark Studio (Text or Image) -->
-            <section class="ssk-card">
-              <div class="ms-sec-head">
-                <h2>${tr('secWatermarkTitle')}</h2>
               </div>
+            </details>
+
+            <!-- 04. Watermark Studio (Collapsed until needed) -->
+            <details class="ms-collapse-card" ${state.watermark.enabled ? 'open' : ''}>
+              <summary>${tr('secWatermarkTitle')}</summary>
+              <div class="ms-collapse-body">
 
               <label class="check" style="margin:0">
                 <input type="checkbox" id="msWmEnableChk" ${state.watermark.enabled ? 'checked' : ''} />
@@ -2441,7 +2437,8 @@
                   </div>
                 </div>
               ` : ''}
-            </section>
+              </div>
+            </details>
 
             <!-- 05. Format, Speed & Quality -->
             <section class="ssk-card">
@@ -2490,12 +2487,11 @@
               ` : ''}
             </section>
 
-            <!-- 06. Audio Studio -->
+            <!-- 06. Audio Studio (Collapsed until needed) -->
             ${(fmt !== 'gif' && src.hasAudio) ? `
-              <section class="ssk-card">
-                <div class="ms-sec-head">
-                  <h2>${tr('secAudioTitle')}</h2>
-                </div>
+              <details class="ms-collapse-card" ${fmt === 'mp3' || state.edit.mute || state.edit.volume !== 100 || state.edit.fadeIn > 0 || state.edit.fadeOut > 0 ? 'open' : ''}>
+                <summary>${tr('secAudioTitle')}</summary>
+                <div class="ms-collapse-body">
 
                 ${fmt === 'mp4' ? `
                   <label class="check" style="margin-bottom:10px">
@@ -2541,7 +2537,8 @@
                     </div>
                   </div>
                 </div>
-              </section>
+                </div>
+              </details>
             ` : ''}
 
             <!-- Export Action & Logs -->

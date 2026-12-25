@@ -17,6 +17,13 @@ function renderHome() {
       onclick: () => { CAT = c; renderHome(); }
     }, t(c === 'all' ? 'all' : 'cat_' + c)));
   });
+  const pdfFavCount = SSKPlatform.getFavorites().filter(f => f.id.startsWith('pdf-suite:')).length;
+  const favLbl = (SSKPlatform.getLang() === 'ar' ? '♥ المفضلة' : '♥ Liked') + (pdfFavCount ? ` (${pdfFavCount})` : '');
+  cats.append(h('button', {
+    type: 'button',
+    class: 'chip' + (CAT === 'fav' ? ' on' : ''),
+    onclick: () => { CAT = 'fav'; renderHome(); }
+  }, favLbl));
 
   const q = ($('#q').value || '').trim().toLowerCase();
   const grid = $('#grid');
@@ -24,7 +31,7 @@ function renderHome() {
 
   const list = TOOLS.slice().sort((a, b) => TOOL_ORDER.indexOf(a.id) - TOOL_ORDER.indexOf(b.id));
   list.filter(d =>
-    (CAT === 'all' || d.cat === CAT) &&
+    (CAT === 'fav' ? SSKPlatform.isFavorite(`pdf-suite:${d.id}`) : (CAT === 'all' || d.cat === CAT)) &&
     (!q || (d.name.ar + d.name.en + d.desc.ar + d.desc.en).toLowerCase().includes(q))
   ).forEach(d => {
     const favWrap = document.createElement('span');
