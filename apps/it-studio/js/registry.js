@@ -183,6 +183,15 @@
     document.getElementById('itTvIcon').innerHTML = svg(meta.icon);
     document.getElementById('itTvTitle').textContent = SSKPlatform.localize(meta.name);
     document.getElementById('itTvDesc').textContent = SSKPlatform.localize(meta.desc);
+    const favSlot = document.getElementById('itTvFav');
+    if (favSlot) {
+      favSlot.innerHTML = SSKPlatform.renderFavButton({
+        id: `it-studio:${meta.id}`,
+        route: `apps/it-studio/index.html#${meta.id}`,
+        title: meta.name
+      });
+      SSKPlatform.bindFavButtons(favSlot);
+    }
     SSKPlatform.updateDocumentTitle(meta.name);
 
     const body = document.getElementById('itToolBody');

@@ -403,6 +403,15 @@
     document.getElementById('oidcTvIcon').innerHTML = req(MODULE_ICONS, mod.icon);
     document.getElementById('oidcTvTitle').textContent = loc(mod.title);
     document.getElementById('oidcTvDesc').textContent = loc(mod.desc);
+    const tvFav = document.getElementById('oidcTvFav');
+    if (tvFav) {
+      tvFav.innerHTML = window.SSKPlatform.renderFavButton({
+        id: `oidc-studio:${mod.id}`,
+        route: `apps/oidc-studio/index.html#${mod.id}`,
+        title: mod.title
+      });
+      window.SSKPlatform.bindFavButtons(tvFav);
+    }
 
     renderActiveWorkspace();
     if (!preserveSub) {

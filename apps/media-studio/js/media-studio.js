@@ -1738,6 +1738,11 @@
           <h2>${escapeHtml(SSKPlatform.localize(mod.title))}</h2>
           <p>${escapeHtml(SSKPlatform.localize(mod.desc))}</p>
         </div>
+        ${SSKPlatform.renderFavButton({
+          id: `media-studio:${mod.id}`,
+          route: `apps/media-studio/index.html#${mod.id}`,
+          title: mod.title
+        })}
       </div>
     `;
   }

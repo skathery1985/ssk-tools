@@ -73,6 +73,15 @@ function openTool(id) {
   $('#tvIc').innerHTML = svg(d.icon);
   $('#tvTitle').textContent = tt(d.name);
   $('#tvDesc').textContent = tt(d.desc);
+  const tvFav = $('#tvFav');
+  if (tvFav) {
+    tvFav.innerHTML = SSKPlatform.renderFavButton({
+      id: `pdf-suite:${d.id}`,
+      route: `apps/pdf-suite/index.html#${d.id}`,
+      title: d.name
+    });
+    SSKPlatform.bindFavButtons(tvFav);
+  }
   const body = $('#tvBody');
   body.innerHTML = '';
   d.open(body);
