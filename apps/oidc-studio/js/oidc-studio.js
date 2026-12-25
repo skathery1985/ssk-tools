@@ -1072,291 +1072,180 @@
   }
 
   /* ========================================================================
-     WORKSPACE 3: SAUDI NATIONAL ID & IQAMA VALIDATOR + 15 LANGUAGES
+     WORKSPACE 3: SAUDI NATIONAL ID & IQAMA VALIDATOR (1 UNIFIED VIEW)
      ======================================================================== */
-  function renderSaudiIdSingleView() {
-    const val = state.saidSingleInput;
-    let detailsHtml = '';
+  function parseSaudiSmartTokens(raw) {
+    return String(raw || '')
+      .split(/[\r\n,;|\s]+/)
+      .map((s) => normalizeDigits(s))
+      .filter((s) => s.length > 0);
+  }
 
-    if (val.length > 0) {
-      const checkRes = validateSAID(val);
+  function renderSaudiIdWorkspace(host) {
+    const raw = state.saidSingleInput || '';
+    const tokens = parseSaudiSmartTokens(raw);
+    const isBulk = tokens.length > 1;
+    const singleVal = tokens.length === 1 ? tokens[0].slice(0, 10) : '';
+
+    let resultHtml = '';
+    if (!isBulk && singleVal.length > 0) {
+      const checkRes = validateSAID(singleVal);
       const isValid = checkRes !== -1;
-      const analysis = analyzeSaudiIdSteps(val);
-
+      const analysis = analyzeSaudiIdSteps(singleVal);
       const statusTitle = isValid
         ? (checkRes === '1' ? t('saidValidCitizen') : t('saidValidResident'))
         : t('saidInvalidTitle');
 
-      detailsHtml += `
+      resultHtml = `
         <div class="said-banner ${isValid ? 'valid' : 'invalid'}">
           <div>
             <h4>${esc(statusTitle)}</h4>
             ${!isValid ? `<p>${esc(t('saidInvalidReason'))}</p>` : ''}
           </div>
           <div class="oidc-row-actions">
-            <span class="oidc-status-pill ${isValid ? 'ok' : 'err'}" dir="ltr">${esc(val)} (${val.length}/10)</span>
+            <span class="oidc-status-pill ${isValid ? 'ok' : 'err'}" dir="ltr">${esc(singleVal)} (${singleVal.length}/10)</span>
             ${isValid ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="said-copy-single">${esc(t('copyBtn'))}</button>` : ''}
           </div>
         </div>
-      `;
-
-      if (analysis) {
-        detailsHtml += `
-          <div style="margin-top:16px;">
-            <div class="oidc-label">${esc(t('saidBreakdownTitle'))}</div>
-            <div class="said-digits-grid" dir="ltr">
-              ${analysis.steps.map((st) => `
-                <div class="said-digit-card ${st.isEven ? 'even' : ''}">
-                  <div class="said-digit-top">
-                    <span>#${st.pos}</span>
-                    <span class="ssk-code-pill">${esc(st.isEven ? t('saidEvenBadge') : t('saidOddBadge'))}</span>
+        ${analysis ? `
+          <details class="oidc-collapse-card" style="margin-top:12px;">
+            <summary>${esc(t('saidBreakdownTitle'))}</summary>
+            <div class="oidc-collapse-body">
+              <div class="said-digits-grid" dir="ltr" style="margin-top:0;">
+                ${analysis.steps.map((st) => `
+                  <div class="said-digit-card ${st.isEven ? 'even' : ''}">
+                    <div class="said-digit-top">
+                      <span>#${st.pos}</span>
+                      <span class="ssk-code-pill">${esc(st.isEven ? t('saidEvenBadge') : t('saidOddBadge'))}</span>
+                    </div>
+                    <div class="said-digit-num">${st.digit}</div>
+                    <div class="said-digit-math">${esc(st.mathText)}</div>
                   </div>
-                  <div class="said-digit-num">${st.digit}</div>
-                  <div class="said-digit-math">${esc(st.mathText)}</div>
-                </div>
-              `).join('')}
-            </div>
-
-            <div class="said-formula-bar">
-              <div class="oidc-row-actions">
-                <span class="oidc-status-pill">${esc(t('saidTotalSum'))}: <strong dir="ltr">${analysis.totalSum}</strong></span>
-                <span class="oidc-status-pill">${esc(t('saidModuloCheck'))}: <strong dir="ltr">${analysis.totalSum} % 10 = ${analysis.mod10}</strong></span>
+                `).join('')}
               </div>
-              <span class="oidc-status-pill ${analysis.isValid ? 'ok' : 'err'}">
-                ${esc(analysis.isValid ? t('saidPassBadge') : t('saidFailBadge'))}
-              </span>
+              <div class="said-formula-bar">
+                <div class="oidc-row-actions">
+                  <span class="oidc-status-pill">${esc(t('saidTotalSum'))}: <strong dir="ltr">${analysis.totalSum}</strong></span>
+                  <span class="oidc-status-pill">${esc(t('saidModuloCheck'))}: <strong dir="ltr">${analysis.totalSum} % 10 = ${analysis.mod10}</strong></span>
+                </div>
+                <span class="oidc-status-pill ${analysis.isValid ? 'ok' : 'err'}">
+                  ${esc(analysis.isValid ? t('saidPassBadge') : t('saidFailBadge'))}
+                </span>
+              </div>
             </div>
+          </details>
+        ` : ''}
+      `;
+    } else if (isBulk) {
+      state.saidBatchResults = tokens.map((id) => {
+        const res = validateSAID(id);
+        return { id, valid: res !== -1, type: res !== -1 ? res : '' };
+      });
+      const list = state.saidBatchResults;
+      const citizenCount = list.filter((r) => r.type === '1').length;
+      const residentCount = list.filter((r) => r.type === '2').length;
+      const invalidCount = list.filter((r) => !r.valid).length;
+      const statsLabel = t('saidBatchStats')
+        .replace('{total}', String(list.length))
+        .replace('{citizen}', String(citizenCount))
+        .replace('{resident}', String(residentCount))
+        .replace('{invalid}', String(invalidCount));
+
+      resultHtml = `
+        <div class="oidc-code-bar" style="margin-top:14px;">
+          <span class="oidc-status-pill">${esc(statsLabel)}</span>
+          <div class="oidc-row-actions">
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-copy-single">${esc(t('saidCopyAllBtn'))}</button>
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-export-csv">${esc(t('saidBatchExportBtn'))}</button>
           </div>
-        `;
-      }
+        </div>
+        <div class="said-list">
+          ${list.map((row) => `
+            <div class="said-list-row">
+              <code dir="ltr" style="font-family:var(--font-mono); font-weight:800;">${esc(row.id)}</code>
+              <div class="oidc-row-actions">
+                <span class="oidc-status-pill ${row.valid ? 'ok' : 'err'}">
+                  ${esc(row.valid ? (row.type === '1' ? t('saidCitizenShort') : t('saidResidentShort')) : t('saidInvalidShort'))}
+                </span>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-inspect-id" data-id="${esc(row.id)}">${esc(t('saidUseInSingleBtn'))}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
     }
 
-    return `
+    const langList = req(state.saidCatalog, 'languages');
+    const activeLang = langList.find((l) => l.id === state.saidSelectedLangId) || langList[0];
+    state.saidSelectedLangId = activeLang.id;
+
+    host.innerHTML = `
       <section class="oidc-card" style="margin-bottom:0;">
         <div class="oidc-card-head">
           <div>
             <h3>${esc(t('saidSingleTitle'))}</h3>
             <p class="oidc-sub">${esc(t('saidSingleSub'))}</p>
           </div>
+          ${raw ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>` : ''}
+        </div>
+
+        <textarea id="saidSmartIn" rows="${isBulk ? 5 : 2}" dir="ltr" class="oidc-mono-input" placeholder="${esc(t('saidInputPlaceholder'))}">${esc(raw)}</textarea>
+
+        <div class="oidc-row-actions" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);justify-content:space-between;">
+          <div class="oidc-row-actions">
+            <select id="saidGenTypeSel" data-bind="saidGenType" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;">
+              <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidCitizenShort'))}</option>
+              <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidResidentShort'))}</option>
+            </select>
+            <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" style="width:76px;min-height:34px;padding:4px 8px;" />
+            <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
+          </div>
           <div class="oidc-row-actions">
             <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-sample" data-type="1">${esc(t('saidTryCitizenBtn'))}</button>
             <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-sample" data-type="2">${esc(t('saidTryResidentBtn'))}</button>
-            ${val ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>` : ''}
           </div>
         </div>
 
-        <input id="saidSingleIn" type="text" maxlength="10" inputmode="numeric" dir="ltr" class="said-big-input" placeholder="${esc(t('saidInputPlaceholder'))}" value="${esc(val)}" />
-        <div id="saidSingleDetails">${detailsHtml}</div>
-      </section>
-    `;
-  }
-
-  function renderSaudiIdBatchView() {
-    const list = state.saidBatchResults;
-    const citizenCount = list.filter((r) => r.type === '1').length;
-    const residentCount = list.filter((r) => r.type === '2').length;
-    const invalidCount = list.filter((r) => !r.valid).length;
-    const statsLabel = t('saidBatchStats')
-      .replace('{total}', String(list.length))
-      .replace('{citizen}', String(citizenCount))
-      .replace('{resident}', String(residentCount))
-      .replace('{invalid}', String(invalidCount));
-
-    return `
-      <section class="oidc-card" style="margin-bottom:0;">
-        <div class="oidc-card-head">
-          <div>
-            <h3>${esc(t('saidBatchTitle'))}</h3>
-            <p class="oidc-sub">${esc(t('saidBatchSub'))}</p>
-          </div>
-        </div>
-
-        <div class="oidc-grid-2">
-          <div class="oidc-field">
-            <textarea id="saidBatchIn" rows="9" class="oidc-mono-input" dir="ltr" data-bind="saidBatchInput" placeholder="${esc(t('saidBatchPlaceholder'))}">${esc(state.saidBatchInput)}</textarea>
-            <div class="oidc-row-actions" style="margin-top:8px;">
-              <button type="button" class="ssk-btn ssk-btn-pri" data-act="said-run-batch">${esc(t('saidBatchRunBtn'))}</button>
-              <button type="button" class="ssk-btn" data-act="said-clear-batch">${esc(t('saidClearBtn'))}</button>
-            </div>
-          </div>
-
-          <div>
-            ${list.length > 0 ? `
-              <div class="oidc-code-bar">
-                <span class="oidc-status-pill">${esc(statsLabel)}</span>
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-export-csv">${esc(t('saidBatchExportBtn'))}</button>
-              </div>
-              <div class="said-list">
-                ${list.map((row) => `
-                  <div class="said-list-row">
-                    <code dir="ltr" style="font-family:var(--font-mono); font-weight:800;">${esc(row.id)}</code>
-                    <div class="oidc-row-actions">
-                      <span class="oidc-status-pill ${row.valid ? 'ok' : 'err'}">
-                        ${esc(row.valid ? (row.type === '1' ? t('saidCitizenShort') : t('saidResidentShort')) : t('saidInvalidShort'))}
-                      </span>
-                      <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-inspect-id" data-id="${esc(row.id)}">${esc(t('saidUseInSingleBtn'))}</button>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            ` : `
-              <div class="oidc-empty-box" style="margin-top:0;">${esc(t('saidBatchEmpty'))}</div>
-            `}
-          </div>
-        </div>
-      </section>
-    `;
-  }
-
-  function renderSaudiIdGeneratorView() {
-    return `
-      <section class="oidc-card" style="margin-bottom:0;">
-        <div class="oidc-card-head">
-          <div>
-            <h3>${esc(t('saidGenTitle'))}</h3>
-            <p class="oidc-sub">${esc(t('saidGenSub'))}</p>
-          </div>
-          ${state.saidGeneratedIds.length > 0 ? `
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-copy-all-gen">${esc(t('saidCopyAllBtn'))}</button>
-          ` : ''}
-        </div>
-
-        <div class="oidc-grid-3" style="align-items:end; margin-bottom:14px;">
-          <div class="oidc-field">
-            <label class="oidc-label" for="saidGenTypeSel">${esc(t('saidGenTypeLabel'))}</label>
-            <select id="saidGenTypeSel" data-bind="saidGenType">
-              <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidGenOptCitizen'))}</option>
-              <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidGenOptResident'))}</option>
-            </select>
-          </div>
-          <div class="oidc-field">
-            <label class="oidc-label" for="saidGenCountIn">${esc(t('saidGenCountLabel'))}</label>
-            <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" />
-          </div>
-          <button type="button" class="ssk-btn ssk-btn-pri" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
-        </div>
-
-        <div class="said-list">
-          ${state.saidGeneratedIds.map((item) => `
-            <div class="said-list-row">
-              <div class="oidc-row-actions">
-                <code dir="ltr" style="font-family:var(--font-mono); font-size:15px; font-weight:800;">${esc(item.id)}</code>
-                <span class="ssk-code-pill">${esc(item.type === '1' ? t('saidCitizenShort') : t('saidResidentShort'))}</span>
-              </div>
-              <div class="oidc-row-actions">
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-inspect-id" data-id="${esc(item.id)}">${esc(t('saidUseInSingleBtn'))}</button>
-                <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-copy-id" data-id="${esc(item.id)}">${esc(t('copyBtn'))}</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      </section>
-    `;
-  }
-
-  function renderSaudiIdCodeView() {
-    const langList = req(state.saidCatalog, 'languages');
-    const rules = loc(req(state.cfg, 'saidRules'));
-    const activeLang = langList.find((l) => l.id === state.saidSelectedLangId) || langList[0];
-    state.saidSelectedLangId = activeLang.id;
-
-    return `
-      <section class="oidc-card">
-        <div class="oidc-card-head">
-          <h3>${esc(t('saidRulesTitle'))}</h3>
-        </div>
-        <ol class="said-rules-list">
-          ${rules.map((r) => `<li>${esc(r)}</li>`).join('')}
-        </ol>
+        <div id="saidSmartResults">${resultHtml}</div>
       </section>
 
-      <section class="oidc-card" style="margin-bottom:0;">
-        <div class="oidc-card-head">
-          <h3>${esc(t('saidLangsTitle'))}</h3>
-          <span class="ssk-code-pill" dir="ltr">${esc(activeLang.file)}</span>
+      <details class="oidc-collapse-card" id="saidCodeDrawer" ${state.saidCodeOpen ? 'open' : ''}>
+        <summary>${esc(t('saidLangsTitle'))}</summary>
+        <div class="oidc-collapse-body">
+          <div class="oidc-row-actions" style="margin-bottom:12px;">
+            ${langList.map((lang) => `
+              <button type="button" class="chip ${lang.id === activeLang.id ? 'on' : ''}" data-act="said-pick-lang" data-lang="${esc(lang.id)}">
+                ${esc(lang.label)}
+              </button>
+            `).join('')}
+          </div>
+          <div class="oidc-code-bar">
+            <span class="oidc-label" dir="ltr">${esc(activeLang.label)} · ${esc(activeLang.file)}</span>
+            <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="said-copy-lang-code">${esc(t('copyBtn'))}</button>
+          </div>
+          <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeLang.code)}</code></pre>
         </div>
-
-        <div class="oidc-row-actions" style="margin-bottom:12px;">
-          ${langList.map((lang) => `
-            <button type="button" class="chip ${lang.id === activeLang.id ? 'on' : ''}" data-act="said-pick-lang" data-lang="${esc(lang.id)}">
-              ${esc(lang.label)}
-            </button>
-          `).join('')}
-        </div>
-
-        <div class="oidc-code-bar">
-          <span class="oidc-label" dir="ltr">${esc(activeLang.label)} · ${esc(activeLang.file)}</span>
-          <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="said-copy-lang-code">${esc(t('copyBtn'))}</button>
-        </div>
-        <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeLang.code)}</code></pre>
-      </section>
-    `;
-  }
-
-  function renderSaudiIdWorkspace(host) {
-    const saidCards = req(state.cfg, 'saidCards');
-    const activeCard = state.saidSubTab
-      ? saidCards.find((c) => c.id === state.saidSubTab)
-      : null;
-
-    if (!activeCard) {
-      state.saidSubTab = null;
-      const arrowIcon = window.SSKPlatform.getIcon('arrow');
-      host.innerHTML = `
-        <div class="oidc-cards-grid">
-          ${saidCards.map((card) => `
-            <button type="button" class="oidc-mod-card" data-act="said-subtab" data-sub="${esc(card.id)}">
-              <div class="oidc-mod-top">
-                <div class="ic">${req(MODULE_ICONS, card.icon)}</div>
-                <span class="ssk-tag" dir="ltr">${esc(card.code)}</span>
-              </div>
-              <h3>${esc(loc(card.title))}</h3>
-              <p>${esc(loc(card.desc))}</p>
-              <div class="oidc-mod-foot">
-                <span class="ssk-code-pill">${esc(loc(card.meta))}</span>
-                <span class="oidc-mod-open">${esc(t('openModuleLabel'))} ${arrowIcon}</span>
-              </div>
-            </button>
-          `).join('')}
-        </div>
-      `;
-      return;
-    }
-
-    let subHtml = '';
-    if (activeCard.id === 'batch') {
-      subHtml = renderSaudiIdBatchView();
-    } else if (activeCard.id === 'gen') {
-      subHtml = renderSaudiIdGeneratorView();
-    } else if (activeCard.id === 'code') {
-      subHtml = renderSaudiIdCodeView();
-    } else {
-      subHtml = renderSaudiIdSingleView();
-    }
-
-    host.innerHTML = `
-      <div class="oidc-sub-backbar">
-        <button type="button" class="ssk-btn ssk-btn-sm oidc-back-inline" data-act="back-to-said-cards">
-          <svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-          <span>${esc(t('backToSaidCardsLabel'))}</span>
-        </button>
-        <span class="ssk-tag" dir="ltr">${esc(activeCard.code)}</span>
-      </div>
-      ${subHtml}
+      </details>
     `;
 
-    const singleIn = document.getElementById('saidSingleIn');
-    if (singleIn) {
-      singleIn.addEventListener('input', () => {
-        const clean = normalizeDigits(singleIn.value).slice(0, 10);
-        singleIn.value = clean;
-        state.saidSingleInput = clean;
+    const smartIn = document.getElementById('saidSmartIn');
+    if (smartIn) {
+      smartIn.addEventListener('input', () => {
+        const pos = smartIn.selectionStart;
+        state.saidSingleInput = smartIn.value;
         renderSaudiIdWorkspace(host);
-        const refocused = document.getElementById('saidSingleIn');
-        if (refocused) {
-          refocused.focus();
-          refocused.setSelectionRange(clean.length, clean.length);
+        const ref = document.getElementById('saidSmartIn');
+        if (ref) {
+          ref.focus();
+          ref.setSelectionRange(pos, pos);
         }
+      });
+    }
+
+    const codeDrawer = document.getElementById('saidCodeDrawer');
+    if (codeDrawer) {
+      codeDrawer.addEventListener('toggle', () => {
+        state.saidCodeOpen = codeDrawer.open;
       });
     }
   }
@@ -1864,17 +1753,14 @@
         exportSaudiBatchCsv();
       } else if (act === 'said-generate') {
         runSaudiGenerator();
+        state.saidSingleInput = state.saidGeneratedIds.map((x) => x.id).join('\n');
         renderActiveWorkspace();
-      } else if (act === 'said-copy-id') {
-        await copyText(btn.getAttribute('data-id'));
-      } else if (act === 'said-copy-all-gen') {
-        await copyText(state.saidGeneratedIds.map((x) => x.id).join('\n'));
       } else if (act === 'said-inspect-id') {
         state.saidSingleInput = btn.getAttribute('data-id');
-        state.saidSubTab = 'single';
         renderActiveWorkspace();
       } else if (act === 'said-pick-lang') {
         state.saidSelectedLangId = btn.getAttribute('data-lang');
+        state.saidCodeOpen = true;
         renderActiveWorkspace();
       } else if (act === 'said-copy-lang-code') {
         const langList = req(state.saidCatalog, 'languages');
