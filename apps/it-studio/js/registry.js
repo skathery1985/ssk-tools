@@ -141,11 +141,13 @@
       });
     });
 
+    const qTerms = q.split(/\s+/).filter(Boolean);
     const tools = SSKPlatform.requireValue(global.IT_CFG, 'toolsMeta').filter(t => {
       if (activeCategory === 'fav' && !SSKPlatform.isFavorite(`it-studio:${t.id}`)) return false;
       if (activeCategory !== 'all' && activeCategory !== 'fav' && t.cat !== activeCategory) return false;
-      if (!q) return true;
-      return (t.name.ar + ' ' + t.name.en + ' ' + t.desc.ar + ' ' + t.desc.en + ' ' + t.id).toLowerCase().includes(q);
+      if (!qTerms.length) return true;
+      const hay = `${t.id} ${t.name.ar} ${t.name.en} ${t.desc.ar} ${t.desc.en} ${t.keywords || ''}`.toLowerCase();
+      return qTerms.every(term => hay.includes(term));
     });
 
     if (!tools.length) {

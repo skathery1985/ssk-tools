@@ -36,7 +36,8 @@
       "meta": {
         "ar": "فحص · توليد · 15 لغة",
         "en": "Validate · Generate · 15 Langs"
-      }
+      },
+      "keywords": "saudi national id iqama resident citizen luhn checksum generator bulk csv هوية وطنية اقامة مقيم مواطن فحص توليد"
     },
     {
       "id": "flow",
@@ -53,7 +54,8 @@
       "meta": {
         "ar": "PKCE · M2M · Device · Hybrid",
         "en": "PKCE · M2M · Device · Hybrid"
-      }
+      },
+      "keywords": "pkce s256 code flow confidential client credentials m2m device code implicit hybrid postman discovery jwks token validation checklist security oauth2 oidc iam"
     },
     {
       "id": "playground",
@@ -70,7 +72,8 @@
       "meta": {
         "ar": "External IdP · 6 Flows",
         "en": "External IdP · 6 Flows"
-      }
+      },
+      "keywords": "external idp well-known openid-configuration auth0 keycloak okta entra azure cognito google test live oauth2 oidc postman"
     },
     {
       "id": "sdks",
@@ -87,7 +90,8 @@
       "meta": {
         "ar": "Flutter · iOS · Android · Web",
         "en": "4 Mobile · 3 SPA · 7 Server"
-      }
+      },
+      "keywords": "flutter dart ios swift android kotlin react native angular nextjs nodejs python fastapi spring boot java dotnet csharp go oidc pkce code snippets"
     }
   ],
   "flowCards": [

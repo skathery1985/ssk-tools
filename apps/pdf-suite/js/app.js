@@ -29,11 +29,14 @@ function renderHome() {
   const grid = $('#grid');
   grid.innerHTML = '';
 
+  const qTerms = q.split(/\s+/).filter(Boolean);
   const list = TOOLS.slice().sort((a, b) => TOOL_ORDER.indexOf(a.id) - TOOL_ORDER.indexOf(b.id));
-  list.filter(d =>
-    (CAT === 'fav' ? SSKPlatform.isFavorite(`pdf-suite:${d.id}`) : (CAT === 'all' || d.cat === CAT)) &&
-    (!q || (d.name.ar + d.name.en + d.desc.ar + d.desc.en).toLowerCase().includes(q))
-  ).forEach(d => {
+  list.filter(d => {
+    if (CAT === 'fav' ? !SSKPlatform.isFavorite(`pdf-suite:${d.id}`) : (CAT !== 'all' && d.cat !== CAT)) return false;
+    if (!qTerms.length) return true;
+    const hay = `${d.id} ${d.name.ar} ${d.name.en} ${d.desc.ar} ${d.desc.en}`.toLowerCase();
+    return qTerms.every(term => hay.includes(term));
+  }).forEach(d => {
     const favWrap = document.createElement('span');
     favWrap.innerHTML = SSKPlatform.renderFavButton({
       id: `pdf-suite:${d.id}`,

@@ -31,7 +31,8 @@
       "meta": {
         "ar": "URL · MP4 · MOV · WEBM · GIF",
         "en": "URL · MP4 · MOV · WEBM · GIF"
-      }
+      },
+      "keywords": "youtube twitter x instagram tiktok download trim cut crop green screen chroma key watermark gif mp4 mp3 video converter تنزيل يوتيوب تويتر انستقرام قص فيديو كروما علامة مائية"
     },
     {
       "id": "audio",
@@ -48,7 +49,8 @@
       "meta": {
         "ar": "MP3 · WAV · M4A · FLAC",
         "en": "MP3 · WAV · M4A · FLAC"
-      }
+      },
+      "keywords": "record mic microphone trim cut speed slow fast reverse pitch thickness voice sound mp3 wav m4a flac تسجيل مايك قص صوت تسريع تبطيئ عكس سماكة نبرة"
     },
     {
       "id": "image",
@@ -65,7 +67,8 @@
       "meta": {
         "ar": "JPG · PNG · WebP · BMP · SVG",
         "en": "JPG · PNG · WebP · BMP · SVG"
-      }
+      },
+      "keywords": "photo picture convert jpg jpeg png webp bmp svg ico resize crop rotate flip remove background bg transparent color picker eyedropper hex rgb hsl صورة تحويل خلفية شفافة قص لون قطارة"
     }
   ],
   "imageStudio": {

@@ -58,7 +58,7 @@
           desc: t.desc,
           group: appName('it-studio'),
           route: `apps/it-studio/index.html#${t.id}`,
-          haystack: `${t.id} ${t.name.ar} ${t.name.en} ${t.desc.ar} ${t.desc.en}`.toLowerCase()
+          haystack: `${t.id} ${t.name.ar} ${t.name.en} ${t.desc.ar} ${t.desc.en} ${t.keywords || ''}`.toLowerCase()
         });
       });
     }
@@ -69,7 +69,7 @@
         desc: { ar: '', en: '' },
         group: appName('pdf-suite'),
         route: `apps/pdf-suite/index.html#${p.id}`,
-        haystack: `pdf ${p.id} ${p.ar} ${p.en}`.toLowerCase()
+        haystack: `pdf ${p.id} ${p.ar} ${p.en} ${p.kw || ''}`.toLowerCase()
       });
     });
 
@@ -80,7 +80,7 @@
           desc: m.desc,
           group: appName('media-studio'),
           route: `apps/media-studio/index.html#${m.id}`,
-          haystack: `${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en}`.toLowerCase()
+          haystack: `${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en} ${m.keywords || ''}`.toLowerCase()
         });
       });
     }
@@ -92,7 +92,7 @@
           desc: m.desc,
           group: appName('oidc-studio'),
           route: `apps/oidc-studio/index.html#${m.id}`,
-          haystack: `iam oidc oauth ${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en}`.toLowerCase()
+          haystack: `iam oidc oauth ${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en} ${m.keywords || ''}`.toLowerCase()
         });
       });
     }
@@ -110,7 +110,8 @@
       resEl.innerHTML = '';
       return;
     }
-    const matches = searchIndex.filter(it => it.haystack.includes(q)).slice(0, 10);
+    const terms = q.split(/\s+/).filter(Boolean);
+    const matches = searchIndex.filter(it => terms.every(term => it.haystack.includes(term))).slice(0, 10);
     resEl.classList.remove('hidden');
     if (!matches.length) {
       resEl.innerHTML = `<div class="ssk-sr-empty">${SSKPlatform.translateShell('globalSearchNoResults')}</div>`;

@@ -17,98 +17,112 @@
       "icon": "qr",
       "badge": "SVG/PNG",
       "name": { "ar": "صانع رموز QR", "en": "QR Code Studio" },
-      "desc": { "ar": "إنشاء وتخصيص رموز QR مع الشعارات وتصدير SVG و PNG.", "en": "Create custom QR codes with logos, colors, and SVG/PNG export." }
+      "desc": { "ar": "إنشاء وتخصيص رموز QR مع الشعارات وتصدير SVG و PNG.", "en": "Create custom QR codes with logos, colors, and SVG/PNG export." },
+      "keywords": "barcode scan wifi vcard contact link logo svg png باركود رمز استجابة سريعة واي فاي شعار"
     },
     {
       "id": "hash-text",
       "cat": "crypto",
       "icon": "hash",
       "name": { "ar": "تجزئة النصوص (Hash)", "en": "Hash Text" },
-      "desc": { "ar": "حساب MD5 و SHA1 و SHA256 و SHA512 و SHA3 و RIPEMD160.", "en": "Compute MD5, SHA1, SHA256, SHA512, SHA3, and RIPEMD160 digests." }
+      "desc": { "ar": "حساب MD5 و SHA1 و SHA256 و SHA512 و SHA3 و RIPEMD160.", "en": "Compute MD5, SHA1, SHA256, SHA512, SHA3, and RIPEMD160 digests." },
+      "keywords": "checksum digest md5 sha1 sha224 sha256 sha384 sha512 sha3 ripemd160 hex binary هاش بصمة تجزئة"
     },
     {
       "id": "password-generator",
       "cat": "crypto",
       "icon": "password",
       "name": { "ar": "مولد كلمات المرور", "en": "Password Generator" },
-      "desc": { "ar": "توليد كلمات مرور قوية عشوائياً مع مقياس القوة ومعدل العشوائية.", "en": "Generate strong random passwords with strength & entropy meter." }
+      "desc": { "ar": "توليد كلمات مرور قوية عشوائياً مع مقياس القوة ومعدل العشوائية.", "en": "Generate strong random passwords with strength & entropy meter." },
+      "keywords": "pass pwd secret key random strong entropy generator كلمة سر باسورد مرور عشوائي"
     },
     {
       "id": "uuid-generator",
       "cat": "crypto",
       "icon": "uuid",
       "name": { "ar": "مولد UUID", "en": "UUID Generator" },
-      "desc": { "ar": "توليد معرّفات UUID بإصدارات v1 و v3 و v4 و v5 و v7.", "en": "Generate bulk UUIDs across NIL, v1, v3, v4, v5, and v7." }
+      "desc": { "ar": "توليد معرّفات UUID بإصدارات v1 و v3 و v4 و v5 و v7.", "en": "Generate bulk UUIDs across NIL, v1, v3, v4, v5, and v7." },
+      "keywords": "guid unique id identifier v1 v3 v4 v5 v7 nil معرف فريد"
     },
     {
       "id": "encryption",
       "cat": "crypto",
       "icon": "lock",
       "name": { "ar": "تشفير وفك تشفير نص", "en": "Encrypt / Decrypt" },
-      "desc": { "ar": "تشفير وفك تشفير النصوص عبر AES و TripleDES و Rabbit و RC4.", "en": "Encrypt and decrypt text with AES, TripleDES, Rabbit, or RC4." }
+      "desc": { "ar": "تشفير وفك تشفير النصوص عبر AES و TripleDES و Rabbit و RC4.", "en": "Encrypt and decrypt text with AES, TripleDES, Rabbit, or RC4." },
+      "keywords": "cipher crypto aes des 3des tripledes rabbit rc4 secret decrypt encrypt تشفير فك سري"
     },
     {
       "id": "hmac-generator",
       "cat": "crypto",
       "icon": "key",
       "name": { "ar": "مولد HMAC", "en": "HMAC Generator" },
-      "desc": { "ar": "إنشاء توقيع HMAC بمفتاح سري ودوال تجزئة متعددة.", "en": "Generate keyed HMAC signatures with MD5, SHA, or RIPEMD160." }
+      "desc": { "ar": "إنشاء توقيع HMAC بمفتاح سري ودوال تجزئة متعددة.", "en": "Generate keyed HMAC signatures with MD5, SHA, or RIPEMD160." },
+      "keywords": "signature mac webhook sha256 sha512 secret key توقيع مفتاح"
     },
     {
       "id": "date-converter",
       "cat": "converters",
       "icon": "clock",
       "name": { "ar": "محول التاريخ والوقت", "en": "Date Converter" },
-      "desc": { "ar": "تحويل فوري بين ISO و Unix و UTC والهجري و ObjectID.", "en": "Convert between ISO, Unix, UTC, RFC, Hijri, and ObjectID." }
+      "desc": { "ar": "تحويل فوري بين ISO و Unix و UTC والهجري و ObjectID.", "en": "Convert between ISO, Unix, UTC, RFC, Hijri, and ObjectID." },
+      "keywords": "timestamp epoch unix iso utc rfc hijri islamic excel mongo objectid time date وقت تاريخ هجري"
     },
     {
       "id": "base64-converter",
       "cat": "converters",
       "icon": "base64",
       "name": { "ar": "محول Base64", "en": "Base64 Converter" },
-      "desc": { "ar": "ترميز وفك ترميز النصوص والملفات بصيغة Base64.", "en": "Encode and decode strings or files to and from Base64." }
+      "desc": { "ar": "ترميز وفك ترميز النصوص والملفات بصيغة Base64.", "en": "Encode and decode strings or files to and from Base64." },
+      "keywords": "b64 base64url data uri file image string encode decode ترميز فك ملف صورة"
     },
     {
       "id": "web-encoders",
       "cat": "web",
       "icon": "code",
       "name": { "ar": "ترميز الويب والنصوص", "en": "Web & Text Encoders" },
-      "desc": { "ar": "ترميز روابط URL وكيانات HTML والتحويل بين النص و Unicode.", "en": "URL encoder/decoder, HTML entities, and Text ↔ Unicode in one tool." }
+      "desc": { "ar": "ترميز روابط URL وكيانات HTML والتحويل بين النص و Unicode.", "en": "URL encoder/decoder, HTML entities, and Text ↔ Unicode in one tool." },
+      "keywords": "url encode decode query params uri html entities escape unescape unicode utf8 ascii codepoint روابط كيانات يونيكود"
     },
     {
       "id": "device-info",
       "cat": "web",
       "icon": "device",
       "name": { "ar": "معلومات الجهاز و User-Agent", "en": "Device & User-Agent" },
-      "desc": { "ar": "عنوان IP العام وتفاصيل الشاشة والمعالج والشبكة ومحلل User-Agent.", "en": "Public IP, screen, hardware, network details, and User-Agent parser." }
+      "desc": { "ar": "عنوان IP العام وتفاصيل الشاشة والمعالج والشبكة ومحلل User-Agent.", "en": "Public IP, screen, hardware, network details, and User-Agent parser." },
+      "keywords": "ip address public ip my ip what is my ip ipv4 ipv6 location city country browser ua user agent gpu webgl cpu ram memory battery screen resolution viewport dpr network timezone عنوان اي بي ابي موقع جهاز متصفح شاشة معالج"
     },
     {
       "id": "jwt-parser",
       "cat": "crypto",
       "icon": "jwt",
       "name": { "ar": "فاحص رموز JWT", "en": "JWT Parser" },
-      "desc": { "ar": "فك ترويسة وحمولة JWT والتحقق من الصلاحية والتوقيع.", "en": "Decode JWT claims, check expiry, and verify HMAC signatures." }
+      "desc": { "ar": "فك ترويسة وحمولة JWT والتحقق من الصلاحية والتوقيع.", "en": "Decode JWT claims, check expiry, and verify HMAC signatures." },
+      "keywords": "json web token bearer decode verify hs256 hs384 hs512 claims header payload exp توكن فك تحقق"
     },
     {
       "id": "diff-checker",
       "cat": "dev",
       "icon": "diff",
       "name": { "ar": "مقارنة النصوص", "en": "Text Diff Checker" },
-      "desc": { "ar": "مقارنة نصين وإبراز الفروقات على مستوى الحرف والكلمة.", "en": "Compare two texts with character, word, or line highlights." }
+      "desc": { "ar": "مقارنة نصين وإبراز الفروقات على مستوى الحرف والكلمة.", "en": "Compare two texts with character, word, or line highlights." },
+      "keywords": "compare string diff side by side unified changes patch فروقات مقارنة نصوص"
     },
     {
       "id": "json-studio",
       "cat": "dev",
       "icon": "json",
       "name": { "ar": "تنسيق وضغط JSON", "en": "JSON Formatter" },
-      "desc": { "ar": "تنسيق وترتيب وضغط وفحص أخطاء JSON.", "en": "Prettify, minify, sort keys, and validate JSON." }
+      "desc": { "ar": "تنسيق وترتيب وضغط وفحص أخطاء JSON.", "en": "Prettify, minify, sort keys, and validate JSON." },
+      "keywords": "prettify beautify minify lint validate sort keys format json تنسيق ضغط ترتيب فحص"
     },
     {
       "id": "xml-studio",
       "cat": "dev",
       "icon": "xml",
       "name": { "ar": "تنسيق وضغط XML", "en": "XML Formatter" },
-      "desc": { "ar": "تنسيق وضغط وفحص صحة مستندات XML.", "en": "Prettify, minify, and validate XML documents." }
+      "desc": { "ar": "تنسيق وضغط وفحص صحة مستندات XML.", "en": "Prettify, minify, and validate XML documents." },
+      "keywords": "prettify beautify minify lint validate soap rss svg format xml تنسيق ضغط فحص"
     }
   ],
   "cryptoOptions": {
