@@ -187,8 +187,8 @@
     { "value": "objectId", "label": { "ar": "معرّف Mongo ObjectID", "en": "Mongo ObjectID" } },
     { "value": "excel", "label": { "ar": "تاريخ Excel التسلسلي", "en": "Excel Date/Time Serial" } }
   ],
-  "jsonSample": "{\n  \"platform\": \"SSK Labs\",\n  \"maker\": \"Saleh Saaed Al-Katheri\",\n  \"version\": 1,\n  \"localExecution\": true,\n  \"studios\": [\"IT Studio\", \"PDF Suite\", \"Media Studio\", \"OIDC Studio\"]\n}",
-  "xmlSample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<platform name=\"SSK Labs\" version=\"1.0\"><maker>Saleh Saaed Al-Katheri</maker><studios><studio id=\"it\" tools=\"16\">IT Studio</studio><studio id=\"pdf\" tools=\"25\">PDF Suite</studio><studio id=\"media\">Media Studio</studio><studio id=\"oidc\">OIDC Studio</studio></studios></platform>",
+  "jsonSample": "{\n  \"platform\": \"SSK Labs\",\n  \"maker\": \"Saleh Saeed Al-Katheri\",\n  \"version\": 1,\n  \"localExecution\": true,\n  \"studios\": [\"IT Studio\", \"PDF Suite\", \"Media Studio\", \"OIDC Studio\"]\n}",
+  "xmlSample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<platform name=\"SSK Labs\" version=\"1.0\"><maker>Saleh Saeed Al-Katheri</maker><studios><studio id=\"it\" tools=\"16\">IT Studio</studio><studio id=\"pdf\" tools=\"25\">PDF Suite</studio><studio id=\"media\">Media Studio</studio><studio id=\"oidc\">OIDC Studio</studio></studios></platform>",
   "diffSample": {
     "left": "{\n  \"service\": \"SSK Tools\",\n  \"status\": \"draft\",\n  \"apps\": 2,\n  \"theme\": \"teal\"\n}",
     "right": "{\n  \"service\": \"SSK bools\",\n  \"status\": \"production\",\n  \"apps\": 4,\n  \"theme\": \"blueprint-mono\",\n  \"bilingual\": true\n}"
@@ -215,14 +215,14 @@
     },
     "initialValues": {
       "url": "https://github.com/saleh-alkatheri",
-      "text": "SSK Labs — Saleh Saaed Al-Katheri",
+      "text": "SSK Labs — Saleh Saeed Al-Katheri",
       "wifiSsid": "SSK_Lab_Network",
       "wifiPass": "SSKLabs2026",
       "wifiSec": "WPA",
       "emailTo": "contact@ssklabs.dev",
       "emailSub": "SSK Labs Inquiry",
       "phone": "+966500000000",
-      "cardName": "Saleh Saaed Al-Katheri",
+      "cardName": "Saleh Saeed Al-Katheri",
       "cardTitle": "Software Engineer",
       "cardOrg": "SSK Labs",
       "cardPhone": "+966500000000",

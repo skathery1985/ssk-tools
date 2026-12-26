@@ -1,6 +1,6 @@
 # SSK Labs — مختبر SSK
 
-**AI-Orchestrated by Saleh Saaed Al-Katheri (صالح سعيد الكثيري)**
+**AI-Orchestrated by Saleh Saeed Al-Katheri (صالح سعيد الكثيري)**
 
 A unified, modular web utilities platform built on a reusable **Blueprint Mono** design system (**Arabic RTL / English LTR** + **Light / Dark** themes) and deployed 100% on **Vercel** (`$0` external backend required). Client-side suites (**IT & Developer Studio**, **PDF Suite**, and **Media Studio's `ffmpeg.wasm` video/audio editor**) execute **100% locally inside the browser**, paired with stateless FastAPI serverless helpers for **OIDC PKCE** and **Social URL streaming**.
 

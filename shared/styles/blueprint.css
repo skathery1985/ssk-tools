@@ -432,6 +432,10 @@ html[dir="rtl"] .dir-flip {
   gap: 3px;
 }
 
+.ssk-footer-maker {
+  white-space: nowrap;
+}
+
 .ssk-footer-maker strong {
   color: var(--ink);
   font-weight: 700;
@@ -954,6 +958,17 @@ input[type="range"] {
     padding: 14px 12px;
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
+  }
+  .ssk-footer-meta {
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .ssk-footer-maker {
+    white-space: nowrap;
+    font-size: clamp(10.5px, 2.9vw, 13px);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .ssk-socials {
     flex-wrap: wrap;
