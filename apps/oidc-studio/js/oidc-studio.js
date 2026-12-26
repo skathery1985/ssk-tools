@@ -83,6 +83,7 @@
     // Workspace 2: SDK Blueprints State
     sdkCategory: null,
     selectedSdkId: null,
+    selectedSdkFlow: 'pkce-public',
     selectedCodeTab: null,
 
     // Workspace 3: Saudi ID & Iqama Validator State
@@ -1011,7 +1012,22 @@
       return;
     }
 
-    const activeCode = interpolateSnippet(req(activeSdk, `code.${state.selectedCodeTab}`));
+    const flowCards = req(state.cfg, 'flowCards');
+    const activeFlowId = state.selectedSdkFlow || 'pkce-public';
+    const isPkcePublic = activeFlowId === 'pkce-public';
+    const extraFlowView = !isPkcePublic && window.OIDCSdkFlows
+      ? window.OIDCSdkFlows.getFlowView(activeSdk, activeFlowId, {
+          issuer: getActiveIssuer(),
+          clientId: getActiveClientId(),
+          redirectUri: getActiveRedirectUri(),
+          scope: getActiveScope()
+        })
+      : null;
+
+    const specs = extraFlowView ? extraFlowView.specs : activeSdk.specs;
+    const activeCode = extraFlowView
+      ? extraFlowView.code
+      : interpolateSnippet(req(activeSdk, `code.${state.selectedCodeTab}`));
 
     host.innerHTML = `
       <div class="oidc-sub-backbar">
@@ -1036,22 +1052,39 @@
           </a>
         </div>
 
+        <div class="oidc-field" style="margin-bottom:14px;">
+          <label class="oidc-label">OAuth 2.0 / OIDC Flow</label>
+          <div class="oidc-row-actions">
+            ${flowCards.map((fc) => `
+              <button type="button" class="chip ${activeFlowId === fc.id ? 'on' : ''}" data-act="set-sdk-flow" data-flow="${esc(fc.id)}">
+                ${esc(loc(fc.title))}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${extraFlowView && extraFlowView.warning ? `
+          <div class="oidc-error-box" style="margin-top:0;margin-bottom:14px;">
+            <code dir="auto">${esc(loc(extraFlowView.warning))}</code>
+          </div>
+        ` : ''}
+
         <div class="oidc-grid-4" style="margin-bottom:14px;">
           <div class="oidc-spec-box">
             <span>${esc(t('specClientType'))}</span>
-            <strong dir="ltr">${esc(activeSdk.specs.clientType)}</strong>
+            <strong dir="ltr">${esc(specs.clientType)}</strong>
           </div>
           <div class="oidc-spec-box">
             <span>${esc(t('specPkce'))}</span>
-            <strong dir="ltr">${esc(activeSdk.specs.pkce)}</strong>
+            <strong dir="ltr">${esc(specs.pkce)}</strong>
           </div>
           <div class="oidc-spec-box">
             <span>${esc(t('specAuthMethod'))}</span>
-            <strong dir="ltr">${esc(activeSdk.specs.authMethod)}</strong>
+            <strong dir="ltr">${esc(specs.authMethod)}</strong>
           </div>
           <div class="oidc-spec-box">
             <span>${esc(t('specStorage'))}</span>
-            <strong dir="ltr">${esc(activeSdk.specs.storage)}</strong>
+            <strong dir="ltr">${esc(specs.storage)}</strong>
           </div>
         </div>
 
@@ -1064,12 +1097,14 @@
         </div>
 
         <div class="oidc-code-bar">
-          <div class="oidc-row-actions">
-            <button type="button" class="chip ${state.selectedCodeTab === 'setup' ? 'on' : ''}" data-act="set-code-tab" data-tab="setup">${esc(t('codeTabSetup'))}</button>
-            <button type="button" class="chip ${state.selectedCodeTab === 'auth' ? 'on' : ''}" data-act="set-code-tab" data-tab="auth">${esc(t('codeTabAuth'))}</button>
-            <button type="button" class="chip ${state.selectedCodeTab === 'userinfo' ? 'on' : ''}" data-act="set-code-tab" data-tab="userinfo">${esc(t('codeTabUserInfo'))}</button>
-            <button type="button" class="chip ${state.selectedCodeTab === 'refresh' ? 'on' : ''}" data-act="set-code-tab" data-tab="refresh">${esc(t('codeTabRefresh'))}</button>
-          </div>
+          ${isPkcePublic ? `
+            <div class="oidc-row-actions">
+              <button type="button" class="chip ${state.selectedCodeTab === 'setup' ? 'on' : ''}" data-act="set-code-tab" data-tab="setup">${esc(t('codeTabSetup'))}</button>
+              <button type="button" class="chip ${state.selectedCodeTab === 'auth' ? 'on' : ''}" data-act="set-code-tab" data-tab="auth">${esc(t('codeTabAuth'))}</button>
+              <button type="button" class="chip ${state.selectedCodeTab === 'userinfo' ? 'on' : ''}" data-act="set-code-tab" data-tab="userinfo">${esc(t('codeTabUserInfo'))}</button>
+              <button type="button" class="chip ${state.selectedCodeTab === 'refresh' ? 'on' : ''}" data-act="set-code-tab" data-tab="refresh">${esc(t('codeTabRefresh'))}</button>
+            </div>
+          ` : `<span class="oidc-label" dir="ltr">${esc(activeFlowId)}</span>`}
           <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="copy-sdk-code">${esc(t('copyBtn'))}</button>
         </div>
         <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeCode)}</code></pre>
@@ -1691,10 +1726,14 @@
         renderActiveWorkspace();
       } else if (act === 'select-sdk') {
         state.selectedSdkId = btn.getAttribute('data-id');
+        state.selectedSdkFlow = 'pkce-public';
         renderActiveWorkspace();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (act === 'back-to-sdks') {
         state.selectedSdkId = null;
+        renderActiveWorkspace();
+      } else if (act === 'set-sdk-flow') {
+        state.selectedSdkFlow = btn.getAttribute('data-flow') || 'pkce-public';
         renderActiveWorkspace();
       } else if (act === 'set-code-tab') {
         state.selectedCodeTab = btn.getAttribute('data-tab');
@@ -1704,7 +1743,20 @@
         if (sdk) await copyText(sdk.installCmd);
       } else if (act === 'copy-sdk-code') {
         const sdk = state.sdks.find((s) => s.id === state.selectedSdkId);
-        if (sdk) await copyText(interpolateSnippet(req(sdk, `code.${state.selectedCodeTab}`)));
+        if (sdk) {
+          const fid = state.selectedSdkFlow || 'pkce-public';
+          if (fid !== 'pkce-public' && window.OIDCSdkFlows) {
+            const v = window.OIDCSdkFlows.getFlowView(sdk, fid, {
+              issuer: getActiveIssuer(),
+              clientId: getActiveClientId(),
+              redirectUri: getActiveRedirectUri(),
+              scope: getActiveScope()
+            });
+            if (v) await copyText(v.code);
+          } else {
+            await copyText(interpolateSnippet(req(sdk, `code.${state.selectedCodeTab}`)));
+          }
+        }
       } else if (act === 'inspect-virtual') {
         state.discoveryDrawerOpen = true;
         state.inspectorError = '';
