@@ -1,8 +1,7 @@
 /* ==========================================================================
-   SSK Labs — IAM Studio: Multi-Flow Code Generator for SDK Blueprints
-   Generates idiomatic code for Confidential Code, Client Credentials (M2M),
-   Device Authorization (RFC 8628), Implicit (Legacy), and Hybrid (OIDC)
-   across Dart, Swift, Kotlin, TypeScript/JS, Python, Java, C#, and Go.
+   SSK Labs — IAM Studio: Multi-Flow Step-by-Step Code Generator for SDKs
+   Provides protocol-accurate step tabs for all 6 OAuth 2.0 / OIDC flows,
+   including Front-Channel (RP-Initiated) & Back-Channel Logout (OIDC 1.0).
    ========================================================================== */
 
 (function (global) {
@@ -33,8 +32,7 @@
       clientType: 'Public Device / CLI / TV',
       pkce: 'Not Required (RFC 8628)',
       authMethod: 'none (Public Device)',
-      storage: 'Secure Device Keychain / Encrypted File',
-      mobileSpaWarn: null
+      storage: 'Secure Device Keychain / Encrypted File'
     },
     'implicit': {
       clientType: 'Legacy Browser Client',
@@ -70,66 +68,174 @@
     return 'ts';
   }
 
-  function buildCode(lang, flowId, v) {
+  function getLogoutSnippet(sdk, v) {
+    const lang = langKey(sdk);
+    const iss = v.issuer;
+    const cid = v.clientId;
+    const redir = v.redirectUri;
+    const isServer = sdk.category === 'backend';
+
+    const backChannelNote = isServer
+      ? `\n// --- BACK-CHANNEL LOGOUT (IdP -> Your Server POST /oidc/backchannel-logout) ---\n`
+      : `\n// Note: Back-Channel Logout is server-to-server (requires a BFF/backend endpoint).\n// Mobile & SPA clients use Front-Channel RP-Initiated Logout + /revoke.\n`;
+
+    const map = {
+      ts: `// --- FRONT-CHANNEL LOGOUT (RP-Initiated Logout + Token Revocation) ---\nawait fetch('${iss}/revoke', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ client_id: '${cid}', token: refreshToken, token_type_hint: 'refresh_token' }),\n});\nconst logoutUrl = '${iss}/logout?' + new URLSearchParams({\n  id_token_hint: idToken,\n  post_logout_redirect_uri: '${redir}',\n});\n// Clear local session/memory, then redirect browser to logoutUrl${backChannelNote}${isServer ? `app.post('/oidc/backchannel-logout', async (req, res) => {\n  const { payload } = await jwtVerify(req.body.logout_token, jwks, { issuer: '${iss}', audience: '${cid}' });\n  if (!payload.events?.['http://schemas.openid.net/event/backchannel-logout'] || payload.nonce) {\n    return res.status(400).end();\n  }\n  await sessionStore.destroyBySidOrSub(payload.sid, payload.sub);\n  res.status(200).end();\n});` : ''}`,
+      python: `# --- FRONT-CHANNEL LOGOUT (RP-Initiated + Revoke) ---\nhttpx.post("${iss}/revoke", data={"client_id": "${cid}", "token": refresh_token})\nlogout_url = f"${iss}/logout?id_token_hint={id_token}&post_logout_redirect_uri=${redir}"\n# Clear user session cookie and redirect to logout_url\n\n# --- BACK-CHANNEL LOGOUT (IdP -> FastAPI POST /oidc/backchannel-logout) ---\n@app.post("/oidc/backchannel-logout")\nasync def backchannel_logout(logout_token: str = Form(...)):\n    claims = verify_jwt_with_jwks(logout_token, issuer="${iss}", audience="${cid}")\n    assert "http://schemas.openid.net/event/backchannel-logout" in claims.get("events", {})\n    assert "nonce" not in claims\n    await revoke_user_session(sid=claims.get("sid"), sub=claims.get("sub"))\n    return Response(status_code=200)`,
+      java: `// --- FRONT-CHANNEL LOGOUT (RP-Initiated Logout) ---\nString logoutUrl = "${iss}/logout?id_token_hint=" + idToken + "&post_logout_redirect_uri=" + URLEncoder.encode("${redir}", UTF_8);\n// Invalidate HttpSession and redirect browser to logoutUrl\n\n// --- BACK-CHANNEL LOGOUT (Spring Security 6.2+ OIDC Back-Channel) ---\n// http.oidcLogout(logout -> logout.backChannel(Customizer.withDefaults()));\n// Receives POST /logout/connect/back-channel/{registrationId} with logout_token JWT,\n// verifies signature + events claim + no nonce, and invalidates matching session(s).`,
+      csharp: `// --- FRONT-CHANNEL LOGOUT (RP-Initiated Logout) ---\nawait HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);\nawait HttpContext.SignOutAsync(OpenIdConnectDefaults.AuthenticationScheme); // redirects to end_session_endpoint\n\n// --- BACK-CHANNEL LOGOUT (POST /oidc/backchannel-logout) ---\n// Validate logout_token JWT via JWKS (iss, aud, no nonce, events["http://schemas.openid.net/event/backchannel-logout"]),\n// then mark (sid / sub) revoked in IDistributedCache and reject future cookie requests.`,
+      go: `// --- FRONT-CHANNEL LOGOUT (RP-Initiated Logout) ---\nlogoutURL := fmt.Sprintf("${iss}/logout?id_token_hint=%s&post_logout_redirect_uri=%s", idToken, url.QueryEscape("${redir}"))\n// Clear session cookie and http.Redirect(w, r, logoutURL, http.StatusFound)\n\n// --- BACK-CHANNEL LOGOUT (POST /oidc/backchannel-logout) ---\n// Parse form value "logout_token", verify JWT via oidc.IDTokenVerifier (no nonce,\n// events["http://schemas.openid.net/event/backchannel-logout"] present), delete session by sid/sub, return 200.`,
+      dart: `// --- FRONT-CHANNEL LOGOUT (flutter_appauth EndSessionRequest) ---\nawait appAuth.endSession(EndSessionRequest(\n  idTokenHint: idToken,\n  postLogoutRedirectUrl: '${redir}',\n  discoveryUrl: '${iss}/.well-known/openid-configuration',\n));\nawait secureStorage.deleteAll();\n// Note: Back-Channel Logout is server-only (use Front-Channel EndSession + /revoke on mobile).`,
+      swift: `// --- FRONT-CHANNEL LOGOUT (AppAuth-iOS OIDEndSessionRequest) ---\nlet req = OIDEndSessionRequest(configuration: config, idTokenHint: idToken,\n    postLogoutRedirectURL: URL(string: "${redir}")!, additionalParameters: nil)\nOIDAuthorizationService.present(req, externalUserAgent: agent) { _, _ in\n    KeychainHelper.clearTokens()\n}\n// Note: Back-Channel Logout is server-only; mobile apps use Front-Channel EndSession + /revoke.`,
+      kotlin: `// --- FRONT-CHANNEL LOGOUT (AppAuth-Android EndSessionRequest) ---\nval endReq = EndSessionRequest.Builder(serviceConfig)\n    .setIdTokenHint(idToken)\n    .setPostLogoutRedirectUri(Uri.parse("${redir}"))\n    .build()\nstartActivityForResult(authService.getEndSessionRequestIntent(endReq), RC_END_SESSION)\n// Clear EncryptedSharedPreferences & revoke refresh_token.`
+    };
+    return map[lang] || map.ts;
+  }
+
+  function userInfoSnippet(lang, iss) {
+    const map = {
+      python: `resp = httpx.get("${iss}/userinfo", headers={"Authorization": f"Bearer {access_token}"})\nuser = resp.json()`,
+      java: `HttpRequest req = HttpRequest.newBuilder(URI.create("${iss}/userinfo"))\n    .header("Authorization", "Bearer " + accessToken).GET().build();\nString userJson = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString()).body();`,
+      csharp: `client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);\nvar userJson = await client.GetStringAsync("${iss}/userinfo");`,
+      go: `userInfo, err := provider.UserInfo(ctx, oauth2.StaticTokenSource(token))`,
+      dart: `final res = await http.get(Uri.parse('${iss}/userinfo'), headers: {'Authorization': 'Bearer $accessToken'});`,
+      swift: `var req = URLRequest(url: URL(string: "${iss}/userinfo")!)\nreq.setValue("Bearer \\(accessToken)", forHTTPHeaderField: "Authorization")`,
+      kotlin: `val req = Request.Builder().url("${iss}/userinfo").header("Authorization", "Bearer $accessToken").build()`,
+      ts: `const res = await fetch('${iss}/userinfo', {\n  headers: { Authorization: \`Bearer \${accessToken}\` },\n});\nconst userProfile = await res.json();`
+    };
+    return map[lang] || map.ts;
+  }
+
+  function refreshSnippet(lang, iss, cid, withSecret) {
+    const secLine = withSecret ? `\n  // Authenticated via HTTP Basic (client_id:client_secret)` : `\n  // Public client (no client_secret)`;
+    const map = {
+      python: `resp = httpx.post(\n    "${iss}/token",${withSecret ? `\n    auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]),` : ''}\n    data={"grant_type": "refresh_token", ${withSecret ? '' : `"client_id": "${cid}", `}"refresh_token": refresh_token},\n)\nnew_tokens = resp.json()`,
+      go: `tokenSource := oauth2Cfg.TokenSource(ctx, oldToken)\nfreshToken, err := tokenSource.Token() // auto-refreshes when expired`,
+      csharp: `var res = await client.PostAsync("${iss}/token", new FormUrlEncodedContent(new Dictionary<string, string> {\n    ["grant_type"] = "refresh_token",\n    ["client_id"] = "${cid}",${withSecret ? '\n    ["client_secret"] = clientSecret,' : ''}\n    ["refresh_token"] = refreshToken\n}));`,
+      ts: `const res = await fetch('${iss}/token', {${secLine}\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded'${withSecret ? ', Authorization: `Basic ${basic}`' : ''} },\n  body: new URLSearchParams({\n    grant_type: 'refresh_token',\n    client_id: '${cid}',\n    refresh_token: currentRefreshToken,\n  }),\n});\nconst rotatedTokens = await res.json();`
+    };
+    return map[lang] || map.ts;
+  }
+
+  function buildFlowTabs(sdk, flowId, v) {
+    const lang = langKey(sdk);
     const iss = v.issuer;
     const cid = v.clientId;
     const redir = v.redirectUri;
     const scope = v.scope;
 
-    if (flowId === 'client-credentials') {
-      const map = {
-        ts: `// Client Credentials (M2M) — Server-Side Only\nconst body = new URLSearchParams({\n  grant_type: 'client_credentials',\n  scope: 'api:read api:write',\n});\nconst basic = Buffer.from(\`${cid}:\${process.env.OIDC_CLIENT_SECRET}\`).toString('base64');\n\nconst res = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: {\n    Authorization: \`Basic \${basic}\`,\n    'Content-Type': 'application/x-www-form-urlencoded',\n  },\n  body,\n});\nconst { access_token, expires_in } = await res.json();`,
-        python: `# Client Credentials (M2M) — Server-Side Only\nimport os, httpx\n\nresp = httpx.post(\n    "${iss}/token",\n    auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]),\n    data={"grant_type": "client_credentials", "scope": "api:read api:write"},\n    timeout=10,\n)\nresp.raise_for_status()\ntoken = resp.json()["access_token"]`,
-        java: `// Client Credentials (M2M) — Java HttpClient\nString basic = Base64.getEncoder().encodeToString(\n    ("${cid}:" + System.getenv("OIDC_CLIENT_SECRET")).getBytes(StandardCharsets.UTF_8));\nHttpRequest req = HttpRequest.newBuilder(URI.create("${iss}/token"))\n    .header("Authorization", "Basic " + basic)\n    .header("Content-Type", "application/x-www-form-urlencoded")\n    .POST(HttpRequest.BodyPublishers.ofString("grant_type=client_credentials&scope=api:read"))\n    .build();\nHttpResponse<String> res = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString());`,
-        csharp: `// Client Credentials (M2M) — .NET 8 HttpClient\nusing var client = new HttpClient();\nvar creds = Convert.ToBase64String(Encoding.UTF8.GetBytes($"${cid}:{Environment.GetEnvironmentVariable("OIDC_CLIENT_SECRET")}"));\nclient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", creds);\n\nvar res = await client.PostAsync("${iss}/token", new FormUrlEncodedContent(new Dictionary<string, string> {\n    ["grant_type"] = "client_credentials",\n    ["scope"] = "api:read api:write"\n}));\nvar json = await res.Content.ReadAsStringAsync();`,
-        go: `// Client Credentials (M2M) — Go x/oauth2/clientcredentials\ncfg := clientcredentials.Config{\n\tClientID:     "${cid}",\n\tClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),\n\tTokenURL:     "${iss}/token",\n\tScopes:       []string{"api:read", "api:write"},\n}\ntoken, err := cfg.Token(ctx)\n// token.AccessToken is cached and auto-renewed by cfg.Client(ctx)`,
-        dart: `// M2M Client Credentials MUST run on your backend (not in Flutter client).\n// Call your backend endpoint, which authenticates with client_secret:\nfinal res = await http.post(\n  Uri.parse('${iss}/token'),\n  headers: {'Content-Type': 'application/x-www-form-urlencoded'},\n  body: {\n    'grant_type': 'client_credentials',\n    'client_id': '${cid}',\n    'client_secret': const String.fromEnvironment('OIDC_CLIENT_SECRET'),\n    'scope': 'api:read',\n  },\n);`,
-        swift: `// M2M Client Credentials MUST run on a backend service (never ship secrets in iOS).\nvar req = URLRequest(url: URL(string: "${iss}/token")!)\nreq.httpMethod = "POST"\nreq.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")\nreq.httpBody = "grant_type=client_credentials&client_id=${cid}&client_secret=\\(secret)&scope=api:read".data(using: .utf8)\nlet (data, _) = try await URLSession.shared.data(for: req)`,
-        kotlin: `// M2M Client Credentials MUST run on a backend service (never ship secrets in Android).\nval body = FormBody.Builder()\n    .add("grant_type", "client_credentials")\n    .add("client_id", "${cid}")\n    .add("client_secret", System.getenv("OIDC_CLIENT_SECRET"))\n    .add("scope", "api:read")\n    .build()\nval req = Request.Builder().url("${iss}/token").post(body).build()\nval res = OkHttpClient().newCall(req).execute()`
+    if (flowId === 'code-confidential') {
+      const setupMap = {
+        python: `# 1. Server-Side Confidential Client Config\nOIDC_ISSUER = "${iss}"\nOIDC_CLIENT_ID = "${cid}"\nOIDC_CLIENT_SECRET = os.environ["OIDC_CLIENT_SECRET"]  # Never commit or expose to browser\nOIDC_REDIRECT_URI = "${redir}"`,
+        csharp: `// 1. ASP.NET Core Confidential OIDC Setup\nbuilder.Services.AddAuthentication().AddOpenIdConnect(options => {\n    options.Authority = "${iss}";\n    options.ClientId = "${cid}";\n    options.ClientSecret = builder.Configuration["Oidc:ClientSecret"];\n    options.ResponseType = "code";\n    options.SaveTokens = true;\n});`,
+        go: `// 1. Go Confidential OIDC Config\nprovider, _ := oidc.NewProvider(ctx, "${iss}")\noauth2Cfg := oauth2.Config{\n\tClientID:     "${cid}",\n\tClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),\n\tRedirectURL:  "${redir}",\n\tEndpoint:     provider.Endpoint(),\n\tScopes:       []string{oidc.ScopeOpenID, "profile", "email", "offline_access"},\n}`,
+        ts: `// 1. Server-Side Confidential Client Config\nconst oidcConfig = {\n  issuer: '${iss}',\n  clientId: '${cid}',\n  clientSecret: process.env.OIDC_CLIENT_SECRET!, // Server env only\n  redirectUri: '${redir}',\n  scope: '${scope}',\n};`
       };
-      return map[lang] || map.ts;
+      const exchMap = {
+        python: `# 2. Redirect to /authorize, then exchange code with client_secret (Basic Auth)\nresp = httpx.post(\n    "${iss}/token",\n    auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]),\n    data={"grant_type": "authorization_code", "redirect_uri": "${redir}", "code": code},\n)\ntokens = resp.json()`,
+        go: `// 2. Build /authorize URL & exchange code on callback\nauthURL := oauth2Cfg.AuthCodeURL(state, oidc.Nonce(nonce))\n// On callback:\ntoken, err := oauth2Cfg.Exchange(ctx, code)`,
+        ts: `// 2. Redirect to /authorize & exchange code on backend with Basic Auth\nconst basic = Buffer.from(\`${cid}:\${process.env.OIDC_CLIENT_SECRET}\`).toString('base64');\nconst res = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: { Authorization: \`Basic \${basic}\`, 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ grant_type: 'authorization_code', redirect_uri: '${redir}', code }),\n});\nconst { access_token, id_token, refresh_token } = await res.json();`
+      };
+      return [
+        { id: 'setup', label: { ar: '1. إعداد العميل السري', en: '1. Server Config (client_secret)' }, code: setupMap[lang] || setupMap.ts },
+        { id: 'exchange', label: { ar: '2. التفويض واستبدال الرمز', en: '2. Authorize & Code Exchange' }, code: exchMap[lang] || exchMap.ts },
+        { id: 'userinfo', label: { ar: '3. نقطة /userinfo', en: '3. UserInfo (/userinfo)' }, code: userInfoSnippet(lang, iss) },
+        { id: 'refresh', label: { ar: '4. تدوير Refresh Token', en: '4. Refresh Token' }, code: refreshSnippet(lang, iss, cid, true) },
+        { id: 'logout', label: { ar: '5. تسجيل الخروج (Front & Back)', en: '5. Logout (Front & Back-Channel)' }, code: getLogoutSnippet(sdk, v) }
+      ];
     }
 
-    if (flowId === 'code-confidential') {
-      const map = {
-        ts: `// 1. Redirect user to /authorize\nconst authUrl = '${iss}/authorize?' + new URLSearchParams({\n  response_type: 'code',\n  client_id: '${cid}',\n  redirect_uri: '${redir}',\n  scope: '${scope}',\n  state,\n  nonce,\n});\n\n// 2. Backend callback: exchange code with client_secret (Basic Auth)\nconst basic = Buffer.from(\`${cid}:\${process.env.OIDC_CLIENT_SECRET}\`).toString('base64');\nconst res = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: {\n    Authorization: \`Basic \${basic}\`,\n    'Content-Type': 'application/x-www-form-urlencoded',\n  },\n  body: new URLSearchParams({\n    grant_type: 'authorization_code',\n    redirect_uri: '${redir}',\n    code,\n  }),\n});\nconst { access_token, id_token, refresh_token } = await res.json();`,
-        python: `# Confidential Code Flow (Server-Side — FastAPI / Authlib)\nimport os, httpx\n\n# Exchange single-use authorization code using client_secret_basic\nresp = httpx.post(\n    "${iss}/token",\n    auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]),\n    data={\n        "grant_type": "authorization_code",\n        "redirect_uri": "${redir}",\n        "code": code,\n    },\n)\nresp.raise_for_status()\ntokens = resp.json()  # access_token, id_token, refresh_token`,
-        java: `// Confidential Code Flow — Spring / Java Backend\nString basic = Base64.getEncoder().encodeToString(\n    ("${cid}:" + System.getenv("OIDC_CLIENT_SECRET")).getBytes(StandardCharsets.UTF_8));\nString form = "grant_type=authorization_code&redirect_uri=" + URLEncoder.encode("${redir}", UTF_8) + "&code=" + code;\nHttpRequest req = HttpRequest.newBuilder(URI.create("${iss}/token"))\n    .header("Authorization", "Basic " + basic)\n    .header("Content-Type", "application/x-www-form-urlencoded")\n    .POST(HttpRequest.BodyPublishers.ofString(form))\n    .build();`,
-        csharp: `// Confidential Code Flow — ASP.NET Core OIDC\nbuilder.Services.AddAuthentication().AddOpenIdConnect(options => {\n    options.Authority = "${iss}";\n    options.ClientId = "${cid}";\n    options.ClientSecret = builder.Configuration["Oidc:ClientSecret"];\n    options.ResponseType = "code";\n    options.UsePkce = true; // Defense-in-depth\n    options.SaveTokens = true;\n});`,
-        go: `// Confidential Code Flow — Go x/oauth2 + coreos/go-oidc\noauth2Cfg := oauth2.Config{\n\tClientID:     "${cid}",\n\tClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),\n\tRedirectURL:  "${redir}",\n\tEndpoint:     provider.Endpoint(),\n\tScopes:       []string{oidc.ScopeOpenID, "profile", "email", "offline_access"},\n}\ntoken, err := oauth2Cfg.Exchange(ctx, code)`,
-        dart: `// Confidential Code Flow requires a BFF backend (never embed client_secret in Flutter).\n// 1. Complete /authorize on device to get 'code', then send 'code' to YOUR backend:\nfinal res = await http.post(\n  Uri.parse('https://your-bff.example.com/auth/exchange'),\n  headers: {'Content-Type': 'application/json'},\n  body: jsonEncode({'code': authCode, 'redirect_uri': '${redir}'}),\n);`,
-        swift: `// Confidential Code Flow requires a BFF backend (never embed client_secret in iOS).\n// Send the authorization code from ASWebAuthenticationSession to your backend:\nvar req = URLRequest(url: URL(string: "https://your-bff.example.com/auth/exchange")!)\nreq.httpMethod = "POST"\nreq.httpBody = try JSONEncoder().encode(["code": authCode, "redirect_uri": "${redir}"])`,
-        kotlin: `// Confidential Code Flow requires a BFF backend (never embed client_secret in Android).\n// Send the authorization code from Chrome Custom Tabs to your backend:\nval json = JSONObject().put("code", authCode).put("redirect_uri", "${redir}")\nval req = Request.Builder().url("https://your-bff.example.com/auth/exchange")\n    .post(json.toString().toRequestBody("application/json".toMediaType())).build()`
+    if (flowId === 'client-credentials') {
+      const cfgMap = {
+        python: `# 1. M2M Service Credentials (Server Environment Variables)\nTOKEN_URL = "${iss}/token"\nCLIENT_ID = "${cid}"\nCLIENT_SECRET = os.environ["OIDC_CLIENT_SECRET"]\nSCOPE = "api:read api:write"`,
+        go: `// 1. Go M2M Client Credentials Config\ncfg := clientcredentials.Config{\n\tClientID:     "${cid}",\n\tClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),\n\tTokenURL:     "${iss}/token",\n\tScopes:       []string{"api:read", "api:write"},\n}`,
+        ts: `// 1. M2M Service Credentials (Backend Only — No End User)\nconst m2m = {\n  tokenEndpoint: '${iss}/token',\n  clientId: '${cid}',\n  clientSecret: process.env.OIDC_CLIENT_SECRET!,\n  scope: 'api:read api:write',\n};`
       };
-      return map[lang] || map.ts;
+      const tokMap = {
+        python: `# 2. Request M2M Access Token (POST /token)\nresp = httpx.post(\n    "${iss}/token",\n    auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]),\n    data={"grant_type": "client_credentials", "scope": "api:read api:write"},\n)\naccess_token = resp.json()["access_token"]`,
+        go: `// 2. Mint & Auto-Cache M2M Access Token\ntoken, err := cfg.Token(ctx)\n// Or use httpClient := cfg.Client(ctx) for automatic token refresh`,
+        ts: `// 2. Request M2M Access Token (POST /token)\nconst basic = Buffer.from(\`${cid}:\${process.env.OIDC_CLIENT_SECRET}\`).toString('base64');\nconst res = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: { Authorization: \`Basic \${basic}\`, 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'api:read api:write' }),\n});\nconst { access_token, expires_in } = await res.json();`
+      };
+      const apiMap = {
+        python: `# 3. Call Protected Downstream API & Optional Revoke (No User Logout in M2M)\napi_res = httpx.get("${iss}/api/resource", headers={"Authorization": f"Bearer {access_token}"})\n# Optional revocation on shutdown:\nhttpx.post("${iss}/revoke", auth=("${cid}", os.environ["OIDC_CLIENT_SECRET"]), data={"token": access_token})`,
+        ts: `// 3. Call Protected API & Optional Revoke (No User Logout in M2M)\nconst apiRes = await fetch('${iss}/api/resource', {\n  headers: { Authorization: \`Bearer \${access_token}\` },\n});\n// Optional token revocation:\nawait fetch('${iss}/revoke', {\n  method: 'POST',\n  headers: { Authorization: \`Basic \${basic}\`, 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ token: access_token }),\n});`
+      };
+      return [
+        { id: 'setup', label: { ar: '1. إعداد M2M', en: '1. M2M Client Config' }, code: cfgMap[lang] || cfgMap.ts },
+        { id: 'token', label: { ar: '2. طلب Access Token', en: '2. Request Access Token (POST /token)' }, code: tokMap[lang] || tokMap.ts },
+        { id: 'api', label: { ar: '3. استدعاء API وإلغاء التوكن', en: '3. Call API & Revoke Token' }, code: apiMap[lang] || apiMap.ts }
+      ];
     }
 
     if (flowId === 'device-code') {
-      const map = {
-        ts: `// Device Authorization Flow (RFC 8628)\n// 1. Request device_code & user_code\nconst devRes = await fetch('${iss}/device_authorization', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ client_id: '${cid}', scope: '${scope}' }),\n});\nconst { device_code, user_code, verification_uri, interval } = await devRes.json();\nconsole.log(\`Visit \${verification_uri} and enter code: \${user_code}\`);\n\n// 2. Poll POST /token every 'interval' seconds until approved\nconst tokRes = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({\n    grant_type: 'urn:ietf:params:oauth:grant-type:device_code',\n    client_id: '${cid}',\n    device_code,\n  }),\n});\nconst tokens = await tokRes.json();`,
-        python: `# Device Authorization Flow (RFC 8628)\nimport time, httpx\n\ndev = httpx.post("${iss}/device_authorization", data={"client_id": "${cid}", "scope": "${scope}"}).json()\nprint(f"Go to {dev['verification_uri']} and enter code: {dev['user_code']}")\n\nwhile True:\n    time.sleep(dev.get("interval", 5))\n    r = httpx.post("${iss}/token", data={\n        "grant_type": "urn:ietf:params:oauth:grant-type:device_code",\n        "client_id": "${cid}",\n        "device_code": dev["device_code"],\n    })\n    if r.status_code == 200:\n        tokens = r.json()\n        break\n    if r.json().get("error") not in ("authorization_pending", "slow_down"):\n        raise RuntimeError(r.text)`,
-        go: `// Device Authorization Flow (RFC 8628)\ndevResp, err := oauth2Cfg.DeviceAuth(ctx)\nfmt.Printf("Visit %s and enter code: %s\\n", devResp.VerificationURI, devResp.UserCode)\ntoken, err := oauth2Cfg.DeviceAccessToken(ctx, devResp)`,
-        csharp: `// Device Authorization Flow (RFC 8628)\nvar dev = await client.PostAsync("${iss}/device_authorization", new FormUrlEncodedContent(new Dictionary<string, string> {\n    ["client_id"] = "${cid}",\n    ["scope"] = "${scope}"\n}));\n// Display user_code + verification_uri, then poll /token with grant_type=urn:ietf:params:oauth:grant-type:device_code`,
-        java: `// Device Authorization Flow (RFC 8628)\n// 1. POST ${iss}/device_authorization (client_id=${cid}&scope=${scope})\n// 2. Display user_code & verification_uri to user\n// 3. Poll POST ${iss}/token with:\n//    grant_type=urn:ietf:params:oauth:grant-type:device_code&client_id=${cid}&device_code=<device_code>`,
-        dart: `// Device Authorization Flow (RFC 8628) — Smart TV / CLI / Kiosk\nfinal dev = jsonDecode((await http.post(\n  Uri.parse('${iss}/device_authorization'),\n  body: {'client_id': '${cid}', 'scope': '${scope}'},\n)).body);\n// Show dev['user_code'] and dev['verification_uri'], then poll /token with device_code`,
-        swift: `// Device Authorization Flow (RFC 8628) — Apple TV / CLI\n// 1. POST ${iss}/device_authorization (client_id=${cid}&scope=${scope})\n// 2. Display user_code & verification_uri on screen\n// 3. Poll POST ${iss}/token with grant_type=urn:ietf:params:oauth:grant-type:device_code`,
-        kotlin: `// Device Authorization Flow (RFC 8628) — Android TV / IoT\n// 1. POST ${iss}/device_authorization (client_id=${cid}&scope=${scope})\n// 2. Display user_code & verification_uri on TV screen\n// 3. Poll POST ${iss}/token with grant_type=urn:ietf:params:oauth:grant-type:device_code`
+      const reqMap = {
+        python: `# 1. Request device_code & short user_code (POST /device_authorization)\ndev = httpx.post("${iss}/device_authorization", data={"client_id": "${cid}", "scope": "${scope}"}).json()\n# Returns: device_code, user_code, verification_uri, interval`,
+        go: `// 1. Request Device & User Code (RFC 8628)\ndevResp, err := oauth2Cfg.DeviceAuth(ctx)`,
+        ts: `// 1. Request device_code & user_code (POST /device_authorization)\nconst res = await fetch('${iss}/device_authorization', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ client_id: '${cid}', scope: '${scope}' }),\n});\nconst { device_code, user_code, verification_uri, interval } = await res.json();`
       };
-      return map[lang] || map.ts;
+      const dispCode = `// 2. Display Verification URI & User Code on TV / CLI / IoT Screen\n// Prompt the user to open verification_uri on their phone/laptop:\n//   URL : \${verification_uri}\n//   Code: \${user_code}\n// (Optional: render a QR code for verification_uri_complete)`;
+      const pollMap = {
+        python: `# 3. Poll POST /token every 'interval' seconds until approved\nwhile True:\n    time.sleep(dev.get("interval", 5))\n    r = httpx.post("${iss}/token", data={\n        "grant_type": "urn:ietf:params:oauth:grant-type:device_code",\n        "client_id": "${cid}",\n        "device_code": dev["device_code"],\n    })\n    if r.status_code == 200:\n        tokens = r.json()\n        break\n    if r.json().get("error") not in ("authorization_pending", "slow_down"):\n        raise RuntimeError(r.text)`,
+        go: `// 3. Poll /token until the user approves on their phone\ntoken, err := oauth2Cfg.DeviceAccessToken(ctx, devResp)`,
+        ts: `// 3. Poll POST /token every 'interval' seconds\nconst tokRes = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({\n    grant_type: 'urn:ietf:params:oauth:grant-type:device_code',\n    client_id: '${cid}',\n    device_code,\n  }),\n});\n// Keep polling on 'authorization_pending'; increase delay on 'slow_down'`
+      };
+      return [
+        { id: 'req', label: { ar: '1. طلب رمز الجهاز', en: '1. Request Device Code' }, code: reqMap[lang] || reqMap.ts },
+        { id: 'display', label: { ar: '2. عرض رمز التفعيل', en: '2. Display User Code' }, code: dispCode },
+        { id: 'poll', label: { ar: '3. الاستعلام عن التوكن', en: '3. Poll POST /token' }, code: pollMap[lang] || pollMap.ts },
+        { id: 'userinfo', label: { ar: '4. UserInfo و Refresh', en: '4. UserInfo & Refresh' }, code: `${userInfoSnippet(lang, iss)}\n\n${refreshSnippet(lang, iss, cid, false)}` },
+        { id: 'logout', label: { ar: '5. إلغاء الجلسة والخروج', en: '5. Revoke & Logout' }, code: getLogoutSnippet(sdk, v) }
+      ];
     }
 
     if (flowId === 'implicit') {
-      return `// LEGACY / DEPRECATED in OAuth 2.1 — Prefer Code Flow with PKCE Public!\n// 1. Redirect browser directly to /authorize with response_type=id_token token\nconst authUrl = '${iss}/authorize?' + new URLSearchParams({\n  response_type: 'id_token token',\n  client_id: '${cid}',\n  redirect_uri: '${redir}',\n  scope: 'openid profile email',\n  state,\n  nonce,\n});\n\n// 2. On callback page, parse tokens directly from window.location.hash (#fragment)\nconst hash = new URLSearchParams(window.location.hash.slice(1));\nconst accessToken = hash.get('access_token');\nconst idToken = hash.get('id_token'); // Must validate signature + nonce!`;
+      return [
+        {
+          id: 'auth',
+          label: { ar: '1. التفويض (#fragment)', en: '1. Authorize (#fragment)' },
+          code: `// LEGACY / DEPRECATED in OAuth 2.1 — Prefer Code Flow with PKCE Public!\nconst authUrl = '${iss}/authorize?' + new URLSearchParams({\n  response_type: 'id_token token',\n  client_id: '${cid}',\n  redirect_uri: '${redir}',\n  scope: 'openid profile email',\n  state,\n  nonce,\n});\nwindow.location.assign(authUrl);`
+        },
+        {
+          id: 'parse',
+          label: { ar: '2. قراءة وفحص ID Token', en: '2. Parse & Validate #fragment' },
+          code: `// Parse tokens directly from callback URL #fragment (no /token endpoint, no refresh_token)\nconst hash = new URLSearchParams(window.location.hash.slice(1));\nconst accessToken = hash.get('access_token');\nconst idToken = hash.get('id_token');\n// Verify state === savedState, verify id_token signature via JWKS, and verify nonce === savedNonce!`
+        },
+        {
+          id: 'logout',
+          label: { ar: '3. UserInfo والخروج الأمامي', en: '3. UserInfo & Front-Channel Logout' },
+          code: `${userInfoSnippet(lang, iss)}\n\n${getLogoutSnippet(sdk, v)}`
+        }
+      ];
     }
 
-    // Hybrid Flow (OIDC: response_type=code id_token)
-    const map = {
-      ts: `// Hybrid Flow (OIDC: response_type=code id_token)\n// 1. Authorize request returns immediate front-channel id_token + code\nconst authUrl = '${iss}/authorize?' + new URLSearchParams({\n  response_type: 'code id_token',\n  client_id: '${cid}',\n  redirect_uri: '${redir}',\n  scope: '${scope}',\n  state,\n  nonce,\n});\n\n// 2. Verify front-channel id_token signature, nonce, AND c_hash === base64url(leftHalf(sha256(code)))\n// 3. Exchange 'code' on backend at POST ${iss}/token with client_secret for access_token & refresh_token`,
-      csharp: `// Hybrid Flow (OIDC) — ASP.NET Core\nbuilder.Services.AddAuthentication().AddOpenIdConnect(options => {\n    options.Authority = "${iss}";\n    options.ClientId = "${cid}";\n    options.ClientSecret = builder.Configuration["Oidc:ClientSecret"];\n    options.ResponseType = "code id_token";\n    options.SaveTokens = true;\n});`,
-      python: `# Hybrid Flow (OIDC: response_type=code id_token)\n# 1. Redirect user to ${iss}/authorize?response_type=code+id_token&client_id=${cid}&...\n# 2. Validate front-channel id_token (signature, iss, aud, nonce, c_hash against code)\n# 3. Back-channel exchange code + client_secret at POST ${iss}/token`,
-      java: `// Hybrid Flow (OIDC: response_type=code id_token)\n// 1. Request response_type=code id_token at ${iss}/authorize\n// 2. Validate front-channel id_token signature + nonce + c_hash\n// 3. Exchange authorization code + client_secret at POST ${iss}/token`
-    };
-    return map[lang] || map.ts;
+    // Hybrid Flow (OIDC: code id_token)
+    return [
+      {
+        id: 'auth',
+        label: { ar: '1. التفويض الهجين (code id_token)', en: '1. Hybrid Authorize (code id_token)' },
+        code: `// 1. Hybrid Authorize returns an immediate front-channel id_token + single-use code\nconst authUrl = '${iss}/authorize?' + new URLSearchParams({\n  response_type: 'code id_token',\n  client_id: '${cid}',\n  redirect_uri: '${redir}',\n  scope: '${scope}',\n  state,\n  nonce,\n});`
+      },
+      {
+        id: 'chash',
+        label: { ar: '2. فحص ID Token و c_hash', en: '2. Verify Front-Channel ID Token (c_hash)' },
+        code: `// 2. Validate front-channel id_token BEFORE exchanging code\n// - Verify RS256/ES256 signature via JWKS\n// - Verify iss, aud, exp, and nonce === savedNonce\n// - Verify c_hash === Base64URL(leftMost128Bits(SHA256(code)))`
+      },
+      {
+        id: 'exchange',
+        label: { ar: '3. استبدال الرمز الخلفي', en: '3. Back-Channel Token Exchange' },
+        code: `// 3. Exchange 'code' from backend with client_secret (Basic Auth)\nconst basic = Buffer.from(\`${cid}:\${process.env.OIDC_CLIENT_SECRET}\`).toString('base64');\nconst res = await fetch('${iss}/token', {\n  method: 'POST',\n  headers: { Authorization: \`Basic \${basic}\`, 'Content-Type': 'application/x-www-form-urlencoded' },\n  body: new URLSearchParams({ grant_type: 'authorization_code', redirect_uri: '${redir}', code }),\n});\nconst { access_token, id_token, refresh_token } = await res.json();`
+      },
+      {
+        id: 'userinfo',
+        label: { ar: '4. UserInfo و Refresh', en: '4. UserInfo & Refresh' },
+        code: `${userInfoSnippet(lang, iss)}\n\n${refreshSnippet(lang, iss, cid, true)}`
+      },
+      {
+        id: 'logout',
+        label: { ar: '5. تسجيل الخروج (Front & Back)', en: '5. Logout (Front & Back-Channel)' },
+        code: getLogoutSnippet(sdk, v)
+      }
+    ];
   }
 
   function getFlowView(sdk, flowId, vars) {
@@ -145,9 +251,9 @@
         storage: meta.storage
       },
       warning,
-      code: buildCode(langKey(sdk), flowId, vars)
+      tabs: buildFlowTabs(sdk, flowId, vars)
     };
   }
 
-  global.OIDCSdkFlows = { getFlowView };
+  global.OIDCSdkFlows = { getFlowView, getLogoutSnippet };
 })(window);

@@ -1015,19 +1015,37 @@
     const flowCards = req(state.cfg, 'flowCards');
     const activeFlowId = state.selectedSdkFlow || 'pkce-public';
     const isPkcePublic = activeFlowId === 'pkce-public';
+    const sdkVars = {
+      issuer: getActiveIssuer(),
+      clientId: getActiveClientId(),
+      redirectUri: getActiveRedirectUri(),
+      scope: getActiveScope()
+    };
     const extraFlowView = !isPkcePublic && window.OIDCSdkFlows
-      ? window.OIDCSdkFlows.getFlowView(activeSdk, activeFlowId, {
-          issuer: getActiveIssuer(),
-          clientId: getActiveClientId(),
-          redirectUri: getActiveRedirectUri(),
-          scope: getActiveScope()
-        })
+      ? window.OIDCSdkFlows.getFlowView(activeSdk, activeFlowId, sdkVars)
       : null;
 
     const specs = extraFlowView ? extraFlowView.specs : activeSdk.specs;
-    const activeCode = extraFlowView
-      ? extraFlowView.code
-      : interpolateSnippet(req(activeSdk, `code.${state.selectedCodeTab}`));
+    let codeTabs = [];
+    if (isPkcePublic) {
+      codeTabs = [
+        { id: 'setup', label: t('codeTabSetup'), code: interpolateSnippet(req(activeSdk, 'code.setup')) },
+        { id: 'auth', label: t('codeTabAuth'), code: interpolateSnippet(req(activeSdk, 'code.auth')) },
+        { id: 'userinfo', label: t('codeTabUserInfo'), code: interpolateSnippet(req(activeSdk, 'code.userinfo')) },
+        { id: 'refresh', label: t('codeTabRefresh'), code: interpolateSnippet(req(activeSdk, 'code.refresh')) },
+        { id: 'logout', label: t('codeTabLogout'), code: window.OIDCSdkFlows ? window.OIDCSdkFlows.getLogoutSnippet(activeSdk, sdkVars) : '' }
+      ];
+    } else if (extraFlowView && Array.isArray(extraFlowView.tabs)) {
+      codeTabs = extraFlowView.tabs.map((tb) => ({
+        id: tb.id,
+        label: loc(tb.label),
+        code: tb.code
+      }));
+    }
+
+    const activeTabObj = codeTabs.find((tb) => tb.id === state.selectedCodeTab) || codeTabs[0];
+    if (activeTabObj) state.selectedCodeTab = activeTabObj.id;
+    const activeCode = activeTabObj ? activeTabObj.code : '';
 
     host.innerHTML = `
       <div class="oidc-sub-backbar">
@@ -1097,17 +1115,14 @@
         </div>
 
         <div class="oidc-code-bar">
-          ${isPkcePublic ? `
-            <div class="oidc-row-actions">
-              <button type="button" class="chip ${state.selectedCodeTab === 'setup' ? 'on' : ''}" data-act="set-code-tab" data-tab="setup">${esc(t('codeTabSetup'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'auth' ? 'on' : ''}" data-act="set-code-tab" data-tab="auth">${esc(t('codeTabAuth'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'userinfo' ? 'on' : ''}" data-act="set-code-tab" data-tab="userinfo">${esc(t('codeTabUserInfo'))}</button>
-              <button type="button" class="chip ${state.selectedCodeTab === 'refresh' ? 'on' : ''}" data-act="set-code-tab" data-tab="refresh">${esc(t('codeTabRefresh'))}</button>
-            </div>
-          ` : `<span class="oidc-label" dir="ltr">${esc(activeFlowId)}</span>`}
+          <div class="oidc-row-actions">
+            ${codeTabs.map((tb) => `
+              <button type="button" class="chip ${state.selectedCodeTab === tb.id ? 'on' : ''}" data-act="set-code-tab" data-tab="${esc(tb.id)}">${esc(tb.label)}</button>
+            `).join('')}
+          </div>
           <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="copy-sdk-code">${esc(t('copyBtn'))}</button>
         </div>
-        <pre class="oidc-pre" style="max-height:420px;" dir="ltr"><code>${esc(activeCode)}</code></pre>
+        <pre class="oidc-pre" id="oidcSdkCodePre" style="max-height:420px;" dir="ltr"><code>${esc(activeCode)}</code></pre>
       </section>
     `;
   }
@@ -1734,6 +1749,7 @@
         renderActiveWorkspace();
       } else if (act === 'set-sdk-flow') {
         state.selectedSdkFlow = btn.getAttribute('data-flow') || 'pkce-public';
+        state.selectedCodeTab = null;
         renderActiveWorkspace();
       } else if (act === 'set-code-tab') {
         state.selectedCodeTab = btn.getAttribute('data-tab');
@@ -1742,20 +1758,9 @@
         const sdk = state.sdks.find((s) => s.id === state.selectedSdkId);
         if (sdk) await copyText(sdk.installCmd);
       } else if (act === 'copy-sdk-code') {
-        const sdk = state.sdks.find((s) => s.id === state.selectedSdkId);
-        if (sdk) {
-          const fid = state.selectedSdkFlow || 'pkce-public';
-          if (fid !== 'pkce-public' && window.OIDCSdkFlows) {
-            const v = window.OIDCSdkFlows.getFlowView(sdk, fid, {
-              issuer: getActiveIssuer(),
-              clientId: getActiveClientId(),
-              redirectUri: getActiveRedirectUri(),
-              scope: getActiveScope()
-            });
-            if (v) await copyText(v.code);
-          } else {
-            await copyText(interpolateSnippet(req(sdk, `code.${state.selectedCodeTab}`)));
-          }
+        const pre = document.getElementById('oidcSdkCodePre');
+        if (pre && pre.textContent) {
+          await copyText(pre.textContent);
         }
       } else if (act === 'inspect-virtual') {
         state.discoveryDrawerOpen = true;

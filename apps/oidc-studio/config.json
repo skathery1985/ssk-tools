@@ -648,6 +648,7 @@
       "codeTabAuth": "2. الدخول واستبدال الرمز",
       "codeTabUserInfo": "3. نقطة /userinfo",
       "codeTabRefresh": "4. تدوير Refresh Token",
+      "codeTabLogout": "5. تسجيل الخروج (Front & Back)",
       "installLabel": "أمر التثبيت",
       "docsLinkLabel": "المستودع الرسمي",
 
@@ -841,6 +842,7 @@
       "codeTabAuth": "2. Login & Code Exchange",
       "codeTabUserInfo": "3. UserInfo (/userinfo)",
       "codeTabRefresh": "4. Refresh Token",
+      "codeTabLogout": "5. Logout (Front & Back-Channel)",
       "installLabel": "Install Package",
       "docsLinkLabel": "Official Repository",
 
