@@ -267,18 +267,104 @@ defTool({
 
       const mm = 72 / 25.4;
       const inps = { t: numInput(10, 0, 500), r: numInput(10, 0, 500), b: numInput(10, 0, 500), l: numInput(10, 0, 500) };
-      const ov = h('div', { class: 'crop-ov' });
-      const wrap = h('div', { class: 'preview-wrap' }, cv, ov);
+      Object.values(inps).forEach(i => { i.step = '0.5'; });
+
+      const handles = ['nw', 'ne', 'sw', 'se', 'n', 's', 'w', 'e'].map(dir =>
+        h('div', { class: `crop-h crop-h-${dir}`, 'data-h': dir })
+      );
+      const ov = h('div', { class: 'crop-ov' }, ...handles);
+      const wrap = h('div', { class: 'preview-wrap', dir: 'ltr' }, cv, ov);
       const pageLbl = h('span', { class: 'kbd' }, `1 / ${N}`);
+
+      const clampMargins = (lPt, rPt, tPt, bPt) => {
+        const W = vp.width, H = vp.height;
+        const minBox = 20;
+        let l = Math.max(0, Math.min(W - minBox, lPt));
+        let r = Math.max(0, Math.min(W - minBox, rPt));
+        if (l + r > W - minBox) {
+          r = Math.max(0, W - minBox - l);
+        }
+        let t = Math.max(0, Math.min(H - minBox, tPt));
+        let b = Math.max(0, Math.min(H - minBox, bPt));
+        if (t + b > H - minBox) {
+          b = Math.max(0, H - minBox - t);
+        }
+        return { l, r, t, b };
+      };
 
       const upd = () => {
         const W = vp.width, H = vp.height;
         const v = k => Math.max(0, +inps[k].value || 0) * mm;
-        ov.style.left = Math.min(95, (v('l') / W * 100)) + '%';
-        ov.style.right = Math.min(95, (v('r') / W * 100)) + '%';
-        ov.style.top = Math.min(95, (v('t') / H * 100)) + '%';
-        ov.style.bottom = Math.min(95, (v('b') / H * 100)) + '%';
+        const c = clampMargins(v('l'), v('r'), v('t'), v('b'));
+        ov.style.left = (c.l / W * 100) + '%';
+        ov.style.right = (c.r / W * 100) + '%';
+        ov.style.top = (c.t / H * 100) + '%';
+        ov.style.bottom = (c.b / H * 100) + '%';
       };
+
+      const setFromPts = (lPt, rPt, tPt, bPt) => {
+        const c = clampMargins(lPt, rPt, tPt, bPt);
+        inps.l.value = (c.l / mm).toFixed(1);
+        inps.r.value = (c.r / mm).toFixed(1);
+        inps.t.value = (c.t / mm).toFixed(1);
+        inps.b.value = (c.b / mm).toFixed(1);
+        upd();
+      };
+
+      // Interactive pointer drag on corners, edges, or box body
+      ov.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const mode = e.target.getAttribute('data-h') || 'move';
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const W = vp.width, H = vp.height;
+        const minBox = 20;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const orig = {
+          l: Math.max(0, +inps.l.value || 0) * mm,
+          r: Math.max(0, +inps.r.value || 0) * mm,
+          t: Math.max(0, +inps.t.value || 0) * mm,
+          b: Math.max(0, +inps.b.value || 0) * mm
+        };
+        const pid = e.pointerId;
+        ov.setPointerCapture(pid);
+
+        const onMove = ev => {
+          if (ev.pointerId !== pid) return;
+          const dxPt = ((ev.clientX - startX) / rect.width) * W;
+          const dyPt = ((ev.clientY - startY) / rect.height) * H;
+          let { l, r, t, b } = orig;
+
+          if (mode === 'move') {
+            const boxW = Math.max(minBox, W - orig.l - orig.r);
+            const boxH = Math.max(minBox, H - orig.t - orig.b);
+            l = Math.max(0, Math.min(W - boxW, orig.l + dxPt));
+            r = Math.max(0, W - boxW - l);
+            t = Math.max(0, Math.min(H - boxH, orig.t + dyPt));
+            b = Math.max(0, H - boxH - t);
+          } else {
+            if (mode.includes('w')) l = Math.max(0, Math.min(W - orig.r - minBox, orig.l + dxPt));
+            if (mode.includes('e')) r = Math.max(0, Math.min(W - orig.l - minBox, orig.r - dxPt));
+            if (mode.includes('n')) t = Math.max(0, Math.min(H - orig.b - minBox, orig.t + dyPt));
+            if (mode.includes('s')) b = Math.max(0, Math.min(H - orig.t - minBox, orig.b - dyPt));
+          }
+          setFromPts(l, r, t, b);
+        };
+
+        const onUp = ev => {
+          if (ev.pointerId !== pid) return;
+          ov.removeEventListener('pointermove', onMove);
+          ov.removeEventListener('pointerup', onUp);
+          ov.removeEventListener('pointercancel', onUp);
+        };
+
+        ov.addEventListener('pointermove', onMove);
+        ov.addEventListener('pointerup', onUp);
+        ov.addEventListener('pointercancel', onUp);
+      });
 
       const switchPreviewPage = async nextNo => {
         curPageNo = Math.max(1, Math.min(N, nextNo));
@@ -303,10 +389,23 @@ defTool({
         h('button', { class: 'btn', type: 'button', onclick: () => switchPreviewPage(curPageNo + 1) }, L('التالي', 'Next'))
       ) : null;
 
+      const resetCropBtn = h('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: () => setFromPts(0, 0, 0, 0)
+      }, L('إعادة ضبط (كامل الصفحة)', 'Reset (Full Page)'));
+
       body.append(h('div', { class: 'two' },
-        h('div', { class: 'panel', style: 'text-align:center' }, navRow, wrap),
+        h('div', { class: 'panel', style: 'text-align:center' },
+          navRow,
+          wrap,
+          h('p', { class: 'crop-hint' }, L('اسحب الزوايا أو الحواف على الصفحة لتحديد منطقة القص.', 'Drag the corners or edges on the PDF page to adjust the crop area.'))
+        ),
         h('div', { class: 'panel' },
-          h('h4', { style: 'margin-top:0' }, L('الهوامش المراد قصها (ملم)', 'Margins to trim (mm)')),
+          h('div', { class: 'row', style: 'justify-content:space-between;align-items:center;margin-bottom:10px' },
+            h('h4', { style: 'margin:0' }, L('الهوامش المراد قصها (ملم)', 'Margins to trim (mm)')),
+            resetCropBtn
+          ),
           h('div', { class: 'row' }, field(L('أعلى', 'Top'), inps.t), field(L('أسفل', 'Bottom'), inps.b)),
           h('div', { class: 'row' }, field(L('يمين', 'Right'), inps.r), field(L('يسار', 'Left'), inps.l)),
           field(L('نطاق التطبيق', 'Apply to'), scope)
