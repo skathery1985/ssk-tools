@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     YTDLP_SOCKET_TIMEOUT: int
     OUTPUT_FILE_PREFIX: str
     OIDC_HTTP_TIMEOUT: int
+    OIDC_PLAYGROUND_SIGNING_SECRET: str
+    OIDC_PLAYGROUND_CODE_TTL_SECONDS: int
+    OIDC_PLAYGROUND_TOKEN_TTL_SECONDS: int
 
     model_config = SettingsConfigDict(
         env_file=str(ROOT_DIR / ".env"),

@@ -4,6 +4,9 @@
     "virtualIssuerPath": "/virtual-idp",
     "callbackRelPath": "apps/oidc-studio/callback.html",
     "defaultClientId": "ssk-public-pkce-client",
+    "defaultPlaygroundClientId": "ssk-playground-client",
+    "defaultPlaygroundClientSecret": "ssk-playground-secret",
+    "defaultPlaygroundM2mScope": "api:read api:write",
     "defaultScope": "openid profile email offline_access",
     "defaultPersonaId": "usr_saleh_admin",
     "defaultSdkCategory": "all",
@@ -66,12 +69,12 @@
         "en": "OAuth 2.0 & OIDC Flows Playground"
       },
       "desc": {
-        "ar": "اختبار حي لجميع التدفقات الستة مع أي مزود OIDC خارجي (Auth0، Keycloak، Entra ID، Okta).",
-        "en": "Test all 6 flows live against any external OIDC provider (Auth0, Keycloak, Entra ID, Okta)."
+        "ar": "اختبار حي مع مزود Playground Well-Known المدمج (تسجيل دخول بأي مستخدم + توكنات + UserInfo + Refresh) أو أي مزود خارجي.",
+        "en": "Live playground with built-in Well-Known IdP (login with any user, tokens, Refresh & /userinfo) or any external Well-Known."
       },
       "meta": {
-        "ar": "External IdP · 6 Flows",
-        "en": "External IdP · 6 Flows"
+        "ar": "Playground + External · 6 Flows",
+        "en": "Playground + External · 6 Flows"
       },
       "keywords": "external idp well-known openid-configuration auth0 keycloak okta entra azure cognito google test live oauth2 oidc postman"
     },

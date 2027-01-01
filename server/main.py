@@ -59,6 +59,11 @@ app.add_middleware(
 @app.middleware("http")
 async def log_and_cache_control(request: Request, call_next):
     path = request.url.path
+    if path.startswith("/virtual-idp/"):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     if not path.startswith("/api/"):
         response = await call_next(request)
         if path == "/" or path.endswith((".html", ".css", ".js", ".json")) or "." not in path.rsplit("/", 1)[-1]:

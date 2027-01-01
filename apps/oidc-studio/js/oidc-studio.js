@@ -298,6 +298,7 @@
 
   function savePkceSession() {
     try {
+      sessionStorage.setItem('ssk_oidc_return_target', 'flow');
       sessionStorage.setItem(PKCE_SESSION_KEY, JSON.stringify({
         verifier: state.verifier,
         oauthState: state.oauthState,
@@ -1840,7 +1841,12 @@
     window.addEventListener('message', (event) => {
       if (event.origin !== window.location.origin) return;
       const msg = event.data;
-      if (!msg || msg.type !== 'SSK_OIDC_CALLBACK') return;
+      if (!msg) return;
+      if (msg.type === 'SSK_OIDC_DEVICE_APPROVED' && window.OIDCPlayground && window.OIDCPlayground.handleDeviceApproved) {
+        window.OIDCPlayground.handleDeviceApproved(msg);
+        return;
+      }
+      if (msg.type !== 'SSK_OIDC_CALLBACK') return;
 
       if (state.activeMode === 'playground' && window.OIDCPlayground && window.OIDCPlayground.handleCallback(msg)) {
         return;
@@ -1949,12 +1955,15 @@
       }
 
       // Consume pending callback captured by callback.html (same-tab redirect flow)
+      let pendingPgCallback = null;
       try {
         const cbRaw = sessionStorage.getItem(CALLBACK_SESSION_KEY);
         if (cbRaw) {
           sessionStorage.removeItem(CALLBACK_SESSION_KEY);
           const cb = JSON.parse(cbRaw);
-          if (cb && cb.error) {
+          if (cb && cb.returnTarget === 'playground') {
+            pendingPgCallback = cb;
+          } else if (cb && cb.error) {
             state.lastProtocolError = `${cb.error}: ${cb.error_description || ''}`;
             state.activeFlowStep = 2;
           } else if (cb && cb.code) {
@@ -1973,7 +1982,12 @@
       } catch (_) {}
 
       const preserveForCallback = Boolean(state.selectedFlowType);
-      if (preserveForCallback) {
+      if (pendingPgCallback) {
+        openModuleView('playground', false, true);
+        if (window.OIDCPlayground) {
+          window.OIDCPlayground.handleCallback(pendingPgCallback);
+        }
+      } else if (preserveForCallback) {
         openModuleView('flow', false, true);
       } else {
         syncRouteFromHash();

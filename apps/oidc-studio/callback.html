@@ -7,8 +7,8 @@
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" />
   <link rel="stylesheet" href="../../shared/styles/tokens.css" />
-  <link rel="stylesheet" href="../../shared/styles/blueprint.css?v=3" />
-  <link rel="stylesheet" href="./oidc-studio.css?v=7" />
+  <link rel="stylesheet" href="../../shared/styles/blueprint.css?v=21" />
+  <link rel="stylesheet" href="./oidc-studio.css?v=13" />
 </head>
 <body>
   <main class="ssk-main oidc-cb-wrap">
@@ -59,8 +59,22 @@
       var copyBtn = document.getElementById('cbCopyCodeBtn');
       var closeBtn = document.getElementById('cbCloseBtn');
 
+      var hasSuccess = Boolean(code || accessToken || idToken);
+      var returnTarget = 'flow';
+      try {
+        var savedTarget = sessionStorage.getItem('ssk_oidc_return_target');
+        if (savedTarget === 'playground') returnTarget = 'playground';
+      } catch (_) {}
+
       preEl.textContent = JSON.stringify(
-        { code: code || null, state: state || null, error: error || null, error_description: errorDescription || null },
+        {
+          code: code || null,
+          access_token: accessToken ? (accessToken.slice(0, 28) + '...') : null,
+          id_token: idToken ? (idToken.slice(0, 28) + '...') : null,
+          state: state || null,
+          error: error || null,
+          error_description: errorDescription || null
+        },
         null,
         2
       );
@@ -68,32 +82,35 @@
       if (error) {
         titleEl.textContent = 'Authorization Rejected (' + error + ')';
         descEl.textContent = errorDescription || 'The identity provider returned an OAuth error.';
-      } else if (code) {
-        titleEl.textContent = 'Authorization Code Captured';
-        copyBtn.classList.remove('hidden');
-        copyBtn.addEventListener('click', function () {
-          navigator.clipboard.writeText(code).then(function () {
-            copyBtn.textContent = 'Copied!';
+      } else if (hasSuccess) {
+        titleEl.textContent = code ? 'Authorization Code Captured' : 'Tokens Captured';
+        if (code) {
+          copyBtn.classList.remove('hidden');
+          copyBtn.addEventListener('click', function () {
+            navigator.clipboard.writeText(code).then(function () {
+              copyBtn.textContent = 'Copied!';
+            });
           });
-        });
+        }
       } else {
-        titleEl.textContent = 'No Authorization Code Found in URL';
-        descEl.textContent = 'Expected ?code=...&state=... in the callback query string.';
+        titleEl.textContent = 'No Authorization Response Found in URL';
+        descEl.textContent = 'Expected ?code=... or #access_token=... in the callback URL.';
       }
 
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage(payload, window.location.origin);
-        if (code && !error) {
-          descEl.textContent = 'Sent directly to OIDC Studio. Closing popup...';
-          setTimeout(function () { window.close(); }, 650);
+        if (hasSuccess && !error) {
+          descEl.textContent = 'Sent directly to IAM Studio. Closing window...';
+          setTimeout(function () { window.close(); }, 500);
         }
-      } else if (code || error) {
+      } else if (hasSuccess || error) {
         try {
+          payload.returnTarget = returnTarget;
           sessionStorage.setItem('ssk_oidc_pending_callback', JSON.stringify(payload));
         } catch (_) {}
-        if (code && !error) {
-          descEl.textContent = 'Returning to OIDC Studio for Step 02 Code Exchange...';
-          window.location.replace('./index.html#flow');
+        if (hasSuccess && !error) {
+          descEl.textContent = 'Returning to IAM Studio...';
+          window.location.replace('./index.html#' + returnTarget);
           return;
         }
       }
@@ -102,7 +119,7 @@
         if (window.opener && !window.opener.closed) {
           window.close();
         } else {
-          window.location.href = './index.html#flow';
+          window.location.href = './index.html#' + returnTarget;
         }
       });
     })();
