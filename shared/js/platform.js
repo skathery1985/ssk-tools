@@ -215,7 +215,33 @@
             </span>
           </a>
           <nav id="sskNavMenu" class="ssk-nav-center" aria-label="Workspace Navigation">
+            <div class="ssk-mobile-menu-only ssk-mobile-menu-search">
+              <div class="ssk-global-search">
+                ${SHELL_ICONS.search}
+                <input id="sskMobileSearchIn" type="text" placeholder="${favEsc(translateShell('globalSearchPlaceholder'))}" autocomplete="off" />
+              </div>
+              <div id="sskMobileSearchResults" class="ssk-search-results-list hidden"></div>
+            </div>
             ${navLinksHtml}
+            <details class="ssk-mobile-menu-only ssk-mobile-fav-box" id="sskMobileFavDetails">
+              <summary class="ssk-mobile-fav-sum">
+                <span class="ssk-mobile-fav-left">
+                  <span class="ssk-fav-heart">${state.favorites.length ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</span>
+                  <span>${favEsc(translateShell('favTitle'))}</span>
+                </span>
+                <span id="sskMobileFavCount" class="ssk-code-pill ${state.favorites.length ? '' : 'hidden'}" dir="ltr">${state.favorites.length}</span>
+              </summary>
+              <div id="sskMobileFavBody" class="ssk-mobile-fav-body"></div>
+            </details>
+            <div class="ssk-mobile-menu-only ssk-mobile-menu-foot">
+              <button type="button" id="sskMobileThemeBtn" class="ssk-btn ssk-btn-sm">
+                ${requireValue(SHELL_ICONS, themeCfg.switchIcon)}
+                <span>${favEsc(themeTitle)}</span>
+              </button>
+              <button type="button" id="sskMobileLangBtn" class="ssk-btn ssk-btn-sm">
+                <span>${favEsc(translateShell('langToggleTitle'))}</span>
+              </button>
+            </div>
           </nav>
           <div class="ssk-nav-actions">
             <div class="ssk-search-nav-wrap">
@@ -273,15 +299,21 @@
       </footer>
     `;
 
-    document.getElementById('sskThemeBtn').addEventListener('click', () => {
+    const toggleTheme = () => {
       const nextTheme = state.theme === 'light' ? 'dark' : 'light';
       setTheme(nextTheme);
-    });
-
-    document.getElementById('sskLangBtn').addEventListener('click', () => {
+    };
+    const toggleLang = () => {
       const nextLang = state.lang === 'ar' ? 'en' : 'ar';
       setLang(nextLang);
-    });
+    };
+
+    document.getElementById('sskThemeBtn').addEventListener('click', toggleTheme);
+    document.getElementById('sskLangBtn').addEventListener('click', toggleLang);
+    const mobileThemeBtn = document.getElementById('sskMobileThemeBtn');
+    const mobileLangBtn = document.getElementById('sskMobileLangBtn');
+    if (mobileThemeBtn) mobileThemeBtn.addEventListener('click', toggleTheme);
+    if (mobileLangBtn) mobileLangBtn.addEventListener('click', toggleLang);
 
     const setMobileMenuOpen = isOpen => {
       const navEl = document.getElementById('sskNavMenu');
@@ -295,6 +327,8 @@
 
     const menuBtn = document.getElementById('sskMenuBtn');
     const navMenuEl = document.getElementById('sskNavMenu');
+    const mobileSearchIn = document.getElementById('sskMobileSearchIn');
+    const mobileFavDetails = document.getElementById('sskMobileFavDetails');
     if (menuBtn && navMenuEl) {
       menuBtn.addEventListener('click', e => {
         e.stopPropagation();
@@ -308,8 +342,29 @@
           if (fBtn) fBtn.setAttribute('aria-expanded', 'false');
           const sBtn = document.getElementById('sskSearchNavBtn');
           if (sBtn) sBtn.setAttribute('aria-expanded', 'false');
+          renderFavListInto(document.getElementById('sskMobileFavBody'));
         }
         setMobileMenuOpen(willOpen);
+      });
+      navMenuEl.addEventListener('click', e => {
+        if (e.target.closest('a')) {
+          setMobileMenuOpen(false);
+        }
+      });
+    }
+    if (mobileSearchIn) {
+      mobileSearchIn.addEventListener('input', () => {
+        ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(mobileSearchIn.value, 'sskMobileSearchResults'));
+      });
+      mobileSearchIn.addEventListener('keydown', e => {
+        if (e.key === 'Escape') setMobileMenuOpen(false);
+      });
+    }
+    if (mobileFavDetails) {
+      mobileFavDetails.addEventListener('toggle', () => {
+        if (mobileFavDetails.open) {
+          renderFavListInto(document.getElementById('sskMobileFavBody'));
+        }
       });
     }
 
@@ -336,7 +391,10 @@
         else closeSearch();
       });
       searchNavIn.addEventListener('input', () => {
-        ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(searchNavIn.value));
+        ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(searchNavIn.value, 'sskNavSearchResults'));
+      });
+      searchPopover.addEventListener('click', e => {
+        if (e.target.closest('a')) closeSearch();
       });
       searchNavIn.addEventListener('keydown', e => {
         if (e.key === 'Escape') closeSearch();
@@ -367,6 +425,12 @@
         if (willOpen) renderFavPopover();
         favPopover.classList.toggle('hidden', !willOpen);
         favNavBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+      favPopover.addEventListener('click', e => {
+        if (e.target.closest('a')) {
+          favPopover.classList.add('hidden');
+          favNavBtn.setAttribute('aria-expanded', 'false');
+        }
       });
       if (!state.favDocClickBound) {
         state.favDocClickBound = true;
@@ -618,8 +682,8 @@
     return items;
   }
 
-  function renderGlobalSearchResults(rawQuery) {
-    const resEl = document.getElementById('sskNavSearchResults');
+  function renderGlobalSearchResults(rawQuery, targetId) {
+    const resEl = document.getElementById(targetId || 'sskNavSearchResults');
     if (!resEl) return;
     const q = String(rawQuery || '').trim().toLowerCase();
     if (!q || !globalSearchIndex) {
@@ -665,29 +729,40 @@
   }
 
   function syncFavNavBadge() {
+    const n = state.favorites.length;
     const btn = document.getElementById('sskFavNavBtn');
     const cnt = document.getElementById('sskFavNavCount');
-    if (!btn || !cnt) return;
-    const n = state.favorites.length;
-    btn.classList.toggle('has-favs', n > 0);
-    const heartSpan = btn.querySelector('.ssk-fav-heart');
-    if (heartSpan) heartSpan.innerHTML = n > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
-    cnt.textContent = String(n);
-    cnt.classList.toggle('hidden', n === 0);
+    if (btn && cnt) {
+      btn.classList.toggle('has-favs', n > 0);
+      const heartSpan = btn.querySelector('.ssk-fav-heart');
+      if (heartSpan) heartSpan.innerHTML = n > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
+      cnt.textContent = String(n);
+      cnt.classList.toggle('hidden', n === 0);
+    }
+    const mCnt = document.getElementById('sskMobileFavCount');
+    const mBox = document.getElementById('sskMobileFavDetails');
+    if (mCnt) {
+      mCnt.textContent = String(n);
+      mCnt.classList.toggle('hidden', n === 0);
+    }
+    if (mBox) {
+      const mHeart = mBox.querySelector('.ssk-fav-heart');
+      if (mHeart) mHeart.innerHTML = n > 0 ? HEART_FILLED_SVG : HEART_OUTLINE_SVG;
+      if (mBox.open) renderFavListInto(document.getElementById('sskMobileFavBody'));
+    }
     const pop = document.getElementById('sskFavPopover');
     if (pop && !pop.classList.contains('hidden')) {
       renderFavPopover();
     }
   }
 
-  function renderFavPopover() {
-    const pop = document.getElementById('sskFavPopover');
-    if (!pop) return;
+  function renderFavListInto(host) {
+    if (!host) return;
     if (!state.favorites.length) {
-      pop.innerHTML = `<p class="ssk-fav-empty">${favEsc(translateShell('favEmptyHint'))}</p>`;
+      host.innerHTML = `<p class="ssk-fav-empty">${favEsc(translateShell('favEmptyHint'))}</p>`;
       return;
     }
-    pop.innerHTML = `
+    host.innerHTML = `
       <div class="ssk-fav-pop-head">
         <strong>${favEsc(translateShell('favTitle'))} (${state.favorites.length})</strong>
         <button type="button" class="ssk-btn ssk-btn-sm" data-ssk-fav-clear="1">${favEsc(translateShell('favClearAll'))}</button>
@@ -708,7 +783,11 @@
         }).join('')}
       </div>
     `;
-    bindFavoritesBar(pop, () => renderFavPopover());
+    bindFavoritesBar(host, () => renderFavListInto(host));
+  }
+
+  function renderFavPopover() {
+    renderFavListInto(document.getElementById('sskFavPopover'));
   }
 
   function persistFavorites() {
@@ -830,7 +909,8 @@
     });
     const clearBtn = root.querySelector('[data-ssk-fav-clear]');
     if (clearBtn) {
-      clearBtn.addEventListener('click', () => {
+      clearBtn.addEventListener('click', e => {
+        e.stopPropagation();
         clearFavorites();
         if (typeof onChangeRender === 'function') onChangeRender();
       });

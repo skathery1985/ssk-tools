@@ -221,7 +221,7 @@ html[dir="rtl"] .dir-flip {
   font-size: 13px;
 }
 
-.ssk-menu-btn {
+#sskMenuBtn {
   display: none;
   width: 34px;
   height: 34px;
@@ -229,10 +229,14 @@ html[dir="rtl"] .dir-flip {
   padding: 0;
 }
 
-.ssk-menu-btn.open {
+#sskMenuBtn.open {
   background: var(--pri-soft);
   color: var(--pri-soft-ink);
   border-color: var(--border);
+}
+
+.ssk-mobile-menu-only {
+  display: none;
 }
 
 /* ---------- Reusable Workspace Hero Header & Drill-Down Tool Header ---------- */
@@ -936,24 +940,18 @@ input[type="range"] {
   .ssk-nav-actions {
     gap: 5px;
   }
-  .ssk-nav-actions .ssk-btn-sm {
-    min-height: 32px;
-    height: 32px;
-    padding: 0 7px;
-  }
-  #sskSearchNavBtn,
+  .ssk-search-nav-wrap,
+  .ssk-fav-nav-wrap,
   #sskThemeBtn,
-  .ssk-menu-btn {
-    width: 32px;
-    padding: 0;
-  }
   #sskLangBtn {
-    min-width: 32px;
-    padding: 0 7px;
-    font-size: 12px;
+    display: none;
   }
-  .ssk-menu-btn {
+  #sskMenuBtn {
     display: inline-flex;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
   }
   .ssk-mobile-byline {
     display: block;
@@ -983,15 +981,68 @@ input[type="range"] {
     border: var(--bw) solid var(--border);
     border-radius: var(--r);
     box-shadow: var(--sh-hover);
-    overflow: visible;
+    max-height: calc(100dvh - var(--ssk-header-h, 72px) - 16px);
+    overflow-y: auto;
   }
   .ssk-nav-center.open {
     display: flex;
+  }
+  .ssk-mobile-menu-only {
+    display: block;
+  }
+  .ssk-mobile-menu-search {
+    padding-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+    margin-bottom: 2px;
   }
   .ssk-nav-link {
     padding: 9px 12px;
     font-size: 14px;
     min-height: 40px;
+  }
+  .ssk-mobile-fav-box {
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+    margin-top: 2px;
+  }
+  .ssk-mobile-fav-sum {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--r);
+    background: var(--sub);
+    border: 1px solid var(--line);
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .ssk-mobile-fav-sum::-webkit-details-marker {
+    display: none;
+  }
+  .ssk-mobile-fav-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ssk-mobile-fav-body {
+    padding-top: 8px;
+  }
+  .ssk-mobile-menu-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px dashed var(--line);
+  }
+  .ssk-mobile-menu-foot .ssk-btn {
+    width: 100%;
+    min-height: 38px;
+    font-size: 13px;
   }
   .ssk-main {
     padding: 14px 12px 32px;
