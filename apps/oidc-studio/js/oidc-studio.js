@@ -1235,6 +1235,7 @@
                 <span class="oidc-status-pill ${row.valid ? 'ok' : 'err'}">
                   ${esc(row.valid ? (row.type === '1' ? t('saidCitizenShort') : t('saidResidentShort')) : t('saidInvalidShort'))}
                 </span>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-copy-row" data-id="${esc(row.id)}">${esc(t('copyBtn'))}</button>
                 <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-inspect-id" data-id="${esc(row.id)}">${esc(t('saidUseInSingleBtn'))}</button>
               </div>
             </div>
@@ -1838,6 +1839,8 @@
         renderActiveWorkspace();
       } else if (act === 'said-copy-single') {
         await copyText(state.saidSingleInput);
+      } else if (act === 'said-copy-row') {
+        await copyText(btn.getAttribute('data-id') || '');
       } else if (act === 'said-export-csv') {
         exportSaudiBatchCsv();
       } else if (act === 'said-generate') {
