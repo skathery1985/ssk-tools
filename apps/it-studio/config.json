@@ -123,6 +123,14 @@
       "name": { "ar": "تنسيق وضغط XML", "en": "XML Formatter" },
       "desc": { "ar": "تنسيق وضغط وفحص صحة مستندات XML.", "en": "Prettify, minify, and validate XML documents." },
       "keywords": "prettify beautify minify lint validate soap rss svg format xml تنسيق ضغط فحص"
+    },
+    {
+      "id": "regex-tester",
+      "cat": "dev",
+      "icon": "regex",
+      "name": { "ar": "فاحص التعبيرات النمطية (Regex)", "en": "Regex Tester & Presets" },
+      "desc": { "ar": "اختبار التعبيرات النمطية مع إبراز المطابقات والمجموعات والاستبدال وقوالب جاهزة.", "en": "Test regular expressions live with highlight, capture groups, replace, and ready presets." },
+      "keywords": "regex regexp regular expression pattern match replace group flags saudi mobile iban email url ipv4 uuid تعبير نمطي ريجيكس مطابقة استبدال"
     }
   ],
   "cryptoOptions": {
@@ -192,6 +200,101 @@
   "diffSample": {
     "left": "{\n  \"service\": \"SSK Tools\",\n  \"status\": \"draft\",\n  \"apps\": 2,\n  \"theme\": \"teal\"\n}",
     "right": "{\n  \"service\": \"SSK bools\",\n  \"status\": \"production\",\n  \"apps\": 4,\n  \"theme\": \"blueprint-mono\",\n  \"bilingual\": true\n}"
+  },
+  "regexConfig": {
+    "defaultPresetId": "saudi-mobile",
+    "maxMatches": 500,
+    "flags": [
+      { "id": "g", "desc": { "ar": "كل المطابقات (Global)", "en": "Global (all matches)" } },
+      { "id": "i", "desc": { "ar": "تجاهل حالة الأحرف (Ignore Case)", "en": "Case-insensitive" } },
+      { "id": "m", "desc": { "ar": "متعدد الأسطر (^ و $ لكل سطر)", "en": "Multiline (^ and $ per line)" } },
+      { "id": "s", "desc": { "ar": "النقطة تشمل السطر الجديد (dotAll)", "en": "Dot matches newline" } },
+      { "id": "u", "desc": { "ar": "دعم Unicode الكامل", "en": "Full Unicode" } }
+    ],
+    "presets": [
+      {
+        "id": "saudi-mobile",
+        "label": { "ar": "جوال سعودي", "en": "Saudi Mobile" },
+        "pattern": "(?:\\+966|00966|0)?(5[0-9]{8})\\b",
+        "flags": "g",
+        "sample": "Support: +966501234567\nSales: 0559876543\nAlt: 00966541112233\nInvalid: 0412345678"
+      },
+      {
+        "id": "saudi-id",
+        "label": { "ar": "هوية / إقامة", "en": "Saudi ID / Iqama" },
+        "pattern": "\\b([12][0-9]{9})\\b",
+        "flags": "g",
+        "sample": "Citizen: 1000000008\nResident: 2000000006\nInvalid: 3123456789 or 12345"
+      },
+      {
+        "id": "saudi-iban",
+        "label": { "ar": "آيبان سعودي (IBAN)", "en": "Saudi IBAN" },
+        "pattern": "\\bSA\\d{2}[A-Z0-9]{20}\\b",
+        "flags": "gi",
+        "sample": "Account 1: SA0380000000608010167519\nAccount 2: SA4420000001234567891234\nWrong: AE070331234567890123456"
+      },
+      {
+        "id": "email",
+        "label": { "ar": "بريد إلكتروني", "en": "Email" },
+        "pattern": "([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})",
+        "flags": "g",
+        "sample": "Contact saleh@ssk-labs.dev or support.team@company.sa (not invalid@domain)"
+      },
+      {
+        "id": "url",
+        "label": { "ar": "رابط (URL)", "en": "URL (HTTP/S)" },
+        "pattern": "https?:\\/\\/[\\w.-]+(?:\\.[\\w.-]+)+[\\w\\-._~:/?#[\\]@!$&'()*+,;=%]*",
+        "flags": "gi",
+        "sample": "Visit https://ssk-tools.vercel.app/apps/it-studio/index.html or http://localhost:8000/api/health"
+      },
+      {
+        "id": "ipv4",
+        "label": { "ar": "عنوان IPv4", "en": "IPv4 Address" },
+        "pattern": "\\b(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b",
+        "flags": "g",
+        "sample": "Gateway: 192.168.1.1\nDNS: 8.8.8.8 and 1.1.1.1\nInvalid: 999.10.0.1"
+      },
+      {
+        "id": "uuid",
+        "label": { "ar": "معرّف UUID", "en": "UUID" },
+        "pattern": "\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b",
+        "flags": "gi",
+        "sample": "Request: 550e8400-e29b-41d4-a716-446655440000\nTrace: 0192b7f0-5a1e-7c3d-9a4b-1234567890ab"
+      },
+      {
+        "id": "date-iso",
+        "label": { "ar": "تاريخ (YYYY-MM-DD)", "en": "Date (YYYY-MM-DD)" },
+        "pattern": "(?<year>\\d{4})-(?<month>0[1-9]|1[0-2])-(?<day>0[1-9]|[12]\\d|3[01])",
+        "flags": "g",
+        "sample": "Launch: 2026-12-25\nDeadline: 2027-01-15\nBad: 2026-13-45"
+      },
+      {
+        "id": "arabic-text",
+        "label": { "ar": "نص عربي", "en": "Arabic Words" },
+        "pattern": "[\\u0600-\\u06FF]+",
+        "flags": "gu",
+        "sample": "SSK Labs — مختبر الأدوات العملية 2027 لصالح سعيد الكثيري"
+      },
+      {
+        "id": "strong-password",
+        "label": { "ar": "كلمة مرور قوية", "en": "Strong Password" },
+        "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$",
+        "flags": "gm",
+        "sample": "Ssk@2027Labs\nweakpass\nNoSymbol123\nValid#Pass99!"
+      }
+    ],
+    "cheatSheet": [
+      { "token": "\\d / \\D", "ar": "رقم (0-9) / غير رقم", "en": "Digit (0-9) / Non-digit" },
+      { "token": "\\w / \\W", "ar": "حرف أو رقم أو _ / عكسه", "en": "Word char [A-Za-z0-9_] / Non-word" },
+      { "token": "\\s / \\S", "ar": "مسافة بيضاء / غير مسافة", "en": "Whitespace / Non-whitespace" },
+      { "token": "^ / $", "ar": "بداية / نهاية النص أو السطر", "en": "Start / End of string or line" },
+      { "token": "\\b", "ar": "حدود الكلمة (Word boundary)", "en": "Word boundary" },
+      { "token": "+ / * / ?", "ar": "1 فأكثر / 0 فأكثر / اختياري", "en": "1+ / 0+ / Optional (0 or 1)" },
+      { "token": "{n,m}", "ar": "تكرار من n إلى m مرة", "en": "Repeat between n and m times" },
+      { "token": "(...) / (?:...)", "ar": "مجموعة التقاط / بدون التقاط", "en": "Capture group / Non-capturing" },
+      { "token": "(?<name>...)", "ar": "مجموعة التقاط مسمّاة", "en": "Named capture group" },
+      { "token": "(?=...) / (?!...)", "ar": "نظرة أمامية موجبة / سالبة", "en": "Positive / Negative lookahead" }
+    ]
   },
   "qrStudio": {
     "previewBaseSize": 260,
@@ -398,7 +501,7 @@
       "pageTitle": "أدوات المطورين",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "أدوات المطورين",
-      "heroSub": "14 أداة سريعة للتشفير وكلمات المرور والتحويلات و JSON و XML.",
+      "heroSub": "15 أداة سريعة للتشفير وكلمات المرور و Regex و JSON و XML.",
       "search": "ابحث في الأدوات…",
       "all": "الكل",
       "cat_crypto": "تشفير",
@@ -416,7 +519,7 @@
       "pageTitle": "IT & Dev Tools",
       "headerCode": "APP-01 // IT TOOLS",
       "heroTitle": "IT & Dev Tools",
-      "heroSub": "14 fast tools for QR, passwords, crypto, converters, diff, JSON, and XML.",
+      "heroSub": "15 fast tools for QR, passwords, Regex, crypto, diff, JSON, and XML.",
       "search": "Search tools…",
       "all": "All",
       "cat_crypto": "Crypto",

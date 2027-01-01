@@ -1011,4 +1011,353 @@
 
     processXml();
   });
+
+  /* ========================================================================
+     Tool 15: Regex Tester & Presets (Live Highlight, Groups, Replace & Cheat Sheet)
+     ======================================================================== */
+  const rxState = {
+    presetId: null,
+    pattern: null,
+    flags: null,
+    testText: null,
+    replaceWith: '',
+    replaceOpen: false,
+    cheatOpen: false
+  };
+
+  ITStudio.registerTool('regex-tester', container => {
+    const rCfg = SSKPlatform.requireValue(window.IT_CFG, 'regexConfig');
+    const presets = SSKPlatform.requireValue(rCfg, 'presets');
+    const flagDefs = SSKPlatform.requireValue(rCfg, 'flags');
+    const cheatRows = SSKPlatform.requireValue(rCfg, 'cheatSheet');
+    const maxMatches = SSKPlatform.requireValue(rCfg, 'maxMatches');
+
+    if (rxState.pattern === null) {
+      const defP = presets.find(p => p.id === rCfg.defaultPresetId) || presets[0];
+      rxState.presetId = defP.id;
+      rxState.pattern = defP.pattern;
+      rxState.flags = defP.flags;
+      rxState.testText = defP.sample;
+    }
+
+    const activeFlagSet = () => new Set(String(rxState.flags || '').split(''));
+
+    const presetChipsHtml = () => presets.map(p =>
+      `<button type="button" class="chip ${rxState.presetId === p.id ? 'on' : ''}" data-rx-preset="${escapeAttr(p.id)}">${escapeHtml(SSKPlatform.localize(p.label))}</button>`
+    ).join('');
+
+    const flagChipsHtml = () => {
+      const cur = activeFlagSet();
+      return flagDefs.map(f =>
+        `<button type="button" class="chip it-rx-flag ${cur.has(f.id) ? 'on' : ''}" data-rx-flag="${f.id}" title="${escapeAttr(SSKPlatform.localize(f.desc))}">${f.id}</button>`
+      ).join('');
+    };
+
+    container.innerHTML = `
+      <!-- Ready Presets -->
+      <section class="ssk-card" style="margin-bottom:14px">
+        <div class="it-field" style="margin-bottom:12px">
+          <label>${L('قوالب جاهزة (Presets)', 'Ready Presets')}</label>
+          <div id="rxPresetsWrap" style="display:flex;gap:6px;flex-wrap:wrap">${presetChipsHtml()}</div>
+        </div>
+
+        <!-- Pattern + Flags Bar -->
+        <div class="it-rx-bar">
+          <div class="it-rx-input-wrap" dir="ltr">
+            <span class="it-rx-slash">/</span>
+            <input id="rxPatternIn" type="text" class="it-mono" value="${escapeAttr(rxState.pattern)}" placeholder="${escapeAttr(L('أدخل التعبير النمطي…', 'Enter regex pattern…'))}" autocomplete="off" spellcheck="false" />
+            <span class="it-rx-slash">/</span>
+            <span id="rxFlagsMirror" class="it-rx-flags-mirror">${escapeHtml(rxState.flags)}</span>
+          </div>
+          <div id="rxFlagsWrap" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">${flagChipsHtml()}</div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span id="rxMatchBadge" class="ssk-tag"></span>
+            <button type="button" id="rxCopyPatBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">${svg('copy')}<span>${tr('copy')}</span></button>
+            <button type="button" id="rxClearBtn" class="ssk-btn ssk-btn-sm">${tr('clear')}</button>
+          </div>
+        </div>
+        <div id="rxErr" class="it-err-box hidden" style="margin-top:10px"></div>
+      </section>
+
+      <!-- Test Input + Highlighted Preview & Matches -->
+      <div class="it-two-col" style="margin-bottom:14px;align-items:start">
+        <section class="ssk-card">
+          <div class="it-field" style="margin-bottom:12px">
+            <label for="rxTestIn">${L('نص الاختبار (Test String)', 'Test String')}</label>
+            <textarea id="rxTestIn" class="it-mono" rows="6" dir="auto" spellcheck="false">${escapeHtml(rxState.testText)}</textarea>
+          </div>
+          <div class="it-field" style="margin-bottom:0">
+            <label>${L('معاينة المطابقات (Highlighted)', 'Highlighted Matches')}</label>
+            <div id="rxPreview" class="it-rx-preview" dir="auto"></div>
+          </div>
+        </section>
+
+        <section class="ssk-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+            <strong>${L('المطابقات والمجموعات (Matches & Groups)', 'Matches & Capture Groups')}</strong>
+            <button type="button" id="rxCopyAllBtn" class="ssk-btn ssk-btn-sm hidden">${svg('copy')}<span>${L('نسخ المطابقات', 'Copy Matches')}</span></button>
+          </div>
+          <div id="rxMatchesList" class="it-rx-matches"></div>
+
+          <!-- Optional Collapsible Find & Replace -->
+          <details id="rxReplaceDrawer" class="it-rx-details" ${rxState.replaceOpen ? 'open' : ''}>
+            <summary>${L('الاستبدال (Find & Replace)', 'Find & Replace')}</summary>
+            <div class="it-rx-details-body">
+              <div class="it-field" style="margin-bottom:10px">
+                <label for="rxRepIn">${L('نص الاستبدال (يدعم $1 و $&)', 'Replacement (supports $1, $&, $<name>)')}</label>
+                <input id="rxRepIn" type="text" class="it-mono" dir="auto" value="${escapeAttr(rxState.replaceWith)}" placeholder="$1" />
+              </div>
+              <div class="it-field" style="margin-bottom:8px">
+                <label for="rxRepOut">${L('النتيجة بعد الاستبدال', 'Replaced Output')}</label>
+                <textarea id="rxRepOut" class="it-mono" rows="4" dir="auto" readonly></textarea>
+              </div>
+              <div style="display:flex;justify-content:flex-end">
+                <button type="button" id="rxCopyRepBtn" class="ssk-btn ssk-btn-pri ssk-btn-sm">${svg('copy')}<span>${tr('copy')}</span></button>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <!-- Optional Collapsed Quick Cheat Sheet -->
+      <details id="rxCheatDrawer" class="it-rx-details it-rx-cheat-card" ${rxState.cheatOpen ? 'open' : ''}>
+        <summary>${L('مرجع سريع لرموز Regex', 'Regex Quick Reference')}</summary>
+        <div class="it-rx-details-body">
+          <div class="it-rx-cheat-grid">
+            ${cheatRows.map(c => `
+              <div class="it-rx-cheat-item">
+                <code dir="ltr">${escapeHtml(c.token)}</code>
+                <span>${escapeHtml(SSKPlatform.localize(c))}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </details>
+    `;
+
+    let latestMatches = [];
+
+    const evaluate = () => {
+      const errEl = document.getElementById('rxErr');
+      const badgeEl = document.getElementById('rxMatchBadge');
+      const previewEl = document.getElementById('rxPreview');
+      const listEl = document.getElementById('rxMatchesList');
+      const copyAllBtn = document.getElementById('rxCopyAllBtn');
+      const repOutEl = document.getElementById('rxRepOut');
+      const mirrorEl = document.getElementById('rxFlagsMirror');
+
+      if (mirrorEl) mirrorEl.textContent = rxState.flags;
+      errEl.classList.add('hidden');
+      latestMatches = [];
+
+      const text = rxState.testText || '';
+      if (!rxState.pattern) {
+        badgeEl.textContent = L('أدخل نمطاً', 'Enter pattern');
+        previewEl.textContent = text;
+        listEl.innerHTML = `<div class="it-rx-empty">${L('اكتب تعبيراً نمطياً أو اختر قالباً من الأعلى.', 'Type a regex pattern or pick a preset above.')}</div>`;
+        copyAllBtn.classList.add('hidden');
+        if (repOutEl) repOutEl.value = text;
+        return;
+      }
+
+      let regex;
+      try {
+        regex = new RegExp(rxState.pattern, rxState.flags);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+        badgeEl.textContent = L('خطأ في النمط', 'Invalid Regex');
+        previewEl.textContent = text;
+        listEl.innerHTML = '';
+        copyAllBtn.classList.add('hidden');
+        if (repOutEl) repOutEl.value = '';
+        return;
+      }
+
+      const matches = [];
+      let truncated = false;
+      if (regex.global) {
+        let m;
+        while ((m = regex.exec(text)) !== null) {
+          matches.push({
+            value: m[0],
+            index: m.index,
+            end: m.index + m[0].length,
+            groups: m.slice(1),
+            named: m.groups ? { ...m.groups } : null
+          });
+          if (m[0].length === 0) regex.lastIndex += 1;
+          if (matches.length >= maxMatches) {
+            truncated = true;
+            break;
+          }
+        }
+      } else {
+        const m = regex.exec(text);
+        if (m) {
+          matches.push({
+            value: m[0],
+            index: m.index,
+            end: m.index + m[0].length,
+            groups: m.slice(1),
+            named: m.groups ? { ...m.groups } : null
+          });
+        }
+      }
+
+      latestMatches = matches;
+      badgeEl.textContent = matches.length
+        ? `${matches.length}${truncated ? '+' : ''} ${L(matches.length === 1 ? 'مطابقة' : 'مطابقات', matches.length === 1 ? 'match' : 'matches')}`
+        : L('لا توجد مطابقات', 'No matches');
+
+      // Highlighted preview
+      if (!matches.length) {
+        previewEl.textContent = text;
+      } else {
+        let html = '';
+        let cursor = 0;
+        matches.forEach((m, idx) => {
+          if (m.index > cursor) {
+            html += escapeHtml(text.slice(cursor, m.index));
+          }
+          const cls = idx % 2 === 0 ? 'it-rx-hl' : 'it-rx-hl it-rx-hl-alt';
+          const shown = m.value.length ? escapeHtml(m.value) : '∅';
+          html += `<mark class="${cls}" title="#${idx + 1} @ ${m.index}">${shown}</mark>`;
+          cursor = Math.max(cursor, m.end);
+        });
+        if (cursor < text.length) html += escapeHtml(text.slice(cursor));
+        previewEl.innerHTML = html;
+      }
+
+      // Matches & capture groups list
+      if (!matches.length) {
+        copyAllBtn.classList.add('hidden');
+        listEl.innerHTML = `<div class="it-rx-empty">${L('لا توجد مطابقات في النص الحالي.', 'No matches found in the test string.')}</div>`;
+      } else {
+        copyAllBtn.classList.remove('hidden');
+        listEl.innerHTML = matches.map((m, idx) => {
+          const grpPills = [];
+          if (m.named && Object.keys(m.named).length) {
+            Object.entries(m.named).forEach(([k, v]) => {
+              if (v !== undefined) grpPills.push(`<span class="ssk-code-pill" dir="ltr">${escapeHtml(k)}: ${escapeHtml(v)}</span>`);
+            });
+          } else if (m.groups.length) {
+            m.groups.forEach((g, gi) => {
+              if (g !== undefined) grpPills.push(`<span class="ssk-code-pill" dir="ltr">$${gi + 1}: ${escapeHtml(g)}</span>`);
+            });
+          }
+          return `
+            <div class="it-rx-match-row">
+              <div class="it-rx-match-top">
+                <span class="ssk-code-pill" dir="ltr">#${idx + 1} · @${m.index}</span>
+                <code class="it-rx-match-val" dir="ltr">${escapeHtml(m.value || '(empty)')}</code>
+                <button type="button" class="ssk-btn ssk-btn-sm" data-rx-copy="${escapeAttr(m.value)}">${svg('copy')}</button>
+              </div>
+              ${grpPills.length ? `<div class="it-rx-groups">${grpPills.join('')}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-rx-copy]').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.rxCopy));
+        });
+      }
+
+      // Replace output
+      if (repOutEl) {
+        try {
+          const repRegex = new RegExp(rxState.pattern, rxState.flags);
+          repOutEl.value = text.replace(repRegex, rxState.replaceWith);
+        } catch (_) {
+          repOutEl.value = '';
+        }
+      }
+    };
+
+    const syncPresetPills = () => {
+      container.querySelectorAll('[data-rx-preset]').forEach(b => {
+        b.classList.toggle('on', b.dataset.rxPreset === rxState.presetId);
+      });
+    };
+
+    const syncFlagPills = () => {
+      const cur = activeFlagSet();
+      container.querySelectorAll('[data-rx-flag]').forEach(b => {
+        b.classList.toggle('on', cur.has(b.dataset.rxFlag));
+      });
+    };
+
+    container.querySelectorAll('[data-rx-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = presets.find(x => x.id === btn.dataset.rxPreset);
+        if (!p) return;
+        rxState.presetId = p.id;
+        rxState.pattern = p.pattern;
+        rxState.flags = p.flags;
+        rxState.testText = p.sample;
+        document.getElementById('rxPatternIn').value = p.pattern;
+        document.getElementById('rxTestIn').value = p.sample;
+        syncPresetPills();
+        syncFlagPills();
+        evaluate();
+      });
+    });
+
+    container.querySelectorAll('[data-rx-flag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const f = btn.dataset.rxFlag;
+        const cur = activeFlagSet();
+        if (cur.has(f)) cur.delete(f);
+        else cur.add(f);
+        rxState.flags = flagDefs.map(x => x.id).filter(id => cur.has(id)).join('');
+        syncFlagPills();
+        evaluate();
+      });
+    });
+
+    document.getElementById('rxPatternIn').addEventListener('input', e => {
+      rxState.pattern = e.target.value;
+      rxState.presetId = null;
+      syncPresetPills();
+      evaluate();
+    });
+
+    document.getElementById('rxTestIn').addEventListener('input', e => {
+      rxState.testText = e.target.value;
+      evaluate();
+    });
+
+    document.getElementById('rxRepIn').addEventListener('input', e => {
+      rxState.replaceWith = e.target.value;
+      evaluate();
+    });
+
+    document.getElementById('rxCopyPatBtn').addEventListener('click', () => {
+      copyText(`/${rxState.pattern}/${rxState.flags}`);
+    });
+
+    document.getElementById('rxCopyAllBtn').addEventListener('click', () => {
+      copyText(latestMatches.map(m => m.value).join('\n'));
+    });
+
+    document.getElementById('rxCopyRepBtn').addEventListener('click', () => {
+      copyText(document.getElementById('rxRepOut').value);
+    });
+
+    document.getElementById('rxClearBtn').addEventListener('click', () => {
+      rxState.presetId = null;
+      rxState.pattern = '';
+      rxState.testText = '';
+      rxState.replaceWith = '';
+      document.getElementById('rxPatternIn').value = '';
+      document.getElementById('rxTestIn').value = '';
+      document.getElementById('rxRepIn').value = '';
+      syncPresetPills();
+      evaluate();
+    });
+
+    document.getElementById('rxReplaceDrawer').addEventListener('toggle', e => { rxState.replaceOpen = e.target.open; });
+    document.getElementById('rxCheatDrawer').addEventListener('toggle', e => { rxState.cheatOpen = e.target.open; });
+
+    evaluate();
+  });
 })();

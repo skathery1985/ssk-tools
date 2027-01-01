@@ -67,6 +67,7 @@ ssk-tools/
 14. **JSON Prettify & Minify (`#json-studio`)**: Format (`2`/`4` spaces or Tab), minify to 1 line, recursively sort keys `A→Z`, and pinpoint exact syntax error line/column numbers.
 15. **Password Generator (`#password-generator`)**: Unbiased Web Crypto (`crypto.getRandomValues`) password generator with length (`4`–`128`), quick length presets (`12`/`16`/`24`/`32`), character-set toggles, ambiguous-character exclusion, bulk mode (`1`–`50`), and live strength & Shannon entropy meter.
 16. **XML Formatter & Minifier (`#xml-studio`)**: Prettify (`2`/`4` spaces or Tab), minify, validate XML syntax via native `DOMParser`, self-close empty tags, strip comments, and download `.xml`.
+17. **Regex Tester & Presets (`#regex-tester`)**: 100% client-side live regular expression tester with 10 curated presets (`Saudi Mobile`, `Saudi ID / Iqama`, `Saudi IBAN`, `Email`, `URL`, `IPv4`, `UUID`, `Date`, `Arabic Words`, `Strong Password`), flag chips (`g`/`i`/`m`/`s`/`u`), live highlighted preview, capture groups (`$1` & named groups), collapsible Find & Replace, and quick reference cheat sheet.
 
 ### 2. PDF Suite (`apps/pdf-suite/`) — *100% Client-Side*
 - **25 Specialized Utilities**: Merge, Split, Remove/Extract/Organize/Rotate Pages, Compress, Repair, PDF ↔ Word / Excel / Images / PowerPoint / Text, Page Numbers, Watermark, Crop, AES-256 Password Protection, Unlock, Redaction, Metadata Editor, and a full **Arabic BiDi WYSIWYG PDF & Signature Editor**.
