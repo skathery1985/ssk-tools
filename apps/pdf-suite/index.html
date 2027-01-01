@@ -29,8 +29,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&display=swap" /></noscript>
   <link rel="stylesheet" href="../../shared/styles/tokens.css" />
-  <link rel="stylesheet" href="../../shared/styles/blueprint.css?v=18" />
-  <link rel="stylesheet" href="./pdf-suite.css?v=8" />
+  <link rel="stylesheet" href="../../shared/styles/blueprint.css?v=19" />
+  <link rel="stylesheet" href="./pdf-suite.css?v=9" />
 </head>
 <body>
   <div id="ssk-header"></div>
@@ -44,12 +44,15 @@
 
     <div class="pdf-toolbar">
       <div class="cats" id="cats"></div>
-      <div class="search">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="7"></circle>
-          <path d="m20 20-3.5-3.5"></path>
-        </svg>
-        <input id="q" type="text" data-tp="search" />
+      <div class="ssk-inline-search" id="pdfSearchBox">
+        <button type="button" class="ssk-inline-search-btn" id="pdfSearchBtn" aria-label="Search" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </button>
+        <input id="q" type="text" data-tp="search" autocomplete="off" />
+        <button type="button" class="ssk-inline-search-clear" id="pdfSearchClear" aria-label="Clear">×</button>
       </div>
     </div>
 
@@ -117,7 +120,7 @@
   <div id="ssk-footer"></div>
 
   <script defer src="../../shared/js/logger.js"></script>
-  <script defer src="../../shared/js/platform.js?v=16"></script>
-  <script defer src="./js/boot.js?v=11"></script>
+  <script defer src="../../shared/js/platform.js?v=17"></script>
+  <script defer src="./js/boot.js?v=12"></script>
 </body>
 </html>

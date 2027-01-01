@@ -19,36 +19,11 @@
   overflow-x: auto;
   padding: 4px 2px;
   scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
 }
 .it-cats::-webkit-scrollbar {
   display: none;
-}
-
-.it-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 250px;
-  flex: 1;
-  max-width: 360px;
-  background: var(--card);
-  border: var(--bw) solid var(--border);
-  border-radius: var(--r);
-  padding: 3px 12px;
-  box-shadow: 2px 2px 0px var(--border);
-}
-
-.it-search svg {
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.it-search input {
-  border: 0 !important;
-  box-shadow: none !important;
-  min-height: 34px !important;
-  padding: 4px 0 !important;
-  background: transparent !important;
 }
 
 /* 14-Tool Grid */
@@ -1099,18 +1074,10 @@ html[data-theme="dark"] .it-jwt-s { color: #38bdf8; }
     padding: 18px 14px;
   }
   .it-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
   .it-cats {
-    width: 100%;
     -webkit-overflow-scrolling: touch;
-  }
-  .it-search {
-    min-width: 0;
-    max-width: none;
-    width: 100%;
   }
   .it-tv-head {
     padding: 12px;

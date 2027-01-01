@@ -26,36 +26,11 @@
   overflow-x: auto;
   padding: 4px 2px;
   scrollbar-width: none;
+  flex: 1;
+  min-width: 0;
 }
 .cats::-webkit-scrollbar {
   display: none;
-}
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 260px;
-  flex: 1;
-  max-width: 360px;
-  background: var(--card);
-  border: var(--bw) solid var(--border);
-  border-radius: var(--r);
-  padding: 3px 12px;
-  box-shadow: 2px 2px 0px var(--border);
-}
-
-.search svg {
-  color: var(--muted);
-  flex-shrink: 0;
-}
-
-.search input {
-  border: 0 !important;
-  box-shadow: none !important;
-  min-height: 34px !important;
-  padding: 4px 0 !important;
-  background: transparent !important;
 }
 
 /* 25-Tool Grid */
@@ -1064,18 +1039,10 @@
     padding: 18px 14px;
   }
   .pdf-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
   .cats {
-    width: 100%;
     -webkit-overflow-scrolling: touch;
-  }
-  .search {
-    min-width: 0;
-    max-width: none;
-    width: 100%;
   }
   .tv-head {
     padding: 12px;

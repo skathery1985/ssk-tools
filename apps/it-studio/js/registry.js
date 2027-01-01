@@ -246,7 +246,7 @@
 
   function start() {
     applyStaticCopy();
-    document.getElementById('itSearchIn').addEventListener('input', renderDirectory);
+    SSKPlatform.bindInlineSearch('itSearchBox', 'itSearchBtn', 'itSearchIn', 'itSearchClear', renderDirectory);
     document.getElementById('itBackBtn').addEventListener('click', goHome);
     window.addEventListener('hashchange', route);
 

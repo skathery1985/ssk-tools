@@ -116,7 +116,7 @@ function route() {
 
 window.addEventListener('hashchange', route);
 $('#backBtn').onclick = () => goHome();
-$('#q').oninput = renderHome;
+SSKPlatform.bindInlineSearch('pdfSearchBox', 'pdfSearchBtn', 'q', 'pdfSearchClear', renderHome);
 
 SSKPlatform.onLangChange(() => {
   applyLang();

@@ -835,6 +835,63 @@
     }
   }
 
+  function bindInlineSearch(boxId, btnId, inputId, clearId, onChange) {
+    const box = document.getElementById(boxId);
+    const btn = document.getElementById(btnId);
+    const input = document.getElementById(inputId);
+    const clearBtn = document.getElementById(clearId);
+    if (!box || !btn || !input) return;
+
+    const setOpen = isOpen => {
+      box.classList.toggle('open', isOpen);
+      btn.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) {
+        setTimeout(() => input.focus(), 10);
+      }
+    };
+
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!box.classList.contains('open')) {
+        setOpen(true);
+      } else if (!input.value.trim()) {
+        setOpen(false);
+      } else {
+        input.focus();
+      }
+    });
+
+    input.addEventListener('input', () => {
+      if (typeof onChange === 'function') onChange();
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        if (input.value) {
+          input.value = '';
+          if (typeof onChange === 'function') onChange();
+        }
+        setOpen(false);
+      }
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const hadVal = input.value !== '';
+        input.value = '';
+        if (hadVal && typeof onChange === 'function') onChange();
+        setOpen(false);
+      });
+    }
+
+    document.addEventListener('click', e => {
+      if (box.classList.contains('open') && !input.value.trim() && !box.contains(e.target)) {
+        setOpen(false);
+      }
+    });
+  }
+
   const SSKPlatform = {
     init,
     fetchJson,
@@ -877,6 +934,7 @@
     bindFavButtons,
     renderFavoritesBarHtml,
     bindFavoritesBar,
+    bindInlineSearch,
     onFavoritesChange(fn) {
       state.favListeners.push(fn);
     }
