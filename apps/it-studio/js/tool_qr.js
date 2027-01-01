@@ -14,11 +14,14 @@
     vcard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h4"/><path d="M15 12h4"/><path d="M5 16c.8-1.8 2.2-2.5 4-2.5s3.2.7 4 2.5"/></svg>',
     upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/></svg>',
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
-    vector: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="19" r="2"/><path d="M7 5h10M19 7v10M17 19H7M5 17V7"/></svg>'
+    vector: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="19" r="2"/><path d="M7 5h10M19 7v10M17 19H7M5 17V7"/></svg>',
+    qrMini: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><path d="M21 14h-3v3"/><path d="M14 21h7v-3"/></svg>'
   };
 
   let initialized = false;
   let qrInstance = null;
+  let pipCollapsed = false;
+  let pipCleanup = null;
   const svgCache = new Map();
 
   const appState = {
@@ -162,6 +165,140 @@
     };
   }
 
+  function syncPipPreview(svgEl) {
+    const pipCanvas = document.getElementById('qrPipCanvas');
+    if (!pipCanvas || !svgEl) return;
+    const clone = svgEl.cloneNode(true);
+    const idMap = new Map();
+    clone.querySelectorAll('[id]').forEach(node => {
+      const oldId = node.getAttribute('id');
+      const newId = `${oldId}-pip`;
+      idMap.set(oldId, newId);
+      node.setAttribute('id', newId);
+    });
+    if (idMap.size) {
+      clone.querySelectorAll('*').forEach(node => {
+        ['fill', 'stroke', 'clip-path', 'mask', 'filter'].forEach(attr => {
+          const val = node.getAttribute(attr);
+          if (!val || !val.includes('url(#')) return;
+          node.setAttribute(attr, val.replace(/url\(#([^)]+)\)/g, (m, id) =>
+            idMap.has(id) ? `url(#${idMap.get(id)})` : m
+          ));
+        });
+        ['href', 'xlink:href'].forEach(attr => {
+          const val = node.getAttribute(attr);
+          if (val && val.startsWith('#') && idMap.has(val.slice(1))) {
+            node.setAttribute(attr, `#${idMap.get(val.slice(1))}`);
+          }
+        });
+      });
+    }
+    pipCanvas.innerHTML = '';
+    pipCanvas.appendChild(clone);
+  }
+
+  function cleanupPipTracking() {
+    if (typeof pipCleanup === 'function') {
+      pipCleanup();
+      pipCleanup = null;
+    }
+  }
+
+  function bindFloatingPip() {
+    cleanupPipTracking();
+    const stageEl = document.getElementById('qrStageFrame');
+    const pipEl = document.getElementById('qrFloatingPip');
+    const previewCardEl = document.getElementById('qrPreviewCard');
+    const toggleBtn = document.getElementById('qrPipToggle');
+    const expandBtn = document.getElementById('qrPipExpand');
+    const jumpBtn = document.getElementById('qrPipJump');
+    if (!stageEl || !pipEl) return;
+
+    const applyCollapseState = () => {
+      pipEl.classList.toggle('collapsed', pipCollapsed);
+    };
+    applyCollapseState();
+
+    const updateVisibility = () => {
+      const toolView = document.getElementById('itToolView');
+      if (!stageEl.isConnected || !toolView || toolView.classList.contains('hidden')) {
+        pipEl.classList.remove('visible');
+        if (!stageEl.isConnected) cleanupPipTracking();
+        return;
+      }
+      const headerEl = document.getElementById('ssk-header');
+      const headerH = headerEl ? headerEl.getBoundingClientRect().height : 64;
+      const rect = stageEl.getBoundingClientRect();
+      const scrolledAbove = rect.bottom < headerH + 16;
+      pipEl.classList.toggle('visible', scrolledAbove);
+    };
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        pipCollapsed = true;
+        applyCollapseState();
+      });
+    }
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => {
+        pipCollapsed = false;
+        applyCollapseState();
+      });
+    }
+    if (jumpBtn && previewCardEl) {
+      jumpBtn.addEventListener('click', () => {
+        previewCardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    let rafId = 0;
+    const onScrollOrResize = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateVisibility();
+      });
+    };
+
+    let syncRaf = 0;
+    const canvasHost = document.getElementById('qrCanvasContainer');
+    let svgObserver = null;
+    if (canvasHost && typeof MutationObserver === 'function') {
+      svgObserver = new MutationObserver(() => {
+        if (syncRaf) return;
+        syncRaf = requestAnimationFrame(() => {
+          syncRaf = 0;
+          const svgEl = canvasHost.querySelector('svg');
+          if (svgEl) {
+            const baseSize = SSKPlatform.requireValue(getCfg(), 'previewBaseSize');
+            svgEl.setAttribute('width', '100%');
+            svgEl.setAttribute('height', '100%');
+            if (!svgEl.getAttribute('viewBox')) {
+              svgEl.setAttribute('viewBox', `0 0 ${baseSize} ${baseSize}`);
+            }
+            svgEl.style.width = '100%';
+            svgEl.style.height = '100%';
+            syncPipPreview(svgEl);
+          }
+        });
+      });
+      svgObserver.observe(canvasHost, { childList: true, subtree: true });
+    }
+
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    pipCleanup = () => {
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (syncRaf) cancelAnimationFrame(syncRaf);
+      if (svgObserver) svgObserver.disconnect();
+    };
+
+    updateVisibility();
+  }
+
   function renderQrPreview() {
     const container = document.getElementById('qrCanvasContainer');
     if (!container || !window.QRCodeStyling) return;
@@ -178,6 +315,7 @@
       svgEl.setAttribute('viewBox', `0 0 ${baseSize} ${baseSize}`);
       svgEl.style.width = '100%';
       svgEl.style.height = '100%';
+      syncPipPreview(svgEl);
     }
   }
 
@@ -408,9 +546,9 @@
         </div>
 
         <aside class="qr-preview-col">
-          <section class="ssk-card qr-preview-card">
+          <section class="ssk-card qr-preview-card" id="qrPreviewCard">
             <div><span class="ssk-tag">${tr('previewBadge')}</span></div>
-            <div class="qr-stage-frame"><div id="qrCanvasContainer"></div></div>
+            <div class="qr-stage-frame" id="qrStageFrame"><div id="qrCanvasContainer"></div></div>
             <div class="qr-field">
               <label>${tr('lblExportRes')}</label>
               <div class="qr-size-grid">${sizesHtml}</div>
@@ -427,6 +565,22 @@
             </div>
           </section>
         </aside>
+      </div>
+
+      <div id="qrFloatingPip" class="qr-floating-pip" aria-live="polite">
+        <div class="qr-pip-card">
+          <div class="qr-pip-head">
+            <span class="qr-pip-label"><span class="qr-pip-dot"></span>${tr('pipTitle')}</span>
+            <button type="button" id="qrPipToggle" class="qr-pip-min-btn" title="${tr('pipMinimize')}" aria-label="${tr('pipMinimize')}">−</button>
+          </div>
+          <button type="button" id="qrPipJump" class="qr-pip-stage" title="${tr('pipJumpTitle')}" aria-label="${tr('pipJumpTitle')}">
+            <div id="qrPipCanvas"></div>
+          </button>
+        </div>
+        <button type="button" id="qrPipExpand" class="qr-pip-pill" title="${tr('pipExpand')}" aria-label="${tr('pipExpand')}">
+          ${TYPE_ICONS.qrMini}
+          <span>${tr('pipTitle')}</span>
+        </button>
       </div>
     `;
 
@@ -578,6 +732,7 @@
     document.getElementById('qrDlPng').addEventListener('click', () => exportFile('png'));
     document.getElementById('qrDlSvg').addEventListener('click', () => exportFile('svg'));
 
+    bindFloatingPip();
     renderQrPreview();
   }
 
