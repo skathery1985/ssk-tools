@@ -1152,6 +1152,7 @@
     const tokens = parseSaudiSmartTokens(raw);
     const isBulk = tokens.length > 1;
     const singleVal = tokens.length === 1 ? tokens[0].slice(0, 10) : '';
+    const showValidator = Boolean(state.saidValidatorOpen);
     const showResults = Boolean(state.saidSubmitted && tokens.length > 0);
 
     let resultHtml = '';
@@ -1255,21 +1256,29 @@
           </div>
         </div>
 
-        <textarea id="saidSmartIn" rows="${isBulk ? 5 : 3}" dir="ltr" class="oidc-mono-input" placeholder="${esc(t('saidInputPlaceholder'))}">${esc(raw)}</textarea>
-
-        <div class="oidc-row-actions" style="margin-top:10px;">
-          <button type="button" class="ssk-btn ssk-btn-pri" data-act="said-validate">${esc(t('saidValidateBtn'))}</button>
-          <button type="button" class="ssk-btn" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>
+        <div class="oidc-row-actions" style="justify-content:space-between;gap:10px;">
+          <button type="button" class="ssk-btn ${showValidator ? 'ssk-btn-pri' : ''}" data-act="said-toggle-validator" aria-expanded="${String(showValidator)}">
+            ${esc(t('saidOpenValidatorBtn'))}
+          </button>
+          <div class="oidc-row-actions">
+            <select id="saidGenTypeSel" data-bind="saidGenType" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;">
+              <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidCitizenShort'))}</option>
+              <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidResidentShort'))}</option>
+            </select>
+            <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" style="width:76px;min-height:34px;padding:4px 8px;" />
+            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
+          </div>
         </div>
 
-        <div class="oidc-row-actions" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);">
-          <select id="saidGenTypeSel" data-bind="saidGenType" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;">
-            <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidCitizenShort'))}</option>
-            <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidResidentShort'))}</option>
-          </select>
-          <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" style="width:76px;min-height:34px;padding:4px 8px;" />
-          <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
-        </div>
+        ${showValidator ? `
+          <div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);">
+            <textarea id="saidSmartIn" rows="${isBulk ? 5 : 3}" dir="ltr" class="oidc-mono-input" placeholder="${esc(t('saidInputPlaceholder'))}">${esc(raw)}</textarea>
+            <div class="oidc-row-actions" style="margin-top:10px;">
+              <button type="button" class="ssk-btn ssk-btn-pri" data-act="said-validate">${esc(t('saidValidateBtn'))}</button>
+              <button type="button" class="ssk-btn" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>
+            </div>
+          </div>
+        ` : ''}
 
         <div id="saidSmartResults">${resultHtml}</div>
       </section>
@@ -1807,6 +1816,13 @@
       } else if (act === 'back-to-said-cards') {
         state.saidSubTab = null;
         renderActiveWorkspace();
+      } else if (act === 'said-toggle-validator') {
+        state.saidValidatorOpen = !state.saidValidatorOpen;
+        renderActiveWorkspace();
+        if (state.saidValidatorOpen) {
+          const smartEl = document.getElementById('saidSmartIn');
+          if (smartEl) smartEl.focus();
+        }
       } else if (act === 'said-validate') {
         const smartEl = document.getElementById('saidSmartIn');
         if (smartEl) state.saidSingleInput = smartEl.value;
@@ -1919,6 +1935,7 @@
       state.saidSelectedLangId = req(saidDefaults, 'defaultLangId');
       state.saidSingleInput = '';
       state.saidSubmitted = false;
+      state.saidValidatorOpen = false;
       runSaudiGenerator();
 
       state.virtualOp = new window.OIDCCrypto.VirtualRS256Provider({
