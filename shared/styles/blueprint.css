@@ -221,6 +221,20 @@ html[dir="rtl"] .dir-flip {
   font-size: 13px;
 }
 
+.ssk-menu-btn {
+  display: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.ssk-menu-btn.open {
+  background: var(--pri-soft);
+  color: var(--pri-soft-ink);
+  border-color: var(--border);
+}
+
 /* ---------- Reusable Workspace Hero Header & Drill-Down Tool Header ---------- */
 .ssk-page-hero,
 .it-header-panel,
@@ -976,6 +990,25 @@ input[type="range"] {
   .ssk-nav-actions {
     gap: 5px;
   }
+  .ssk-nav-actions .ssk-btn-sm {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 7px;
+  }
+  #sskSearchNavBtn,
+  #sskThemeBtn,
+  .ssk-menu-btn {
+    width: 32px;
+    padding: 0;
+  }
+  #sskLangBtn {
+    min-width: 32px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .ssk-menu-btn {
+    display: inline-flex;
+  }
   .ssk-mobile-byline {
     display: block;
     order: 2;
@@ -991,14 +1024,28 @@ input[type="range"] {
     font-weight: 700;
   }
   .ssk-nav-center {
-    order: 3;
-    width: 100%;
-    padding: 6px 0 2px;
-    border-top: 1px dashed var(--line);
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline: 12px;
+    z-index: 122;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px;
+    background: var(--card);
+    border: var(--bw) solid var(--border);
+    border-radius: var(--r);
+    box-shadow: var(--sh-hover);
+    overflow: visible;
+  }
+  .ssk-nav-center.open {
+    display: flex;
   }
   .ssk-nav-link {
-    padding: 5px 10px;
-    font-size: 12.5px;
+    padding: 9px 12px;
+    font-size: 14px;
+    min-height: 40px;
   }
   .ssk-main {
     padding: 14px 12px 32px;

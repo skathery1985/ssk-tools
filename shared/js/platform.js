@@ -16,6 +16,8 @@
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     arrow: '<svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.38-3.87-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>',
     linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>',
@@ -210,7 +212,7 @@
               <span class="ssk-brand-byline">${bylinePrefix} ${makerName}</span>
             </span>
           </a>
-          <nav class="ssk-nav-center" aria-label="Workspace Navigation">
+          <nav id="sskNavMenu" class="ssk-nav-center" aria-label="Workspace Navigation">
             ${navLinksHtml}
           </nav>
           <div class="ssk-nav-actions">
@@ -238,6 +240,9 @@
             </button>
             <button type="button" id="sskLangBtn" class="ssk-btn ssk-btn-sm" title="${translateShell('langToggleTitle')}" aria-label="${translateShell('langToggleTitle')}">
               <span>${langCfg.switchToLabel}</span>
+            </button>
+            <button type="button" id="sskMenuBtn" class="ssk-btn ssk-btn-sm ssk-menu-btn" title="${favEsc(translateShell('menuToggleTitle'))}" aria-label="${favEsc(translateShell('menuToggleTitle'))}" aria-expanded="false" aria-controls="sskNavMenu">
+              ${SHELL_ICONS.menu}
             </button>
           </div>
           <div class="ssk-mobile-byline">${bylinePrefix} <strong>${makerName}</strong></div>
@@ -276,6 +281,36 @@
       setLang(nextLang);
     });
 
+    const setMobileMenuOpen = isOpen => {
+      const navEl = document.getElementById('sskNavMenu');
+      const mBtn = document.getElementById('sskMenuBtn');
+      if (!navEl || !mBtn) return;
+      navEl.classList.toggle('open', isOpen);
+      mBtn.classList.toggle('open', isOpen);
+      mBtn.setAttribute('aria-expanded', String(isOpen));
+      mBtn.innerHTML = isOpen ? SHELL_ICONS.close : SHELL_ICONS.menu;
+    };
+
+    const menuBtn = document.getElementById('sskMenuBtn');
+    const navMenuEl = document.getElementById('sskNavMenu');
+    if (menuBtn && navMenuEl) {
+      menuBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const willOpen = !navMenuEl.classList.contains('open');
+        if (willOpen) {
+          const favPop = document.getElementById('sskFavPopover');
+          if (favPop) favPop.classList.add('hidden');
+          const sPop = document.getElementById('sskSearchPopover');
+          if (sPop) sPop.classList.add('hidden');
+          const fBtn = document.getElementById('sskFavNavBtn');
+          if (fBtn) fBtn.setAttribute('aria-expanded', 'false');
+          const sBtn = document.getElementById('sskSearchNavBtn');
+          if (sBtn) sBtn.setAttribute('aria-expanded', 'false');
+        }
+        setMobileMenuOpen(willOpen);
+      });
+    }
+
     const searchNavBtn = document.getElementById('sskSearchNavBtn');
     const searchPopover = document.getElementById('sskSearchPopover');
     const searchNavIn = document.getElementById('sskNavSearchIn');
@@ -283,6 +318,7 @@
       const openSearch = () => {
         const favPop = document.getElementById('sskFavPopover');
         if (favPop) favPop.classList.add('hidden');
+        setMobileMenuOpen(false);
         searchPopover.classList.remove('hidden');
         searchNavBtn.setAttribute('aria-expanded', 'true');
         ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(searchNavIn.value));
@@ -310,6 +346,8 @@
             e.preventDefault();
             const btn = document.getElementById('sskSearchNavBtn');
             if (btn) btn.click();
+          } else if (e.key === 'Escape') {
+            setMobileMenuOpen(false);
           }
         });
       }
@@ -322,6 +360,7 @@
         e.stopPropagation();
         const sPop = document.getElementById('sskSearchPopover');
         if (sPop) sPop.classList.add('hidden');
+        setMobileMenuOpen(false);
         const willOpen = favPopover.classList.contains('hidden');
         if (willOpen) renderFavPopover();
         favPopover.classList.toggle('hidden', !willOpen);
@@ -341,6 +380,10 @@
           if (sPop && !sPop.classList.contains('hidden') && !e.target.closest('.ssk-search-nav-wrap')) {
             sPop.classList.add('hidden');
             if (sBtn) sBtn.setAttribute('aria-expanded', 'false');
+          }
+          const mNav = document.getElementById('sskNavMenu');
+          if (mNav && mNav.classList.contains('open') && !e.target.closest('#sskNavMenu') && !e.target.closest('#sskMenuBtn')) {
+            setMobileMenuOpen(false);
           }
         });
       }
