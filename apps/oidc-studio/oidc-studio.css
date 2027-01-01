@@ -158,6 +158,8 @@
   box-shadow: var(--sh);
   padding: 18px;
   margin-bottom: 16px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .oidc-collapse-card {
@@ -438,11 +440,17 @@
   gap: 10px;
 }
 
+.oidc-grid-2 > *,
+.oidc-grid-3 > *,
+.oidc-grid-4 > * {
+  min-width: 0;
+}
+
 @media (max-width: 960px) {
   .oidc-grid-2,
   .oidc-grid-3,
   .oidc-grid-4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -596,6 +604,8 @@
   font-family: var(--font-mono);
   font-size: 12.2px;
   line-height: 1.55;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   max-height: 360px;
 }

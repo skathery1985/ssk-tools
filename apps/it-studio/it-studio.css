@@ -170,9 +170,14 @@
   gap: 14px;
 }
 
+.it-two-col > *,
+.it-three-col > * {
+  min-width: 0;
+}
+
 @media (max-width: 820px) {
   .it-two-col, .it-three-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
