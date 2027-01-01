@@ -15,6 +15,7 @@
     oidc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="10" r="2"/><path d="M12 12v4"/></svg>',
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     arrow: '<svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.38-3.87-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>',
     linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>',
@@ -191,6 +192,18 @@
             ${navLinksHtml}
           </nav>
           <div class="ssk-nav-actions">
+            <div class="ssk-search-nav-wrap">
+              <button type="button" id="sskSearchNavBtn" class="ssk-btn ssk-btn-sm" title="${favEsc(translateShell('globalSearchPlaceholder'))}" aria-label="${favEsc(translateShell('globalSearchPlaceholder'))}" aria-expanded="false">
+                ${SHELL_ICONS.search}
+              </button>
+              <div id="sskSearchPopover" class="ssk-search-popover hidden">
+                <div class="ssk-global-search">
+                  ${SHELL_ICONS.search}
+                  <input id="sskNavSearchIn" type="text" placeholder="${favEsc(translateShell('globalSearchPlaceholder'))}" autocomplete="off" />
+                </div>
+                <div id="sskNavSearchResults" class="ssk-search-results-list hidden"></div>
+              </div>
+            </div>
             <div class="ssk-fav-nav-wrap">
               <button type="button" id="sskFavNavBtn" class="ssk-btn ssk-btn-sm ${state.favorites.length ? 'has-favs' : ''}" title="${favEsc(translateShell('favTitle'))}" aria-label="${favEsc(translateShell('favTitle'))}" aria-expanded="false">
                 <span class="ssk-fav-heart">${state.favorites.length ? HEART_FILLED_SVG : HEART_OUTLINE_SVG}</span>
@@ -240,11 +253,52 @@
       setLang(nextLang);
     });
 
+    const searchNavBtn = document.getElementById('sskSearchNavBtn');
+    const searchPopover = document.getElementById('sskSearchPopover');
+    const searchNavIn = document.getElementById('sskNavSearchIn');
+    if (searchNavBtn && searchPopover && searchNavIn) {
+      const openSearch = () => {
+        const favPop = document.getElementById('sskFavPopover');
+        if (favPop) favPop.classList.add('hidden');
+        searchPopover.classList.remove('hidden');
+        searchNavBtn.setAttribute('aria-expanded', 'true');
+        ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(searchNavIn.value));
+        setTimeout(() => searchNavIn.focus(), 10);
+      };
+      const closeSearch = () => {
+        searchPopover.classList.add('hidden');
+        searchNavBtn.setAttribute('aria-expanded', 'false');
+      };
+      searchNavBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (searchPopover.classList.contains('hidden')) openSearch();
+        else closeSearch();
+      });
+      searchNavIn.addEventListener('input', () => {
+        ensureGlobalSearchIndex().then(() => renderGlobalSearchResults(searchNavIn.value));
+      });
+      searchNavIn.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeSearch();
+      });
+      if (!state.searchGlobalKeysBound) {
+        state.searchGlobalKeysBound = true;
+        document.addEventListener('keydown', e => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            const btn = document.getElementById('sskSearchNavBtn');
+            if (btn) btn.click();
+          }
+        });
+      }
+    }
+
     const favNavBtn = document.getElementById('sskFavNavBtn');
     const favPopover = document.getElementById('sskFavPopover');
     if (favNavBtn && favPopover) {
       favNavBtn.addEventListener('click', e => {
         e.stopPropagation();
+        const sPop = document.getElementById('sskSearchPopover');
+        if (sPop) sPop.classList.add('hidden');
         const willOpen = favPopover.classList.contains('hidden');
         if (willOpen) renderFavPopover();
         favPopover.classList.toggle('hidden', !willOpen);
@@ -255,10 +309,15 @@
         document.addEventListener('click', e => {
           const pop = document.getElementById('sskFavPopover');
           const btn = document.getElementById('sskFavNavBtn');
-          if (!pop || pop.classList.contains('hidden')) return;
-          if (!e.target.closest('.ssk-fav-nav-wrap')) {
+          if (pop && !pop.classList.contains('hidden') && !e.target.closest('.ssk-fav-nav-wrap')) {
             pop.classList.add('hidden');
             if (btn) btn.setAttribute('aria-expanded', 'false');
+          }
+          const sPop = document.getElementById('sskSearchPopover');
+          const sBtn = document.getElementById('sskSearchNavBtn');
+          if (sPop && !sPop.classList.contains('hidden') && !e.target.closest('.ssk-search-nav-wrap')) {
+            sPop.classList.add('hidden');
+            if (sBtn) sBtn.setAttribute('aria-expanded', 'false');
           }
         });
       }
@@ -385,6 +444,120 @@
     });
 
     return SSKPlatform;
+  }
+
+  const PDF_SEARCH_CATALOG = [
+    { id: 'edit', ar: 'تعديل PDF', en: 'Edit PDF', kw: 'draw text annotate editor' },
+    { id: 'merge', ar: 'دمج PDF', en: 'Merge PDF', kw: 'combine join' },
+    { id: 'split', ar: 'تقسيم PDF', en: 'Split PDF', kw: 'separate cut' },
+    { id: 'compress', ar: 'ضغط PDF', en: 'Compress PDF', kw: 'reduce shrink size optimize' },
+    { id: 'sign', ar: 'توقيع PDF', en: 'Sign PDF', kw: 'signature esign' },
+    { id: 'pdf-to-word', ar: 'PDF إلى Word', en: 'PDF to Word', kw: 'docx doc convert' },
+    { id: 'word-to-pdf', ar: 'Word إلى PDF', en: 'Word to PDF', kw: 'docx doc convert' },
+    { id: 'pdf-to-jpg', ar: 'PDF إلى صور', en: 'PDF to JPG', kw: 'image png jpeg convert' },
+    { id: 'jpg-to-pdf', ar: 'صور إلى PDF', en: 'JPG to PDF', kw: 'image png jpeg convert' },
+    { id: 'organize', ar: 'ترتيب صفحات PDF', en: 'Organize PDF', kw: 'reorder sort pages' },
+    { id: 'rotate', ar: 'تدوير PDF', en: 'Rotate PDF', kw: 'turn orientation' },
+    { id: 'remove-pages', ar: 'حذف صفحات PDF', en: 'Remove Pages', kw: 'delete pages' },
+    { id: 'extract-pages', ar: 'استخراج صفحات PDF', en: 'Extract Pages', kw: 'export pages' },
+    { id: 'page-numbers', ar: 'ترقيم الصفحات', en: 'Page Numbers', kw: 'numbering footer' },
+    { id: 'watermark', ar: 'علامة مائية PDF', en: 'Watermark PDF', kw: 'stamp logo' },
+    { id: 'pdf-to-excel', ar: 'PDF إلى Excel', en: 'PDF to Excel', kw: 'xlsx csv spreadsheet' },
+    { id: 'excel-to-pdf', ar: 'Excel إلى PDF', en: 'Excel to PDF', kw: 'xlsx spreadsheet' },
+    { id: 'pdf-to-ppt', ar: 'PDF إلى PowerPoint', en: 'PDF to PowerPoint', kw: 'pptx slides' },
+    { id: 'pdf-to-text', ar: 'PDF إلى نص', en: 'PDF to Text', kw: 'txt extract text' },
+    { id: 'crop', ar: 'قص هوامش PDF', en: 'Crop PDF', kw: 'trim margins corners' },
+    { id: 'protect', ar: 'حماية PDF بكلمة مرور', en: 'Protect PDF', kw: 'lock encrypt password' },
+    { id: 'unlock', ar: 'إزالة حماية PDF', en: 'Unlock PDF', kw: 'decrypt remove password' },
+    { id: 'redact', ar: 'تعتيم PDF', en: 'Redact PDF', kw: 'hide mask censor' },
+    { id: 'metadata', ar: 'بيانات PDF', en: 'PDF Metadata', kw: 'author title properties' },
+    { id: 'repair', ar: 'إصلاح PDF', en: 'Repair PDF', kw: 'fix corrupted' }
+  ];
+
+  let globalSearchIndex = null;
+
+  async function ensureGlobalSearchIndex() {
+    if (globalSearchIndex) return globalSearchIndex;
+    const items = [];
+    const appName = id => {
+      const a = state.appsRegistry.find(x => x.id === id);
+      return a ? a.navLabel : { ar: id, en: id };
+    };
+
+    const [itCfg, mediaCfg, oidcCfg] = await Promise.all([
+      fetchJson(resolveFromRoot('apps/it-studio/config.json')).catch(() => null),
+      fetchJson(resolveFromRoot('apps/media-studio/config.json')).catch(() => null),
+      fetchJson(resolveFromRoot('apps/oidc-studio/config.json')).catch(() => null)
+    ]);
+
+    if (itCfg && Array.isArray(itCfg.toolsMeta)) {
+      itCfg.toolsMeta.forEach(t => {
+        items.push({
+          title: t.name,
+          group: appName('it-studio'),
+          route: `apps/it-studio/index.html#${t.id}`,
+          haystack: `${t.id} ${t.name.ar} ${t.name.en} ${t.desc.ar} ${t.desc.en} ${t.keywords || ''}`.toLowerCase()
+        });
+      });
+    }
+
+    PDF_SEARCH_CATALOG.forEach(p => {
+      items.push({
+        title: { ar: p.ar, en: p.en },
+        group: appName('pdf-suite'),
+        route: `apps/pdf-suite/index.html#${p.id}`,
+        haystack: `pdf ${p.id} ${p.ar} ${p.en} ${p.kw || ''}`.toLowerCase()
+      });
+    });
+
+    if (mediaCfg && Array.isArray(mediaCfg.modules)) {
+      mediaCfg.modules.forEach(m => {
+        items.push({
+          title: m.title,
+          group: appName('media-studio'),
+          route: `apps/media-studio/index.html#${m.id}`,
+          haystack: `${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en} ${m.keywords || ''}`.toLowerCase()
+        });
+      });
+    }
+
+    if (oidcCfg && Array.isArray(oidcCfg.modules)) {
+      oidcCfg.modules.forEach(m => {
+        items.push({
+          title: m.title,
+          group: appName('oidc-studio'),
+          route: `apps/oidc-studio/index.html#${m.id}`,
+          haystack: `iam oidc oauth ${m.id} ${m.title.ar} ${m.title.en} ${m.desc.ar} ${m.desc.en} ${m.keywords || ''}`.toLowerCase()
+        });
+      });
+    }
+
+    globalSearchIndex = items;
+    return items;
+  }
+
+  function renderGlobalSearchResults(rawQuery) {
+    const resEl = document.getElementById('sskNavSearchResults');
+    if (!resEl) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q || !globalSearchIndex) {
+      resEl.classList.add('hidden');
+      resEl.innerHTML = '';
+      return;
+    }
+    const terms = q.split(/\s+/).filter(Boolean);
+    const matches = globalSearchIndex.filter(it => terms.every(term => it.haystack.includes(term))).slice(0, 10);
+    resEl.classList.remove('hidden');
+    if (!matches.length) {
+      resEl.innerHTML = `<div class="ssk-sr-empty">${favEsc(translateShell('globalSearchNoResults'))}</div>`;
+      return;
+    }
+    resEl.innerHTML = matches.map(m => `
+      <a href="${favEsc(resolveFromRoot(m.route))}" class="ssk-sr-row">
+        <strong>${favEsc(localize(m.title))}</strong>
+        <span class="ssk-code-pill">${favEsc(localize(m.group))}</span>
+      </a>
+    `).join('');
   }
 
   const HEART_OUTLINE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';

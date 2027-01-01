@@ -17,13 +17,16 @@
 
 @media (max-width: 900px) {
   .oidc-cards-grid-3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
-@media (max-width: 760px) {
-  .oidc-cards-grid {
-    grid-template-columns: 1fr;
+@media (max-width: 640px) {
+  .oidc-cards-grid,
+  .oidc-cards-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
@@ -731,7 +734,8 @@
 
 @media (max-width: 640px) {
   .oidc-sdk-cards-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 
@@ -1027,11 +1031,57 @@
     padding: 18px 14px;
   }
   .oidc-mod-card {
-    padding: 16px;
+    padding: 12px;
+    gap: 7px;
+  }
+  .oidc-mod-top {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .oidc-mod-card .ic {
+    width: 34px;
+    height: 34px;
+  }
+  .oidc-mod-card .ic svg {
+    width: 17px;
+    height: 17px;
+  }
+  .oidc-mod-card .ssk-tag,
+  .oidc-mod-card .ssk-code-pill {
+    font-size: 10px;
+    padding: 2px 6px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .oidc-mod-card h3 {
+    font-size: 14px;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .oidc-mod-card p {
+    font-size: 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .oidc-sdk-card-lib {
+    font-size: 11px;
   }
   .oidc-mod-foot {
+    padding-top: 8px;
+    gap: 5px;
     flex-direction: column;
     align-items: flex-start;
+  }
+  .oidc-mod-foot > span:empty {
+    display: none;
+  }
+  .oidc-mod-open {
+    font-size: 12px;
   }
   .oidc-tv-head {
     padding: 12px;
