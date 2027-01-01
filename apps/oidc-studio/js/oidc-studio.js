@@ -1152,9 +1152,10 @@
     const tokens = parseSaudiSmartTokens(raw);
     const isBulk = tokens.length > 1;
     const singleVal = tokens.length === 1 ? tokens[0].slice(0, 10) : '';
+    const showResults = Boolean(state.saidSubmitted && tokens.length > 0);
 
     let resultHtml = '';
-    if (!isBulk && singleVal.length > 0) {
+    if (showResults && !isBulk && singleVal.length > 0) {
       const checkRes = validateSAID(singleVal);
       const isValid = checkRes !== -1;
       const analysis = analyzeSaudiIdSteps(singleVal);
@@ -1202,7 +1203,7 @@
           </details>
         ` : ''}
       `;
-    } else if (isBulk) {
+    } else if (showResults && isBulk) {
       state.saidBatchResults = tokens.map((id) => {
         const res = validateSAID(id);
         return { id, valid: res !== -1, type: res !== -1 ? res : '' };
@@ -1252,24 +1253,22 @@
             <h3>${esc(t('saidSingleTitle'))}</h3>
             <p class="oidc-sub">${esc(t('saidSingleSub'))}</p>
           </div>
-          ${raw ? `<button type="button" class="ssk-btn ssk-btn-sm" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>` : ''}
         </div>
 
-        <textarea id="saidSmartIn" rows="${isBulk ? 5 : 2}" dir="ltr" class="oidc-mono-input" placeholder="${esc(t('saidInputPlaceholder'))}">${esc(raw)}</textarea>
+        <textarea id="saidSmartIn" rows="${isBulk ? 5 : 3}" dir="ltr" class="oidc-mono-input" placeholder="${esc(t('saidInputPlaceholder'))}">${esc(raw)}</textarea>
 
-        <div class="oidc-row-actions" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);justify-content:space-between;">
-          <div class="oidc-row-actions">
-            <select id="saidGenTypeSel" data-bind="saidGenType" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;">
-              <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidCitizenShort'))}</option>
-              <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidResidentShort'))}</option>
-            </select>
-            <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" style="width:76px;min-height:34px;padding:4px 8px;" />
-            <button type="button" class="ssk-btn ssk-btn-pri ssk-btn-sm" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
-          </div>
-          <div class="oidc-row-actions">
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-sample" data-type="1">${esc(t('saidTryCitizenBtn'))}</button>
-            <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-sample" data-type="2">${esc(t('saidTryResidentBtn'))}</button>
-          </div>
+        <div class="oidc-row-actions" style="margin-top:10px;">
+          <button type="button" class="ssk-btn ssk-btn-pri" data-act="said-validate">${esc(t('saidValidateBtn'))}</button>
+          <button type="button" class="ssk-btn" data-act="said-clear-single">${esc(t('saidClearBtn'))}</button>
+        </div>
+
+        <div class="oidc-row-actions" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);">
+          <select id="saidGenTypeSel" data-bind="saidGenType" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;">
+            <option value="1" ${state.saidGenType === '1' ? 'selected' : ''}>${esc(t('saidCitizenShort'))}</option>
+            <option value="2" ${state.saidGenType === '2' ? 'selected' : ''}>${esc(t('saidResidentShort'))}</option>
+          </select>
+          <input id="saidGenCountIn" type="number" min="1" max="50" class="oidc-mono-input" dir="ltr" data-bind="saidGenCount" value="${esc(state.saidGenCount)}" style="width:76px;min-height:34px;padding:4px 8px;" />
+          <button type="button" class="ssk-btn ssk-btn-sm" data-act="said-generate">${esc(t('saidGenBtn'))}</button>
         </div>
 
         <div id="saidSmartResults">${resultHtml}</div>
@@ -1297,13 +1296,18 @@
     const smartIn = document.getElementById('saidSmartIn');
     if (smartIn) {
       smartIn.addEventListener('input', () => {
-        const pos = smartIn.selectionStart;
         state.saidSingleInput = smartIn.value;
-        renderSaudiIdWorkspace(host);
-        const ref = document.getElementById('saidSmartIn');
-        if (ref) {
-          ref.focus();
-          ref.setSelectionRange(pos, pos);
+      });
+      smartIn.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          state.saidSingleInput = smartIn.value;
+          if (!parseSaudiSmartTokens(state.saidSingleInput).length) {
+            window.SSKPlatform.toast(t('saidEmptyToast'), 'error');
+            return;
+          }
+          state.saidSubmitted = true;
+          renderSaudiIdWorkspace(host);
         }
       });
     }
@@ -1803,29 +1807,31 @@
       } else if (act === 'back-to-said-cards') {
         state.saidSubTab = null;
         renderActiveWorkspace();
-      } else if (act === 'said-sample') {
-        state.saidSingleInput = generateValidSaudiId(btn.getAttribute('data-type'));
+      } else if (act === 'said-validate') {
+        const smartEl = document.getElementById('saidSmartIn');
+        if (smartEl) state.saidSingleInput = smartEl.value;
+        if (!parseSaudiSmartTokens(state.saidSingleInput).length) {
+          window.SSKPlatform.toast(t('saidEmptyToast'), 'error');
+          return;
+        }
+        state.saidSubmitted = true;
         renderActiveWorkspace();
       } else if (act === 'said-clear-single') {
         state.saidSingleInput = '';
+        state.saidSubmitted = false;
         renderActiveWorkspace();
       } else if (act === 'said-copy-single') {
         await copyText(state.saidSingleInput);
-      } else if (act === 'said-run-batch') {
-        runSaudiBatchValidation();
-        renderActiveWorkspace();
-      } else if (act === 'said-clear-batch') {
-        state.saidBatchInput = '';
-        state.saidBatchResults = [];
-        renderActiveWorkspace();
       } else if (act === 'said-export-csv') {
         exportSaudiBatchCsv();
       } else if (act === 'said-generate') {
         runSaudiGenerator();
         state.saidSingleInput = state.saidGeneratedIds.map((x) => x.id).join('\n');
+        state.saidSubmitted = true;
         renderActiveWorkspace();
       } else if (act === 'said-inspect-id') {
         state.saidSingleInput = btn.getAttribute('data-id');
+        state.saidSubmitted = true;
         renderActiveWorkspace();
       } else if (act === 'said-pick-lang') {
         state.saidSelectedLangId = btn.getAttribute('data-lang');
@@ -1911,7 +1917,8 @@
       state.saidGenType = req(saidDefaults, 'defaultGenType');
       state.saidGenCount = req(saidDefaults, 'defaultGenCount');
       state.saidSelectedLangId = req(saidDefaults, 'defaultLangId');
-      state.saidSingleInput = generateValidSaudiId('1');
+      state.saidSingleInput = '';
+      state.saidSubmitted = false;
       runSaudiGenerator();
 
       state.virtualOp = new window.OIDCCrypto.VirtualRS256Provider({
