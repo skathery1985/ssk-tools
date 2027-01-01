@@ -127,19 +127,24 @@
 
     const cats = SSKPlatform.requireValue(global.IT_CFG, 'categories');
     const favCount = SSKPlatform.getFavorites().filter(f => f.id.startsWith('it-studio:')).length;
-    catsEl.innerHTML = [
-      ...cats.map(c => {
-        const label = c === 'all' ? tr('all') : tr(`cat_${c}`);
-        return `<button type="button" class="chip ${c === activeCategory ? 'on' : ''}" data-it-cat="${c}">${escapeHtml(label)}</button>`;
-      }),
-      `<button type="button" class="chip ${activeCategory === 'fav' ? 'on' : ''}" data-it-cat="fav">♥ ${escapeHtml(L('المفضلة', 'Liked'))}${favCount ? ` (${favCount})` : ''}</button>`
-    ].join('');
-
-    catsEl.querySelectorAll('[data-it-cat]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeCategory = btn.dataset.itCat;
+    const filterOptions = [
+      ...cats.map(c => ({
+        id: c,
+        label: c === 'all' ? tr('all') : tr(`cat_${c}`)
+      })),
+      {
+        id: 'fav',
+        label: `♥ ${L('المفضلة', 'Liked')}${favCount ? ` (${favCount})` : ''}`
+      }
+    ];
+    SSKPlatform.renderFilterDropdown(catsEl, {
+      options: filterOptions,
+      activeId: activeCategory,
+      allId: 'all',
+      onSelect: id => {
+        activeCategory = id;
         renderDirectory();
-      });
+      }
     });
 
     const qTerms = q.split(/\s+/).filter(Boolean);

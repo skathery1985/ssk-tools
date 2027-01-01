@@ -9,21 +9,24 @@ const TOOL_ORDER = SSKPlatform.requireValue(window.PDF_CFG, 'toolOrder');
 
 function renderHome() {
   const cats = $('#cats');
-  cats.innerHTML = '';
-  CATS.forEach(c => {
-    cats.append(h('button', {
-      type: 'button',
-      class: 'chip' + (c === CAT ? ' on' : ''),
-      onclick: () => { CAT = c; renderHome(); }
-    }, t(c === 'all' ? 'all' : 'cat_' + c)));
-  });
   const pdfFavCount = SSKPlatform.getFavorites().filter(f => f.id.startsWith('pdf-suite:')).length;
   const favLbl = (SSKPlatform.getLang() === 'ar' ? '♥ المفضلة' : '♥ Liked') + (pdfFavCount ? ` (${pdfFavCount})` : '');
-  cats.append(h('button', {
-    type: 'button',
-    class: 'chip' + (CAT === 'fav' ? ' on' : ''),
-    onclick: () => { CAT = 'fav'; renderHome(); }
-  }, favLbl));
+  const filterOptions = [
+    ...CATS.map(c => ({
+      id: c,
+      label: t(c === 'all' ? 'all' : 'cat_' + c)
+    })),
+    { id: 'fav', label: favLbl }
+  ];
+  SSKPlatform.renderFilterDropdown(cats, {
+    options: filterOptions,
+    activeId: CAT,
+    allId: 'all',
+    onSelect: id => {
+      CAT = id;
+      renderHome();
+    }
+  });
 
   const q = ($('#q').value || '').trim().toLowerCase();
   const grid = $('#grid');

@@ -85,7 +85,7 @@
         './js/tools_conv.js?v=6',
         './js/tools_edit.js?v=7',
         './js/editor.js?v=6',
-        './js/app.js?v=8'
+        './js/app.js?v=9'
       ];
 
       await Promise.all(appModules.map(mod => loadScriptTag(mod, true)));

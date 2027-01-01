@@ -18,6 +18,8 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>',
+    chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
     arrow: '<svg class="dir-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
     github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.38-3.87-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>',
     linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V5A2 2 0 0 1 5 3H19M18.5 18.5V13.2A3.26 3.26 0 0 0 15.24 9.94C14.39 9.94 13.4 10.46 12.92 11.24V10.13H10.13V18.5H12.92V13.57C12.92 12.8 13.54 12.17 14.31 12.17A1.4 1.4 0 0 1 15.71 13.57V18.5H18.5M6.88 8.56A1.68 1.68 0 0 0 8.56 6.88C8.56 5.95 7.81 5.19 6.88 5.19A1.69 1.69 0 0 0 5.19 6.88C5.19 7.81 5.95 8.56 6.88 8.56M8.27 18.5V10.13H5.5V18.5H8.27Z"/></svg>',
@@ -892,6 +894,72 @@
     });
   }
 
+  function closeAllFilterMenus(exceptWrap) {
+    document.querySelectorAll('.ssk-filter-wrap.open').forEach(w => {
+      if (w === exceptWrap) return;
+      w.classList.remove('open');
+      const b = w.querySelector('.ssk-filter-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function renderFilterDropdown(mountEl, opts) {
+    if (!mountEl || !opts || !Array.isArray(opts.options)) return;
+    const allId = opts.allId !== undefined ? opts.allId : 'all';
+    const activeOpt = opts.options.find(o => o.id === opts.activeId) || opts.options[0];
+    const isFiltered = activeOpt && activeOpt.id !== allId;
+    const filterTitle = translateShell('filterLabel');
+
+    mountEl.innerHTML = `
+      <div class="ssk-filter-wrap">
+        <button type="button" class="ssk-filter-btn ${isFiltered ? 'active' : ''}" aria-expanded="false" aria-haspopup="listbox">
+          ${SHELL_ICONS.filter}
+          <span>${favEsc(filterTitle)}</span>
+          ${isFiltered ? `<span class="ssk-filter-badge">${favEsc(activeOpt.label)}</span>` : ''}
+          <span class="ssk-filter-chev">${SHELL_ICONS.chevronDown}</span>
+        </button>
+        <div class="ssk-filter-menu" role="listbox">
+          ${opts.options.map(o => `
+            <button type="button" role="option" aria-selected="${String(o.id === opts.activeId)}" class="ssk-filter-item ${o.id === opts.activeId ? 'active' : ''}" data-ssk-filter-id="${favEsc(o.id)}">
+              <span>${favEsc(o.label)}</span>
+              <span class="ssk-filter-check">${o.id === opts.activeId ? '✓' : ''}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    const wrap = mountEl.querySelector('.ssk-filter-wrap');
+    const btn = mountEl.querySelector('.ssk-filter-btn');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const willOpen = !wrap.classList.contains('open');
+      closeAllFilterMenus(wrap);
+      wrap.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    mountEl.querySelectorAll('[data-ssk-filter-id]').forEach(item => {
+      item.addEventListener('click', e => {
+        e.stopPropagation();
+        const chosen = item.getAttribute('data-ssk-filter-id');
+        wrap.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+        if (typeof opts.onSelect === 'function') opts.onSelect(chosen);
+      });
+    });
+
+    if (!state.filterDocBound) {
+      state.filterDocBound = true;
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.ssk-filter-wrap')) closeAllFilterMenus(null);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeAllFilterMenus(null);
+      });
+    }
+  }
+
   const SSKPlatform = {
     init,
     fetchJson,
@@ -935,6 +1003,7 @@
     renderFavoritesBarHtml,
     bindFavoritesBar,
     bindInlineSearch,
+    renderFilterDropdown,
     onFavoritesChange(fn) {
       state.favListeners.push(fn);
     }

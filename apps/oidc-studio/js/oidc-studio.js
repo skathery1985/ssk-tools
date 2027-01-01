@@ -977,16 +977,7 @@
       const arrowIcon = window.SSKPlatform.getIcon('arrow');
 
       host.innerHTML = `
-        <section class="oidc-card">
-          <div class="oidc-card-head" style="margin-bottom:0; padding-bottom:0; border-bottom:0;">
-            <div class="oidc-row-actions">
-              <button type="button" class="chip ${state.sdkCategory === 'all' ? 'on' : ''}" data-act="filter-sdk" data-cat="all">${esc(t('sdkFilterAll'))}</button>
-              <button type="button" class="chip ${state.sdkCategory === 'mobile' ? 'on' : ''}" data-act="filter-sdk" data-cat="mobile">${esc(t('sdkFilterMobile'))}</button>
-              <button type="button" class="chip ${state.sdkCategory === 'spa' ? 'on' : ''}" data-act="filter-sdk" data-cat="spa">${esc(t('sdkFilterSpa'))}</button>
-              <button type="button" class="chip ${state.sdkCategory === 'backend' ? 'on' : ''}" data-act="filter-sdk" data-cat="backend">${esc(t('sdkFilterBackend'))}</button>
-            </div>
-          </div>
-        </section>
+        <div id="oidcSdkFilterMount" style="margin-bottom:14px;"></div>
 
         <div class="oidc-sdk-cards-grid">
           ${filtered.map((sdk) => {
@@ -1009,6 +1000,24 @@
           }).join('')}
         </div>
       `;
+      const sdkFilterHost = document.getElementById('oidcSdkFilterMount');
+      if (sdkFilterHost) {
+        window.SSKPlatform.renderFilterDropdown(sdkFilterHost, {
+          options: [
+            { id: 'all', label: t('sdkFilterAll') },
+            { id: 'mobile', label: t('sdkFilterMobile') },
+            { id: 'spa', label: t('sdkFilterSpa') },
+            { id: 'backend', label: t('sdkFilterBackend') }
+          ],
+          activeId: state.sdkCategory,
+          allId: 'all',
+          onSelect: cat => {
+            state.sdkCategory = cat;
+            state.selectedSdkId = null;
+            renderActiveWorkspace();
+          }
+        });
+      }
       return;
     }
 
@@ -1735,10 +1744,6 @@
         await copyText(JSON.stringify(state.decodedIdToken.payload, null, 2));
       } else if (act === 'copy-raw-tokens' && state.tokenResponse) {
         await copyText(JSON.stringify(state.tokenResponse, null, 2));
-      } else if (act === 'filter-sdk') {
-        state.sdkCategory = btn.getAttribute('data-cat');
-        state.selectedSdkId = null;
-        renderActiveWorkspace();
       } else if (act === 'select-sdk') {
         state.selectedSdkId = btn.getAttribute('data-id');
         state.selectedSdkFlow = 'pkce-public';
