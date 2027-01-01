@@ -83,8 +83,30 @@
     favorites: []
   };
 
+  function fitSingleLineElement(el) {
+    if (!el) return;
+    el.style.fontSize = '';
+    const style = getComputedStyle(el);
+    if (style.display === 'none') return;
+    const avail = el.clientWidth;
+    const needed = el.scrollWidth;
+    if (avail > 0 && needed > avail) {
+      const curPx = parseFloat(style.fontSize);
+      if (curPx > 0) {
+        const scaled = Math.max(7, Math.floor((curPx * ((avail - 2) / needed)) * 10) / 10);
+        el.style.fontSize = `${scaled}px`;
+      }
+    }
+  }
+
+  function fitMakerSingleLines() {
+    fitSingleLineElement(document.querySelector('.ssk-mobile-byline'));
+    fitSingleLineElement(document.querySelector('.ssk-footer-maker'));
+  }
+
   function syncHeaderOffset(headerHost) {
     if (!headerHost) return;
+    fitMakerSingleLines();
     const h = Math.ceil(headerHost.getBoundingClientRect().height);
     if (h > 0) {
       document.documentElement.style.setProperty('--ssk-header-h', `${h}px`);
@@ -218,6 +240,7 @@
               <span>${langCfg.switchToLabel}</span>
             </button>
           </div>
+          <div class="ssk-mobile-byline">${bylinePrefix} <strong>${makerName}</strong></div>
         </div>
       </header>
     `;
@@ -324,9 +347,23 @@
     }
 
     syncHeaderOffset(headerHost);
-    if (!state.headerObserverAttached && typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => syncHeaderOffset(headerHost));
-      ro.observe(headerHost);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => syncHeaderOffset(headerHost));
+    }
+    if (!state.headerObserverAttached) {
+      let resizeRaf = 0;
+      const scheduleSync = () => {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = 0;
+          syncHeaderOffset(headerHost);
+        });
+      };
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver(scheduleSync);
+        ro.observe(headerHost);
+      }
+      window.addEventListener('resize', scheduleSync, { passive: true });
       state.headerObserverAttached = true;
     }
   }
